@@ -1,0 +1,78 @@
+{
+  "app": {
+    "title": "Template Electron Complet",
+    "description": "Une application Electron full-stack avec IPC type-safe"
+  },
+  "nav": {
+    "home": "Accueil",
+    "users": "Utilisateurs",
+    "projects": "Projets",
+    "settings": "Paramètres"
+  },
+  "common": {
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "create": "Créer",
+    "loading": "Chargement...",
+    "error": "Une erreur est survenue",
+    "success": "Succès",
+    "confirm": "Confirmer",
+    "back": "Retour",
+    "test": "Tester Ping",
+    "clickToTest": "cliquez pour tester"
+  },
+  "users": {
+    "title": "Utilisateurs",
+    "name": "Nom",
+    "email": "Email",
+    "createUser": "Créer un utilisateur",
+    "deleteUser": "Supprimer l'utilisateur",
+    "noUsers": "Aucun utilisateur trouvé",
+    "userCreated": "Utilisateur créé avec succès",
+    "userDeleted": "Utilisateur supprimé avec succès"
+  },
+  "settings": {
+    "title": "Paramètres",
+    "description": "Gérez votre langue, votre apparence et vos préférences",
+    "section": {
+      "general": "Général",
+      "appearance": "Apparence",
+      "projects": "Projets"
+    },
+    "fields": {
+      "language": "Langue",
+      "languageDescription": "Sélectionnez votre langue préférée",
+      "theme": "Thème",
+      "themeDescription": "Choisissez l'apparence de l'application",
+      "sidebarCollapsed": "Barre latérale réduite",
+      "sidebarCollapsedDescription": "Démarrer avec la barre latérale réduite",
+      "recentProjects": "Projets récents",
+      "recentProjectsDescription": "Projets ouverts récemment"
+    },
+    "languageOptions": {
+      "en": "English",
+      "fr": "Français",
+      "es": "Español"
+    },
+    "themeOptions": {
+      "light": "Clair",
+      "dark": "Sombre",
+      "system": "Système"
+    },
+    "projects": {
+      "empty": "Aucun projet récent",
+      "open": "Ouvrir un projet",
+      "openedRelative": "Ouvert il y a {{time}}"
+    },
+    "errors": {
+      "saveFailed": "Échec de l'enregistrement des paramètres. Veuillez réessayer.",
+      "loadFailed": "Échec du chargement des projets récents. Veuillez réessayer."
+    }
+  },
+  "errors": {
+    "required": "Ce champ est requis",
+    "invalidEmail": "Adresse email invalide"
+  }
+}

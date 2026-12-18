@@ -1,0 +1,35 @@
+{
+  "name": "desktop",
+  "private": true,
+  "main": "out/main/index.mjs",
+  "scripts": {
+    "dev": "pnpm run rebuild:native && electron-vite dev",
+    "build": "electron-vite build && node -e \"require('fs').cpSync('../web/dist', 'out/renderer', {recursive: true})\"",
+    "preview": "electron-vite preview",
+    "release": "pnpm run build && electron-builder --win nsis --x64 --publish never",
+    "release:publish": "node ../../scripts/publish-desktop.mjs",
+    "lint": "pnpm --dir ../.. exec oxlint --config .oxlintrc.json apps/desktop",
+    "typecheck": "tsc --noEmit",
+    "rebuild:native": "pnpm -w exec electron-rebuild --module-dir packages/db --only better-sqlite3 --version 35.7.5"
+  },
+  "dependencies": {
+    "@electron-template/api": "workspace:*",
+    "@electron-template/db": "workspace:*",
+    "@orpc/client": "^1.14.3",
+    "@orpc/server": "^1.14.3",
+    "@tailwindcss/vite": "^4.3.0",
+    "@tanstack/router-plugin": "^1.166.13",
+    "electron-store": "^11.0.2",
+    "electron-updater": "6.6.2",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.0",
+    "drizzle-kit": "^0.31.10",
+    "electron-builder": "^26.8.1",
+    "electron-vite": "^5.0.0",
+    "typescript": "^6.0.3",
+    "vite-tsconfig-paths": "^6.1.1"
+  },
+  "version": "0.1.0"
+}

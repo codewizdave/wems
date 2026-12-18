@@ -1,0 +1,26 @@
+{
+  "name": "@electron-template/sdk",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "prepare": "npm run build",
+    "typecheck": "tsc --noEmit",
+    "lint": "pnpm --dir ../.. exec oxlint --config .oxlintrc.json packages/sdk"
+  },
+  "dependencies": {
+    "@electron-template/api": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3"
+  }
+}
