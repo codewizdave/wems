@@ -10,11 +10,17 @@ import { getORPCClient, initORPC } from "@/lib/orpc"
 type Alert = {
   id: string
   employee: string
-  record: string
+  record: AlertRecord
   date: Date
   days: number
   level: "red" | "orange" | "yellow"
 }
+type AlertRecord =
+  | { kind: "caces"; category: string }
+  | { kind: "medical"; type: string }
+  | { kind: "authorization"; category: string }
+  | { kind: "training"; category: string }
+  | { kind: "contract"; type: string }
 export const Route = createFileRoute("/_app/alerts")({ component: AlertsPage })
 
 function AlertsPage() {
@@ -47,34 +53,28 @@ function AlertsPage() {
             key: `caces-${item.id}`,
             first: item.employeeFirstName,
             last: item.employeeLastName,
-            name: t("ui.alerts.recordTypes.caces", {
-              category: item.category,
-            }),
+            record: { kind: "caces" as const, category: item.category },
             date: item.validUntil,
           })),
           ...medical.map((item) => ({
             key: `medical-${item.id}`,
             first: item.employeeFirstName,
             last: item.employeeLastName,
-            name: t("ui.alerts.recordTypes.medical", { type: item.visitType }),
+            record: { kind: "medical" as const, type: item.visitType },
             date: item.validUntil,
           })),
           ...authorizations.map((item) => ({
             key: `authorization-${item.id}`,
             first: item.employeeFirstName,
             last: item.employeeLastName,
-            name: t("ui.alerts.recordTypes.authorization", {
-              category: item.category,
-            }),
+            record: { kind: "authorization" as const, category: item.category },
             date: item.validUntil,
           })),
           ...trainings.map((item) => ({
             key: `training-${item.id}`,
             first: item.employeeFirstName,
             last: item.employeeLastName,
-            name: t("ui.alerts.recordTypes.training", {
-              category: item.category,
-            }),
+            record: { kind: "training" as const, category: item.category },
             date: item.validUntil,
           })),
           ...contracts.flatMap((item) =>
@@ -84,9 +84,10 @@ function AlertsPage() {
                     key: `contract-${item.id}`,
                     first: item.employeeFirstName,
                     last: item.employeeLastName,
-                    name: t("ui.alerts.recordTypes.contract", {
+                    record: {
+                      kind: "contract" as const,
                       type: item.contractTypeName,
-                    }),
+                    },
                     date: item.endsOn,
                   },
                 ]
@@ -107,7 +108,7 @@ function AlertsPage() {
             return {
               id: item.key,
               employee: `${item.first} ${item.last}`,
-              record: item.name,
+              record: item.record,
               date,
               days,
               level,
@@ -120,6 +121,24 @@ function AlertsPage() {
       }
     })()
   }, [])
+  const formatRecord = (record: AlertRecord) => {
+    switch (record.kind) {
+      case "caces":
+        return t("ui.alerts.recordTypes.caces", { category: record.category })
+      case "medical":
+        return t("ui.alerts.recordTypes.medical", { type: record.type })
+      case "authorization":
+        return t("ui.alerts.recordTypes.authorization", {
+          category: record.category,
+        })
+      case "training":
+        return t("ui.alerts.recordTypes.training", {
+          category: record.category,
+        })
+      case "contract":
+        return t("ui.alerts.recordTypes.contract", { type: record.type })
+    }
+  }
   const columns: Array<ColumnDef<DataTableFeatures, Alert>> = [
     {
       accessorKey: "level",
@@ -133,7 +152,11 @@ function AlertsPage() {
       ),
     },
     { accessorKey: "employee", header: t("ui.alerts.employee") },
-    { accessorKey: "record", header: t("ui.alerts.record") },
+    {
+      id: "record",
+      header: t("ui.alerts.record"),
+      accessorFn: (row) => formatRecord(row.record),
+    },
     {
       accessorKey: "date",
       header: t("ui.alerts.validUntil"),
@@ -198,7 +221,7 @@ function AlertsPage() {
               [
                 t(`ui.alerts.levels.${item.level}`),
                 item.employee,
-                item.record,
+                formatRecord(item.record),
                 item.date.toISOString().slice(0, 10),
                 item.days,
               ]

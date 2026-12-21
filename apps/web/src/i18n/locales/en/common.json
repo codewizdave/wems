@@ -280,7 +280,7 @@
       "eyebrow": "WEMS - Records",
       "selectEmployee": "Select employee",
       "noSuspensions": "No active suspensions.",
-      "dialogDescription": "Enter the record details and its validity dates.",
+      "dialogDescription": "Enter the record details and validity dates.",
       "archivedReference": "Archived reference",
       "archived": "archived",
       "archive": "Archive",
@@ -294,7 +294,86 @@
         "validUntil": "Valid until",
         "reference": "Reference",
         "eligibility": "Driving eligibility"
-      }
+      },
+      "titles": {
+        "caces": "CACES qualifications",
+        "medical": "Medical visits",
+        "authorizations": "Driving authorizations",
+        "trainings": "Online training",
+        "documents": "Documents"
+      },
+      "descriptions": {
+        "caces": "Track R489 CACES qualifications and expiry dates.",
+        "medical": "Track medical fitness and expiry dates.",
+        "authorizations": "Employer authorizations for each vehicle category.",
+        "trainings": "Internal training required for each CACES category.",
+        "documents": "Documents attached to employee files."
+      },
+      "add": {
+        "caces": "Add CACES qualification",
+        "medical": "Add medical visit",
+        "authorizations": "Add authorization",
+        "trainings": "Add training",
+        "documents": "Upload a document"
+      },
+      "search": "Search records",
+      "exportCsv": "Export CSV",
+      "exportExcel": "Export Excel",
+      "addRecord": "Add record",
+      "upload": "Upload document",
+      "empty": "No records found.",
+      "drivingEligibility": "Driving eligibility",
+      "eligible": "Eligible",
+      "incomplete": "Incomplete",
+      "suspensions": "Driving suspensions",
+      "suspensionDescription": "Suspend all categories or one category until manually reinstated. A reason is required.",
+      "allCategories": "All categories",
+      "reason": "Suspension reason",
+      "suspend": "Suspend driving",
+      "reinstate": "Reinstate",
+      "save": "Save",
+      "saving": "Saving...",
+      "record": "Record",
+      "file": "File",
+      "visitType": "Visit type",
+      "r489Category": "R489 category",
+      "validUntilLabel": "Valid until",
+      "notes": "Notes",
+      "outcome": "Outcome",
+      "provider": "Provider",
+      "certificate": "Certificate number",
+      "obtainedOn": "Obtained on",
+      "completedOn": "Training date",
+      "issuedOn": "Authorization date",
+      "reasonRequired": "A reason is required.",
+      "fileLimit": "Choose a document no larger than 25 MB.",
+      "fileTypes": "File (PDF, JPG, PNG, DOCX, XLSX; 25 MB maximum)"
+    },
+    "employee": {
+      "notFound": "Employee not found",
+      "eligible": "Authorized to drive",
+      "notEligible": "Not authorized to drive",
+      "loadFailed": "Employee file could not be loaded.",
+      "loading": "Loading employee...",
+      "exportFailed": "Employee file export could not be created.",
+      "record": "Employee file",
+      "noNumber": "No employee number",
+      "email": "Email",
+      "phone": "Phone",
+      "position": "Position",
+      "department": "Department",
+      "location": "Work location",
+      "created": "Created",
+      "statusHistory": "Status history",
+      "noHistory": "No status changes recorded.",
+      "contracts": "Contracts",
+      "openEnded": "Open-ended",
+      "noContracts": "No active contracts.",
+      "manageContracts": "Manage contracts",
+      "records": "Qualifications, visits and documents",
+      "open": "Open",
+      "empty": "No records yet.",
+      "createdStatus": "Created"
     }
   },
   "updates": {
@@ -308,5 +387,8 @@
     "restart": "Restart to update",
     "upToDate": "You are up to date",
     "later": "Later"
+  },
+  "exports": {
+    "employeeFolder": "Export employee file as PDF + ZIP"
   }
 }

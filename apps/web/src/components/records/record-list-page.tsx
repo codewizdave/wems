@@ -535,7 +535,10 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
               size="sm"
               onClick={() =>
                 void reload()
-                  .then(() => setRefreshFailed(false))
+                  .then(() => {
+                    setRefreshFailed(false)
+                    setError("")
+                  })
                   .catch(() => setError(t("common.refreshFailed")))
               }
             >
@@ -657,10 +660,16 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
           </div>
         </section>
       )}
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog
+        open={open}
+        onOpenChange={(nextOpen) => {
+          setOpen(nextOpen)
+          if (nextOpen) setError("")
+        }}
+      >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{page.createTitle}</DialogTitle>
+            <DialogTitle>{t(page.createTitle)}</DialogTitle>
             <DialogDescription>
               {t("ui.records.dialogDescription")}
             </DialogDescription>

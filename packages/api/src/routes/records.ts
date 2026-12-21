@@ -205,16 +205,39 @@ export function createRecordsRoutes(db: AppDatabase, documentDirectory?: string,
     }
     const tables = { employee: employees, contract: contracts, caces: cacesQualifications, medicalVisit: medicalVisits, training: trainingRecords, authorization: drivingAuthorizations, document: documents }
     const file = input.type === 'document' ? db.select({ storageKey: documents.storageKey }).from(documents).where(eq(documents.id, input.id)).get() : undefined
+    let fileContents: Buffer | undefined
+    let fileWasRemoved = false
     if (file && documentDirectory) {
       try {
-        await unlink(join(documentDirectory, file.storageKey))
+        fileContents = await readFile(join(documentDirectory, file.storageKey))
       } catch (error) {
         if (!(error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT')) throw error
       }
+      if (fileContents) {
+        try {
+          await unlink(join(documentDirectory, file.storageKey))
+          fileWasRemoved = true
+        } catch (error) {
+          if (!(error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT')) throw error
+        }
+      }
     }
-    const deleted = db.delete(tables[input.type]).where(eq(tables[input.type].id, input.id)).run()
-    if (deleted.changes) db.insert(recordHistory).values({ recordType: historyType(input.type), recordId: input.id, eventType: 'permanently_deleted', details: 'Permanently deleted after explicit confirmation' }).run()
-    return deleted.changes > 0
+    try {
+      return db.transaction((tx) => {
+        const deleted = tx.delete(tables[input.type]).where(eq(tables[input.type].id, input.id)).run()
+        if (deleted.changes) tx.insert(recordHistory).values({ recordType: historyType(input.type), recordId: input.id, eventType: 'permanently_deleted', details: 'Permanently deleted after explicit confirmation' }).run()
+        return deleted.changes > 0
+      })
+    } catch (error) {
+      if (fileWasRemoved && file && documentDirectory && fileContents) {
+        try {
+          await writeFile(join(documentDirectory, file.storageKey), fileContents, { flag: 'wx' })
+        } catch (restoreError) {
+          throw new AggregateError([error, restoreError], 'Document deletion failed and its file could not be restored')
+        }
+      }
+      throw error
+    }
   })
 
   return { createManualBackup, getAlertSettings, updateAlertSettings, listCaces, createCaces, listMedicalVisits, createMedicalVisit, listTrainings, createTraining, listAuthorizations, createAuthorization, listDocuments, createDocument, downloadDocument, exportAllData, listRestrictions, listDrivingEligibility, suspendDriving, reinstateDriving, archiveRecord, listArchives, restoreRecord, permanentlyDeleteRecord }
