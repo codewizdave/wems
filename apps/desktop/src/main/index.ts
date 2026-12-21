@@ -206,7 +206,11 @@ app.whenReady().then(async () => {
   // Use SQLite's online backup API so WAL contents are included before schema changes.
   await backupDatabase(handle, dataPath, app.getVersion())
   runMigrations(handle.db)
-  await createLocalBackup(handle, dataPath, 'weekly')
+  try {
+    await createLocalBackup(handle, dataPath, 'weekly')
+  } catch (error) {
+    console.error('[startup] Weekly backup failed; continuing with the live database.', error)
+  }
   Menu.setApplicationMenu(null)
 
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {

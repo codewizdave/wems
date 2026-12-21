@@ -59,10 +59,8 @@ function EmployeesPage() {
     try {
       await initORPC()
       const client = getORPCClient()
-      const [employeeRows, references] = await Promise.all([
-        client.listEmployees(),
-        client.listReferenceData(),
-      ])
+      const references = await client.listReferenceData()
+      const employeeRows = await client.listEmployees()
       setEmployees(employeeRows)
       setReferenceData({
         positions: references.positions,

@@ -85,9 +85,11 @@ export function createEmployeesRoutes(db: AppDatabase) {
       const current = db.select({ status: employees.status }).from(employees).where(eq(employees.id, input.id)).get()
       if (!current) throw new Error('Employee not found')
       if (current.status === input.status) return db.select().from(employees).where(eq(employees.id, input.id)).get()
-      const [updated] = db.update(employees).set({ status: input.status, updatedAt: new Date() }).where(eq(employees.id, input.id)).returning().all()
-      db.insert(recordHistory).values({ recordType: 'employee', recordId: input.id, previousStatus: current.status, newStatus: input.status, eventType: 'status_changed' }).run()
-      return updated
+      return db.transaction((tx) => {
+        const [updated] = tx.update(employees).set({ status: input.status, updatedAt: new Date() }).where(eq(employees.id, input.id)).returning().all()
+        tx.insert(recordHistory).values({ recordType: 'employee', recordId: input.id, previousStatus: current.status, newStatus: input.status, eventType: 'status_changed' }).run()
+        return updated
+      })
     })
 
   const updateEmployee = os.input(z.object({

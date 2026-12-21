@@ -39,9 +39,6 @@ type NavItem = {
     | "/alerts"
     | "/archives"
     | "/settings"
-    | "/settings/reference-data"
-    | "/settings/alerts"
-    | "/settings/backup"
   routeId:
     | "/_app/employees"
     | "/_app/contracts"
@@ -53,9 +50,6 @@ type NavItem = {
     | "/_app/alerts"
     | "/_app/archives"
     | "/_app/settings"
-    | "/_app/settings/reference-data"
-    | "/_app/settings/alerts"
-    | "/_app/settings/backup"
   icon: LucideIcon
   labelKey: string
   tooltipKey: string
@@ -141,30 +135,6 @@ export const navItems: Array<NavItem> = [
     icon: Settings,
     labelKey: "nav.settings",
     tooltipKey: "nav.settings",
-    section: "system",
-  },
-  {
-    to: "/settings/reference-data",
-    routeId: "/_app/settings/reference-data",
-    icon: Settings,
-    labelKey: "nav.referenceData",
-    tooltipKey: "nav.referenceData",
-    section: "system",
-  },
-  {
-    to: "/settings/alerts",
-    routeId: "/_app/settings/alerts",
-    icon: BellRing,
-    labelKey: "nav.alertSettings",
-    tooltipKey: "nav.alertSettings",
-    section: "system",
-  },
-  {
-    to: "/settings/backup",
-    routeId: "/_app/settings/backup",
-    icon: Archive,
-    labelKey: "nav.backup",
-    tooltipKey: "nav.backup",
     section: "system",
   },
 ]

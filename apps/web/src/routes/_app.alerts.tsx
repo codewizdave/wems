@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { createFileRoute } from "@tanstack/react-router"
+import { useTranslation } from "react-i18next"
 import { Button } from "@electron-template/ui/components/button"
 import { getORPCClient, initORPC } from "@/lib/orpc"
 
@@ -14,6 +15,7 @@ type Alert = {
 export const Route = createFileRoute("/_app/alerts")({ component: AlertsPage })
 
 function AlertsPage() {
+  const { i18n } = useTranslation()
   const [alerts, setAlerts] = useState<Array<Alert>>([])
   const [error, setError] = useState("")
   useEffect(() => {
@@ -157,7 +159,11 @@ function AlertsPage() {
                 </td>
                 <td className="px-4 py-3">{alert.employee}</td>
                 <td className="px-4 py-3">{alert.record}</td>
-                <td className="px-4 py-3">{alert.date.toLocaleDateString()}</td>
+                <td className="px-4 py-3">
+                  {alert.date.toLocaleDateString(i18n.language, {
+                    timeZone: "UTC",
+                  })}
+                </td>
                 <td className="px-4 py-3">{alert.days}</td>
               </tr>
             ))}

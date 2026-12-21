@@ -82,7 +82,7 @@ function BackupPage() {
           a ZIP file.
         </p>
       </header>
-      <section className="grid gap-4 rounded-xl border bg-card p-5">
+      <section className="grid gap-4 rounded-xl border bg-card p-4 md:grid-cols-2">
         <div>
           <h2 className="font-medium">Manual local backup</h2>
           <p className="mt-1 text-sm text-muted-foreground">

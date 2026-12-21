@@ -190,13 +190,16 @@ CREATE INDEX `record_history_target_idx` ON `record_history` (`record_type`,`rec
 CREATE INDEX `record_history_occurred_at_idx` ON `record_history` (`occurred_at`);--> statement-breakpoint
 ALTER TABLE `contract_types` ADD `code` text;--> statement-breakpoint
 ALTER TABLE `contract_types` ADD `is_active` integer DEFAULT true NOT NULL;--> statement-breakpoint
-ALTER TABLE `contract_types` ADD `updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL;--> statement-breakpoint
+ALTER TABLE `contract_types` ADD `updated_at` integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+UPDATE `contract_types` SET `updated_at` = unixepoch() * 1000;--> statement-breakpoint
 ALTER TABLE `contract_types` ADD `archived_at` integer;--> statement-breakpoint
-ALTER TABLE `contracts` ADD `updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL;--> statement-breakpoint
+ALTER TABLE `contracts` ADD `updated_at` integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+UPDATE `contracts` SET `updated_at` = unixepoch() * 1000;--> statement-breakpoint
 ALTER TABLE `contracts` ADD `archived_at` integer;--> statement-breakpoint
-ALTER TABLE `employees` ADD `position_id` integer REFERENCES positions(id);--> statement-breakpoint
-ALTER TABLE `employees` ADD `department_id` integer REFERENCES departments(id);--> statement-breakpoint
-ALTER TABLE `employees` ADD `work_location_id` integer REFERENCES work_locations(id);--> statement-breakpoint
+ALTER TABLE `employees` ADD `position_id` integer REFERENCES positions(id) ON DELETE SET NULL;--> statement-breakpoint
+ALTER TABLE `employees` ADD `department_id` integer REFERENCES departments(id) ON DELETE SET NULL;--> statement-breakpoint
+ALTER TABLE `employees` ADD `work_location_id` integer REFERENCES work_locations(id) ON DELETE SET NULL;--> statement-breakpoint
 ALTER TABLE `employees` ADD `terminated_on` integer;--> statement-breakpoint
-ALTER TABLE `employees` ADD `updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL;--> statement-breakpoint
+ALTER TABLE `employees` ADD `updated_at` integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+UPDATE `employees` SET `updated_at` = unixepoch() * 1000;--> statement-breakpoint
 ALTER TABLE `employees` ADD `archived_at` integer;
