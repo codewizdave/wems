@@ -189,7 +189,18 @@ function ContractsPage() {
       await initORPC()
       const client = getORPCClient()
       const entries = await client.listContractStatusHistory({ id: contractId })
-      setHistoryByContract((current) => ({ ...current, [contractId]: entries }))
+      const parsedEntries: Array<StatusHistoryEntry> = entries.map((entry) => ({
+        ...entry,
+        previousStatus:
+          entry.previousStatus === null
+            ? null
+            : parseContractStatus(entry.previousStatus),
+        newStatus: parseContractStatus(entry.newStatus),
+      }))
+      setHistoryByContract((current) => ({
+        ...current,
+        [contractId]: parsedEntries,
+      }))
     } catch {
       setError(t("contracts.historyFailed"))
     }
@@ -591,6 +602,19 @@ function Field({
 function optionalValue(data: FormData, key: string) {
   const value = String(data.get(key) ?? "").trim()
   return value || undefined
+}
+
+function parseContractStatus(value: string): ContractStatus {
+  switch (value) {
+    case "draft":
+    case "scheduled":
+    case "active":
+    case "completed":
+    case "terminated_early":
+      return value
+    default:
+      throw new Error(`Unknown contract status: ${value}`)
+  }
 }
 
 function dateInputValue(date: Date | string) {
