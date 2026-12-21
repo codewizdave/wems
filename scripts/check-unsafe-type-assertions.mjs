@@ -1,6 +1,9 @@
 import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
-import ts from "typescript"
+import { createRequire } from "node:module"
+
+const require = createRequire(new URL("../apps/web/package.json", import.meta.url))
+const ts = require("typescript")
 
 const base = process.env.TYPE_ASSERTION_BASE ?? ""
 const isZeroSha = /^0+$/.test(base)
