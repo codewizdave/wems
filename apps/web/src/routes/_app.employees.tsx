@@ -41,7 +41,7 @@ function EmployeesPage() {
     setError("")
     try {
       await initORPC()
-      const client = getORPCClient() as any
+      const client = getORPCClient()
       setEmployees(await client.listEmployees())
     } catch {
       setError(t("employees.loadFailed"))
@@ -62,14 +62,14 @@ function EmployeesPage() {
     setError("")
     try {
       await initORPC()
-      const client = getORPCClient() as any
+      const client = getORPCClient()
       await client.createEmployee({
         employeeNumber: optionalValue(data, "employeeNumber"),
         firstName: String(data.get("firstName") ?? "").trim(),
         lastName: String(data.get("lastName") ?? "").trim(),
         email: optionalValue(data, "email"),
         phone: optionalValue(data, "phone"),
-        status: String(data.get("status") ?? "active"),
+        status: parseEmployeeStatus(data.get("status")),
         position: optionalValue(data, "position"),
         department: optionalValue(data, "department"),
         workLocation: optionalValue(data, "workLocation"),
@@ -276,4 +276,16 @@ function Field({
 function optionalValue(data: FormData, key: string) {
   const value = String(data.get(key) ?? "").trim()
   return value || undefined
+}
+
+function parseEmployeeStatus(value: FormDataEntryValue | null): EmployeeStatus {
+  switch (value) {
+    case "on_leave":
+    case "suspended":
+    case "departed":
+      return value
+    case "active":
+    default:
+      return "active"
+  }
 }

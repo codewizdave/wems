@@ -1,15 +1,18 @@
 import { createORPCClient } from "@orpc/client"
+import type { RouterClient } from "@orpc/server"
 import type { AppRouter } from "@electron-template/sdk"
 
-let client: AppRouter | null = null
+type AppClient = RouterClient<AppRouter>
+
+let client: AppClient | null = null
 let initialized = false
 
-export function getORPCClient(): AppRouter {
+export function getORPCClient(): AppClient {
   if (!client) throw new Error("ORPC client not initialized")
   return client
 }
 
-export async function initORPC(): Promise<AppRouter> {
+export async function initORPC(): Promise<AppClient> {
   if (initialized && client) return client
 
   const { port1: p1, port2 } = new MessageChannel()
@@ -18,12 +21,9 @@ export async function initORPC(): Promise<AppRouter> {
 
   const { RPCLink } = await import("@orpc/client/message-port")
   const link = new RPCLink({ port: p1 })
-  // TypeScript 6 has compatibility issues with oRPC client types
-  // The runtime behavior is correct - this is a known upstream issue
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-  client = createORPCClient(link) as any
+  client = createORPCClient<AppClient>(link)
   p1.start()
   initialized = true
 
-  return client!
+  return client
 }

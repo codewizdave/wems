@@ -1,0 +1,32 @@
+name: Lint (Unsafe Type Assertions)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Reject unsafe type assertions in changed TypeScript
+        shell: bash
+        run: |
+          if [[ -n "$GITHUB_BASE_REF" ]]; then
+            git fetch origin "$GITHUB_BASE_REF"
+            diff_range="origin/$GITHUB_BASE_REF...HEAD"
+          else
+            diff_range="HEAD^ HEAD"
+          fi
+
+          if git diff --unified=0 $diff_range -- '*.ts' '*.tsx' \
+            ':(exclude)apps/web/src/routeTree.gen.ts' \
+            | grep -nE '^\+[^+].*\bas[[:space:]]+(any|unknown[[:space:]]+as)\b'; then
+            echo 'Unsafe type assertions are not allowed in changed TypeScript files.'
+            exit 1
+          fi

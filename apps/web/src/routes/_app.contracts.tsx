@@ -75,7 +75,7 @@ function ContractsPage() {
     setError("")
     try {
       await initORPC()
-      const client = getORPCClient() as any
+      const client = getORPCClient()
       const [employeeRows, typeRows, contractRows] = await Promise.all([
         client.listEmployees(),
         client.listContractTypes(),
@@ -103,7 +103,7 @@ function ContractsPage() {
     setError("")
     try {
       await initORPC()
-      const client = getORPCClient() as any
+      const client = getORPCClient()
       await client.createContract({
         employeeId: Number(data.get("employeeId")),
         contractTypeId: Number(data.get("contractTypeId")),
@@ -129,7 +129,7 @@ function ContractsPage() {
     setError("")
     try {
       await initORPC()
-      const client = getORPCClient() as any
+      const client = getORPCClient()
       const created = await client.createContractType({
         name: newTypeName.trim(),
         isFixedTerm: newTypeIsFixedTerm,
@@ -153,7 +153,7 @@ function ContractsPage() {
     setError("")
     try {
       await initORPC()
-      const client = getORPCClient() as any
+      const client = getORPCClient()
       await client.terminateContractEarly({
         id: contractId,
         terminatedOn: terminationDate,
@@ -170,7 +170,7 @@ function ContractsPage() {
     setError("")
     try {
       await initORPC()
-      const client = getORPCClient() as any
+      const client = getORPCClient()
       await client.activateDraftContract({ id: contractId })
       setContracts(await client.listContracts())
     } catch {
@@ -187,7 +187,7 @@ function ContractsPage() {
     if (historyByContract[contractId]) return
     try {
       await initORPC()
-      const client = getORPCClient() as any
+      const client = getORPCClient()
       const entries = await client.listContractStatusHistory({ id: contractId })
       setHistoryByContract((current) => ({ ...current, [contractId]: entries }))
     } catch {
