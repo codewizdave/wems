@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next"
 import { Link, useMatch } from "@tanstack/react-router"
-import { House, Settings, Zap } from "lucide-react"
+import { FileText, Settings, UserRound, Zap } from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
@@ -16,20 +16,30 @@ import {
 import type { LucideIcon } from "lucide-react"
 
 type NavItem = {
-  to: "/" | "/settings"
-  routeId: "/_app/" | "/_app/settings"
+  to: "/employees" | "/contracts" | "/settings"
+  routeId: "/_app/employees" | "/_app/contracts" | "/_app/settings"
   icon: LucideIcon
-  labelKey: "nav.projects" | "nav.settings"
-  tooltipKey: "nav.projects" | "nav.settings"
+  labelKey: "nav.employees" | "nav.contracts" | "nav.settings"
+  tooltipKey: "nav.employees" | "nav.contracts" | "nav.settings"
+  section: "main" | "settings"
 }
 
 export const navItems: Array<NavItem> = [
   {
-    to: "/",
-    routeId: "/_app/",
-    icon: House,
-    labelKey: "nav.projects",
-    tooltipKey: "nav.projects",
+    to: "/employees",
+    routeId: "/_app/employees",
+    icon: UserRound,
+    labelKey: "nav.employees",
+    tooltipKey: "nav.employees",
+    section: "main",
+  },
+  {
+    to: "/contracts",
+    routeId: "/_app/contracts",
+    icon: FileText,
+    labelKey: "nav.contracts",
+    tooltipKey: "nav.contracts",
+    section: "main",
   },
   {
     to: "/settings",
@@ -37,6 +47,7 @@ export const navItems: Array<NavItem> = [
     icon: Settings,
     labelKey: "nav.settings",
     tooltipKey: "nav.settings",
+    section: "settings",
   },
 ]
 
@@ -63,7 +74,7 @@ export function AppSidebar() {
       <SidebarHeader className="h-12 border-b border-border">
         <div className="flex h-full items-center px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
           <span className="text-sm font-semibold group-data-[collapsible=icon]:hidden">
-            Electron App
+            WEMS
           </span>
           <div className="hidden size-8 items-center justify-center rounded-sm border border-sidebar-border bg-sidebar-primary text-sidebar-primary-foreground group-data-[collapsible=icon]:flex">
             <Zap className="size-4" />
@@ -74,7 +85,7 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarMenu>
             {navItems
-              .filter((item) => item.to === "/")
+              .filter((item) => item.section === "main")
               .map((item) => (
                 <NavItem key={item.to} {...item} />
               ))}
@@ -83,7 +94,7 @@ export function AppSidebar() {
         <SidebarGroup className="mt-auto">
           <SidebarMenu>
             {navItems
-              .filter((item) => item.to === "/settings")
+              .filter((item) => item.section === "settings")
               .map((item) => (
                 <NavItem key={item.to} {...item} />
               ))}
