@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react"
 import { createFileRoute } from "@tanstack/react-router"
+import type { ColumnDef } from "@tanstack/react-table"
 import { Button } from "@electron-template/ui/components/button"
+import { DataTable } from "@/components/data-table"
+import type { DataTableFeatures } from "@/components/data-table"
 import { getORPCClient, initORPC } from "@/lib/orpc"
 
 type ArchiveType =
@@ -90,6 +93,38 @@ function ArchivesPage() {
       setError("Record could not be permanently deleted.")
     }
   }
+  const columns: Array<ColumnDef<DataTableFeatures, ArchiveRow>> = [
+    { accessorFn: (row) => `${row.label} ${row.detail}`, header: "Record" },
+    { accessorKey: "type", header: "Type" },
+    {
+      accessorKey: "archivedAt",
+      header: "Archived",
+      cell: ({ row }) => row.original.archivedAt.toLocaleDateString(),
+    },
+    {
+      id: "actions",
+      header: "Actions",
+      enableSorting: false,
+      cell: ({ row }) => (
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void restore(row.original)}
+          >
+            Restore
+          </Button>
+          <Button
+            size="sm"
+            variant="destructive"
+            onClick={() => void permanentlyDelete(row.original)}
+          >
+            Delete permanently
+          </Button>
+        </div>
+      ),
+    },
+  ]
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6 lg:p-8">
       <header>
@@ -105,55 +140,11 @@ function ArchivesPage() {
         </p>
       )}
       <section className="overflow-hidden rounded-xl border bg-card">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-muted/50">
-            <tr>
-              <th className="px-4 py-3">Record</th>
-              <th className="px-4 py-3">Type</th>
-              <th className="px-4 py-3">Archived</th>
-              <th className="px-4 py-3">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {rows.map((row) => (
-              <tr key={`${row.type}-${row.id}`}>
-                <td className="px-4 py-3 font-medium">
-                  {row.label} {row.detail}
-                </td>
-                <td className="px-4 py-3">{row.type}</td>
-                <td className="px-4 py-3">
-                  {row.archivedAt.toLocaleDateString()}
-                </td>
-                <td className="flex gap-2 px-4 py-3">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => void restore(row)}
-                  >
-                    Restore
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    onClick={() => void permanentlyDelete(row)}
-                  >
-                    Delete permanently
-                  </Button>
-                </td>
-              </tr>
-            ))}
-            {rows.length === 0 && (
-              <tr>
-                <td
-                  className="px-4 py-8 text-center text-muted-foreground"
-                  colSpan={4}
-                >
-                  Archive is empty.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+        <DataTable
+          columns={columns}
+          data={rows}
+          emptyMessage="Archive is empty."
+        />
       </section>
     </main>
   )
