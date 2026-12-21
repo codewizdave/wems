@@ -182,7 +182,7 @@ CREATE TABLE `__new_record_history` (
 	`occurred_at` integer DEFAULT (unixepoch() * 1000) NOT NULL
 );
 --> statement-breakpoint
-INSERT INTO `__new_record_history`("id", "record_type", "record_id", "event_type", "previous_status", "new_status", "details", "occurred_at") SELECT "id", "record_type", "record_id", "event_type", "previous_status", "new_status", "details", "occurred_at" FROM `record_history`;--> statement-breakpoint
+INSERT INTO `__new_record_history`("id", "record_type", "record_id", "event_type", "previous_status", "new_status", "details", "occurred_at") SELECT "id", "record_type", "record_id", 'status_changed', "previous_status", "new_status", NULL, "occurred_at" FROM `record_history`;--> statement-breakpoint
 DROP TABLE `record_history`;--> statement-breakpoint
 ALTER TABLE `__new_record_history` RENAME TO `record_history`;--> statement-breakpoint
 PRAGMA foreign_keys=ON;--> statement-breakpoint
