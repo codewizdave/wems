@@ -139,7 +139,7 @@ function ContractsPage() {
     try {
       await initORPC()
       const client = getORPCClient()
-      await client.createContract({
+      const created = await client.createContract({
         employeeId: Number(data.get("employeeId")),
         contractTypeId: Number(data.get("contractTypeId")),
         startsOn: String(data.get("startsOn") ?? ""),
@@ -148,6 +148,21 @@ function ContractsPage() {
         notes: optionalValue(data, "notes"),
         saveAsDraft: data.get("saveAsDraft") === "on",
       })
+      const employee = employees.find((row) => row.id === created.employeeId)
+      const contractType = contractTypes.find(
+        (row) => row.id === created.contractTypeId
+      )
+      if (employee && contractType) {
+        setContracts((current) => [
+          {
+            ...created,
+            employeeFirstName: employee.firstName,
+            employeeLastName: employee.lastName,
+            contractTypeName: contractType.name,
+          },
+          ...current,
+        ])
+      }
     } catch {
       setError(t("contracts.saveFailed"))
       setSaving(false)
@@ -172,6 +187,7 @@ function ContractsPage() {
         isFixedTerm: newTypeIsFixedTerm,
       })
       createdTypeId = created.id
+      setContractTypes((current) => [...current, created])
     } catch {
       setError(t("contracts.typeSaveFailed"))
       setCreatingType(false)
@@ -193,10 +209,21 @@ function ContractsPage() {
     try {
       await initORPC()
       const client = getORPCClient()
-      await client.terminateContractEarly({
+      const updated = await client.terminateContractEarly({
         id: contractId,
         terminatedOn: terminationDate,
       })
+      setContracts((current) =>
+        current.map((contract) =>
+          contract.id === updated.id
+            ? {
+                ...contract,
+                status: "terminated_early",
+                terminatedOn: updated.terminatedOn,
+              }
+            : contract
+        )
+      )
     } catch {
       setError(t("contracts.terminationFailed"))
       return
@@ -211,7 +238,14 @@ function ContractsPage() {
     try {
       await initORPC()
       const client = getORPCClient()
-      await client.activateDraftContract({ id: contractId })
+      const updated = await client.activateDraftContract({ id: contractId })
+      setContracts((current) =>
+        current.map((contract) =>
+          contract.id === updated.id
+            ? { ...contract, status: updated.status }
+            : contract
+        )
+      )
     } catch {
       setError(t("contracts.activationFailed"))
       return

@@ -1,13 +1,13 @@
-import { and, asc, desc, eq } from 'drizzle-orm'
-import { os } from '@orpc/server'
+import { and, asc, desc, eq } from "drizzle-orm"
+import { os } from "@orpc/server"
 import {
   contractTypes,
   contracts,
   employees,
   recordHistory,
   type AppDatabase,
-} from '@electron-template/db'
-import { z } from 'zod'
+} from "@electron-template/db"
+import { z } from "zod"
 
 const dateOnly = z.iso.date()
 
@@ -20,23 +20,28 @@ function addUtcDay(date: Date) {
 }
 
 function statusFromDates(
-  storedStatus: 'draft' | 'scheduled' | 'active' | 'completed' | 'terminated_early',
+  storedStatus:
+    | "draft"
+    | "scheduled"
+    | "active"
+    | "completed"
+    | "terminated_early",
   startsOn: Date,
-  endsOn: Date | null,
-): 'draft' | 'scheduled' | 'active' | 'completed' | 'terminated_early' {
-  if (storedStatus === 'draft' || storedStatus === 'terminated_early') {
+  endsOn: Date | null
+): "draft" | "scheduled" | "active" | "completed" | "terminated_early" {
+  if (storedStatus === "draft" || storedStatus === "terminated_early") {
     return storedStatus
   }
 
   const today = new Date().toISOString().slice(0, 10)
-  if (endsOn && endsOn.toISOString().slice(0, 10) < today) return 'completed'
-  if (startsOn.toISOString().slice(0, 10) > today) return 'scheduled'
-  return 'active'
+  if (endsOn && endsOn.toISOString().slice(0, 10) < today) return "completed"
+  if (startsOn.toISOString().slice(0, 10) > today) return "scheduled"
+  return "active"
 }
 
 export function createContractsRoutes(db: AppDatabase) {
   const listContractTypes = os.handler(() =>
-    db.select().from(contractTypes).orderBy(asc(contractTypes.name)).all(),
+    db.select().from(contractTypes).orderBy(asc(contractTypes.name)).all()
   )
 
   const createContractType = os
@@ -44,7 +49,7 @@ export function createContractsRoutes(db: AppDatabase) {
       z.object({
         name: z.string().trim().min(1).max(100),
         isFixedTerm: z.boolean().default(false),
-      }),
+      })
     )
     .handler(({ input }) => {
       const [contractType] = db
@@ -52,7 +57,7 @@ export function createContractsRoutes(db: AppDatabase) {
         .values({ name: input.name, isFixedTerm: input.isFixedTerm })
         .returning()
         .all()
-      if (!contractType) throw new Error('Failed to create contract type')
+      if (!contractType) throw new Error("Failed to create contract type")
       return contractType
     })
 
@@ -76,11 +81,14 @@ export function createContractsRoutes(db: AppDatabase) {
         })
         .from(contracts)
         .innerJoin(employees, eq(contracts.employeeId, employees.id))
-        .innerJoin(contractTypes, eq(contracts.contractTypeId, contractTypes.id))
+        .innerJoin(
+          contractTypes,
+          eq(contracts.contractTypeId, contractTypes.id)
+        )
         .orderBy(
           desc(contracts.startsOn),
           asc(employees.lastName),
-          asc(employees.firstName),
+          asc(employees.firstName)
         )
         .all()
 
@@ -88,34 +96,34 @@ export function createContractsRoutes(db: AppDatabase) {
       return rows.map((row) => {
         let currentStatus = row.status
         const transitions: Array<{
-          previousStatus: 'scheduled' | 'active'
-          newStatus: 'active' | 'completed'
+          previousStatus: "scheduled" | "active"
+          newStatus: "active" | "completed"
           occurredAt: Date
         }> = []
 
         if (
-          currentStatus === 'scheduled' &&
+          currentStatus === "scheduled" &&
           row.startsOn.toISOString().slice(0, 10) <= today
         ) {
           transitions.push({
-            previousStatus: 'scheduled',
-            newStatus: 'active',
+            previousStatus: "scheduled",
+            newStatus: "active",
             occurredAt: row.startsOn,
           })
-          currentStatus = 'active'
+          currentStatus = "active"
         }
 
         if (
-          currentStatus === 'active' &&
+          currentStatus === "active" &&
           row.endsOn &&
           row.endsOn.toISOString().slice(0, 10) < today
         ) {
           transitions.push({
-            previousStatus: 'active',
-            newStatus: 'completed',
+            previousStatus: "active",
+            newStatus: "completed",
             occurredAt: addUtcDay(row.endsOn),
           })
-          currentStatus = 'completed'
+          currentStatus = "completed"
         }
 
         if (transitions.length > 0) {
@@ -126,19 +134,19 @@ export function createContractsRoutes(db: AppDatabase) {
           tx.insert(recordHistory)
             .values(
               transitions.map((transition) => ({
-                recordType: 'contract' as const,
+                recordType: "contract" as const,
                 recordId: row.id,
                 previousStatus: transition.previousStatus,
                 newStatus: transition.newStatus,
                 occurredAt: transition.occurredAt,
-              })),
+              }))
             )
             .run()
         }
 
         return { ...row, status: currentStatus }
       })
-    }),
+    })
   )
 
   const listContractStatusHistory = os
@@ -154,12 +162,12 @@ export function createContractsRoutes(db: AppDatabase) {
         .from(recordHistory)
         .where(
           and(
-            eq(recordHistory.recordType, 'contract'),
-            eq(recordHistory.recordId, input.id),
-          ),
+            eq(recordHistory.recordType, "contract"),
+            eq(recordHistory.recordId, input.id)
+          )
         )
         .orderBy(desc(recordHistory.occurredAt))
-        .all(),
+        .all()
     )
 
   const createContract = os
@@ -177,12 +185,12 @@ export function createContractsRoutes(db: AppDatabase) {
         .superRefine((input, ctx) => {
           if (input.endsOn && input.endsOn < input.startsOn) {
             ctx.addIssue({
-              code: 'custom',
-              path: ['endsOn'],
-              message: 'End date must be on or after the start date',
+              code: "custom",
+              path: ["endsOn"],
+              message: "End date must be on or after the start date",
             })
           }
-        }),
+        })
     )
     .handler(({ input }) => {
       const contractType = db
@@ -190,16 +198,16 @@ export function createContractsRoutes(db: AppDatabase) {
         .from(contractTypes)
         .where(eq(contractTypes.id, input.contractTypeId))
         .get()
-      if (!contractType) throw new Error('Contract type not found')
+      if (!contractType) throw new Error("Contract type not found")
       if (contractType.isFixedTerm && !input.endsOn) {
-        throw new Error('An end date is required for fixed-term contracts')
+        throw new Error("An end date is required for fixed-term contracts")
       }
 
       const startsOn = parseDate(input.startsOn)
       const endsOn = input.endsOn ? parseDate(input.endsOn) : null
       const status = input.saveAsDraft
-        ? 'draft'
-        : statusFromDates('active', startsOn, endsOn)
+        ? "draft"
+        : statusFromDates("active", startsOn, endsOn)
       const [contract] = db
         .insert(contracts)
         .values({
@@ -213,12 +221,14 @@ export function createContractsRoutes(db: AppDatabase) {
         })
         .returning()
         .all()
-      if (!contract) throw new Error('Failed to create contract')
+      if (!contract) throw new Error("Failed to create contract")
       return contract
     })
 
   const terminateContractEarly = os
-    .input(z.object({ id: z.number().int().positive(), terminatedOn: dateOnly }))
+    .input(
+      z.object({ id: z.number().int().positive(), terminatedOn: dateOnly })
+    )
     .handler(({ input }) => {
       const terminatedOn = parseDate(input.terminatedOn)
       return db.transaction((tx) => {
@@ -231,61 +241,71 @@ export function createContractsRoutes(db: AppDatabase) {
           .from(contracts)
           .where(eq(contracts.id, input.id))
           .get()
-        if (!current) throw new Error('Contract not found')
+        if (!current) throw new Error("Contract not found")
 
         const currentStatus = statusFromDates(
           current.status,
           current.startsOn,
-          current.endsOn,
+          current.endsOn
         )
-        if (currentStatus !== 'active') {
-          throw new Error('Only active contracts can be terminated early')
+        if (currentStatus !== "active") {
+          throw new Error("Only active contracts can be terminated early")
         }
         if (terminatedOn < current.startsOn) {
-          throw new Error('Termination date cannot be before the contract start date')
+          throw new Error(
+            "Termination date cannot be before the contract start date"
+          )
         }
         if (input.terminatedOn > new Date().toISOString().slice(0, 10)) {
-          throw new Error('Termination date cannot be in the future')
+          throw new Error("Termination date cannot be in the future")
         }
         if (current.endsOn && terminatedOn >= current.endsOn) {
-          throw new Error('Termination date must be before the planned end date')
+          throw new Error(
+            "Termination date must be before the planned end date"
+          )
         }
 
         const [updated] = tx
           .update(contracts)
-          .set({ status: 'terminated_early', terminatedOn })
-          .where(and(eq(contracts.id, input.id), eq(contracts.status, current.status)))
+          .set({ status: "terminated_early", terminatedOn })
+          .where(
+            and(
+              eq(contracts.id, input.id),
+              eq(contracts.status, current.status)
+            )
+          )
           .returning()
           .all()
-        if (!updated) throw new Error('Contract status changed before termination')
+        if (!updated)
+          throw new Error("Contract status changed before termination")
 
         const transitions: Array<{
-          previousStatus: 'scheduled' | 'active'
-          newStatus: 'active' | 'terminated_early'
+          previousStatus: "scheduled" | "active"
+          newStatus: "active" | "terminated_early"
           occurredAt: Date
         }> = []
-        if (current.status === 'scheduled') {
+        if (current.status === "scheduled") {
           transitions.push({
-            previousStatus: 'scheduled',
-            newStatus: 'active',
+            previousStatus: "scheduled",
+            newStatus: "active",
             occurredAt: current.startsOn,
           })
         }
         transitions.push({
-          previousStatus: 'active',
-          newStatus: 'terminated_early',
+          previousStatus: "active",
+          newStatus: "terminated_early",
           occurredAt: terminatedOn,
         })
 
         tx.insert(recordHistory)
           .values(
             transitions.map((transition) => ({
-              recordType: 'contract' as const,
-            recordId: input.id,
+              recordType: "contract" as const,
+              recordId: input.id,
               previousStatus: transition.previousStatus,
               newStatus: transition.newStatus,
               occurredAt: transition.occurredAt,
-            })),
+            }))
           )
           .run()
         return updated
@@ -303,19 +323,31 @@ export function createContractsRoutes(db: AppDatabase) {
           isFixedTerm: contractTypes.isFixedTerm,
         })
         .from(contracts)
-        .innerJoin(contractTypes, eq(contracts.contractTypeId, contractTypes.id))
+        .innerJoin(
+          contractTypes,
+          eq(contracts.contractTypeId, contractTypes.id)
+        )
         .where(eq(contracts.id, input.id))
         .get()
-      if (!current) throw new Error('Contract not found')
-      if (current.status !== 'draft') throw new Error('Only draft contracts can be activated')
+      if (!current) throw new Error("Contract not found")
+      if (current.status !== "draft")
+        throw new Error("Only draft contracts can be activated")
       if (current.isFixedTerm && !current.endsOn) {
-        throw new Error('An end date is required for fixed-term contracts')
+        throw new Error("An end date is required for fixed-term contracts")
       }
-      if (current.endsOn && current.endsOn.toISOString().slice(0, 10) < new Date().toISOString().slice(0, 10)) {
-        throw new Error('A contract that has already ended cannot be activated')
+      if (
+        current.endsOn &&
+        current.endsOn.toISOString().slice(0, 10) <
+          new Date().toISOString().slice(0, 10)
+      ) {
+        throw new Error("A contract that has already ended cannot be activated")
       }
 
-      const newStatus = statusFromDates('active', current.startsOn, current.endsOn)
+      const newStatus = statusFromDates(
+        "active",
+        current.startsOn,
+        current.endsOn
+      )
       return db.transaction((tx) => {
         const [updated] = tx
           .update(contracts)
@@ -323,12 +355,12 @@ export function createContractsRoutes(db: AppDatabase) {
           .where(eq(contracts.id, input.id))
           .returning()
           .all()
-        if (!updated) throw new Error('Failed to activate contract')
+        if (!updated) throw new Error("Failed to activate contract")
         tx.insert(recordHistory)
           .values({
-            recordType: 'contract',
+            recordType: "contract",
             recordId: input.id,
-            previousStatus: 'draft',
+            previousStatus: "draft",
             newStatus,
           })
           .run()
