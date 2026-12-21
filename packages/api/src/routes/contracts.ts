@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from "drizzle-orm"
+import { and, asc, desc, eq, isNull } from "drizzle-orm"
 import { os } from "@orpc/server"
 import {
   contractTypes,
@@ -41,20 +41,25 @@ function statusFromDates(
 
 export function createContractsRoutes(db: AppDatabase) {
   const listContractTypes = os.handler(() =>
-    db.select().from(contractTypes).orderBy(asc(contractTypes.name)).all()
+    db.select().from(contractTypes).where(isNull(contractTypes.archivedAt)).orderBy(asc(contractTypes.name)).all()
   )
 
   const createContractType = os
     .input(
       z.object({
         name: z.string().trim().min(1).max(100),
+        code: z.string().trim().min(1).max(32).optional(),
         isFixedTerm: z.boolean().default(false),
       })
     )
     .handler(({ input }) => {
       const [contractType] = db
         .insert(contractTypes)
-        .values({ name: input.name, isFixedTerm: input.isFixedTerm })
+        .values({
+          name: input.name,
+          code: input.code ?? input.name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toUpperCase(),
+          isFixedTerm: input.isFixedTerm,
+        })
         .returning()
         .all()
       if (!contractType) throw new Error("Failed to create contract type")
@@ -85,6 +90,7 @@ export function createContractsRoutes(db: AppDatabase) {
           contractTypes,
           eq(contracts.contractTypeId, contractTypes.id)
         )
+        .where(isNull(contracts.archivedAt))
         .orderBy(
           desc(contracts.startsOn),
           asc(employees.lastName),

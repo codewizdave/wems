@@ -5,10 +5,16 @@ export const recordHistory = sqliteTable(
   'record_history',
   {
     id: integer('id').primaryKey({ autoIncrement: true }),
-    recordType: text('record_type', { enum: ['employee', 'contract'] }).notNull(),
+    recordType: text('record_type', {
+      enum: ['employee', 'contract', 'caces_qualification', 'medical_visit', 'training_record', 'driving_authorization', 'driving_restriction', 'document'],
+    }).notNull(),
     recordId: integer('record_id').notNull(),
+    eventType: text('event_type', {
+      enum: ['status_changed', 'archived', 'restored', 'permanently_deleted'],
+    }).notNull().default('status_changed'),
     previousStatus: text('previous_status'),
-    newStatus: text('new_status').notNull(),
+    newStatus: text('new_status'),
+    details: text('details'),
     occurredAt: integer('occurred_at', { mode: 'timestamp_ms' })
       .notNull()
       .default(sql`(unixepoch() * 1000)`),

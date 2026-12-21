@@ -9,6 +9,16 @@
     "projects": "Projects",
     "employees": "Employees",
     "contracts": "Contracts",
+    "medicalVisits": "Medical visits",
+    "caces": "CACES",
+    "authorizations": "Driving authorizations",
+    "trainings": "Online trainings",
+    "documents": "Documents",
+    "alerts": "Alerts",
+    "archives": "Archives",
+    "referenceData": "Reference data",
+    "alertSettings": "Alert thresholds",
+    "backup": "Backup and export",
     "settings": "Settings"
   },
   "common": {
@@ -59,6 +69,9 @@
     "empty": "No employees yet. Add an employee to start managing contracts.",
     "loadFailed": "Employees could not be loaded.",
     "saveFailed": "Employee could not be saved.",
+    "statusSaveFailed": "Employee status could not be changed.",
+    "actions": "Actions",
+    "archiveConfirm": "Archive this employee? The record can be restored later.",
     "statuses": {
       "active": "Active",
       "on_leave": "On leave",

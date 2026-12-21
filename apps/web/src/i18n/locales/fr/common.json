@@ -9,6 +9,16 @@
     "projects": "Projets",
     "employees": "Salariés",
     "contracts": "Contrats",
+    "medicalVisits": "Visites médicales",
+    "caces": "CACES",
+    "authorizations": "Autorisations de conduite",
+    "trainings": "Formations en ligne",
+    "documents": "Documents",
+    "alerts": "Alertes",
+    "archives": "Archives",
+    "referenceData": "Données de référence",
+    "alertSettings": "Seuils d’alerte",
+    "backup": "Sauvegarde et export",
     "settings": "Paramètres"
   },
   "common": {
@@ -59,6 +69,9 @@
     "empty": "Aucun salarié. Ajoutez-en un pour commencer le suivi des contrats.",
     "loadFailed": "Impossible de charger les salariés.",
     "saveFailed": "Impossible d'enregistrer le salarié.",
+    "statusSaveFailed": "Impossible de modifier le statut du salarié.",
+    "actions": "Actions",
+    "archiveConfirm": "Archiver ce salarié ? La fiche pourra être restaurée plus tard.",
     "statuses": {
       "active": "Actif",
       "on_leave": "En congé",

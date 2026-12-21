@@ -9,6 +9,16 @@
     "projects": "Proyectos",
     "employees": "Empleados",
     "contracts": "Contratos",
+    "medicalVisits": "Visitas médicas",
+    "caces": "CACES",
+    "authorizations": "Autorizaciones de conducción",
+    "trainings": "Formaciones en línea",
+    "documents": "Documentos",
+    "alerts": "Alertas",
+    "archives": "Archivos",
+    "referenceData": "Datos de referencia",
+    "alertSettings": "Umbrales de alerta",
+    "backup": "Copias de seguridad y exportación",
     "settings": "Ajustes"
   },
   "common": {
@@ -59,6 +69,9 @@
     "empty": "Todavía no hay empleados. Añade uno para empezar a gestionar contratos.",
     "loadFailed": "No se pudieron cargar los empleados.",
     "saveFailed": "No se pudo guardar el empleado.",
+    "statusSaveFailed": "No se pudo cambiar el estado del empleado.",
+    "actions": "Acciones",
+    "archiveConfirm": "¿Archivar a este empleado? El registro se podrá restaurar más tarde.",
     "statuses": {
       "active": "Activo",
       "on_leave": "De permiso",
