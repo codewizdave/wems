@@ -107,6 +107,8 @@
     "statusHistory": "Historial de estados",
     "noStatusHistory": "No hay cambios de estado registrados.",
     "historyFailed": "No se pudo cargar el historial del contrato.",
+    "refreshFailed": "El cambio se guardó, pero no se pudo actualizar la lista.",
+    "retryRefresh": "Actualizar la lista",
     "terminateEarly": "Finalizar antes de tiempo",
     "confirmTermination": "Confirmar",
     "terminationFailed": "No se pudo finalizar el contrato. Comprueba la fecha.",

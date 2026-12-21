@@ -16,17 +16,13 @@ jobs:
 
       - name: Reject unsafe type assertions in changed TypeScript
         shell: bash
+        env:
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
         run: |
           if [[ -n "$GITHUB_BASE_REF" ]]; then
             git fetch origin "$GITHUB_BASE_REF"
-            diff_range="origin/$GITHUB_BASE_REF...HEAD"
+            export TYPE_ASSERTION_BASE="$(git merge-base HEAD "origin/$GITHUB_BASE_REF")"
           else
-            diff_range="HEAD^ HEAD"
+            export TYPE_ASSERTION_BASE="$GITHUB_EVENT_BEFORE"
           fi
-
-          if git diff --unified=0 $diff_range -- '*.ts' '*.tsx' \
-            ':(exclude)apps/web/src/routeTree.gen.ts' \
-            | grep -nE '^\+[^+].*\bas[[:space:]]+(any|unknown[[:space:]]+as)\b'; then
-            echo 'Unsafe type assertions are not allowed in changed TypeScript files.'
-            exit 1
-          fi
+          node scripts/check-unsafe-type-assertions.mjs

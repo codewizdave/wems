@@ -69,6 +69,41 @@ function ContractsPage() {
     Partial<Record<number, Array<StatusHistoryEntry>>>
   >({})
   const [error, setError] = useState("")
+  const [refreshFailed, setRefreshFailed] = useState(false)
+
+  const refreshLists = async () => {
+    try {
+      await initORPC()
+      const client = getORPCClient()
+      const [typeRows, contractRows] = await Promise.all([
+        client.listContractTypes(),
+        client.listContracts(),
+      ])
+      const historyIds = Object.keys(historyByContract).map(Number)
+      const historyRows = await Promise.all(
+        historyIds.map(async (id) => {
+          const entries = await client.listContractStatusHistory({ id })
+          return [
+            id,
+            entries.map((entry) => ({
+              ...entry,
+              previousStatus:
+                entry.previousStatus === null
+                  ? null
+                  : parseContractStatus(entry.previousStatus),
+              newStatus: parseContractStatus(entry.newStatus),
+            })),
+          ] as const
+        })
+      )
+      setContractTypes(typeRows)
+      setContracts(contractRows)
+      setHistoryByContract(Object.fromEntries(historyRows))
+      setRefreshFailed(false)
+    } catch {
+      setRefreshFailed(true)
+    }
+  }
 
   const loadData = async () => {
     setLoading(true)
@@ -113,20 +148,22 @@ function ContractsPage() {
         notes: optionalValue(data, "notes"),
         saveAsDraft: data.get("saveAsDraft") === "on",
       })
-      form.reset()
-      setSelectedContractTypeId("")
-      setContracts(await client.listContracts())
     } catch {
       setError(t("contracts.saveFailed"))
-    } finally {
       setSaving(false)
+      return
     }
+    form.reset()
+    setSelectedContractTypeId("")
+    setSaving(false)
+    await refreshLists()
   }
 
   const handleCreateType = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setCreatingType(true)
     setError("")
+    let createdTypeId: number
     try {
       await initORPC()
       const client = getORPCClient()
@@ -134,15 +171,17 @@ function ContractsPage() {
         name: newTypeName.trim(),
         isFixedTerm: newTypeIsFixedTerm,
       })
-      setContractTypes(await client.listContractTypes())
-      setSelectedContractTypeId(String(created.id))
-      setNewTypeName("")
-      setNewTypeIsFixedTerm(false)
+      createdTypeId = created.id
     } catch {
       setError(t("contracts.typeSaveFailed"))
-    } finally {
       setCreatingType(false)
+      return
     }
+    setSelectedContractTypeId(String(createdTypeId))
+    setNewTypeName("")
+    setNewTypeIsFixedTerm(false)
+    setCreatingType(false)
+    await refreshLists()
   }
 
   const handleTerminate = async (
@@ -158,12 +197,13 @@ function ContractsPage() {
         id: contractId,
         terminatedOn: terminationDate,
       })
-      setTerminatingId(null)
-      setTerminationDate("")
-      setContracts(await client.listContracts())
     } catch {
       setError(t("contracts.terminationFailed"))
+      return
     }
+    setTerminatingId(null)
+    setTerminationDate("")
+    await refreshLists()
   }
 
   const handleActivate = async (contractId: number) => {
@@ -172,10 +212,11 @@ function ContractsPage() {
       await initORPC()
       const client = getORPCClient()
       await client.activateDraftContract({ id: contractId })
-      setContracts(await client.listContracts())
     } catch {
       setError(t("contracts.activationFailed"))
+      return
     }
+    await refreshLists()
   }
 
   const toggleHistory = async (contractId: number) => {
@@ -189,14 +230,7 @@ function ContractsPage() {
       await initORPC()
       const client = getORPCClient()
       const entries = await client.listContractStatusHistory({ id: contractId })
-      const parsedEntries: Array<StatusHistoryEntry> = entries.map((entry) => ({
-        ...entry,
-        previousStatus:
-          entry.previousStatus === null
-            ? null
-            : parseContractStatus(entry.previousStatus),
-        newStatus: parseContractStatus(entry.newStatus),
-      }))
+      const parsedEntries = entries.map(parseStatusHistoryEntry)
       setHistoryByContract((current) => ({
         ...current,
         [contractId]: parsedEntries,
@@ -210,6 +244,7 @@ function ContractsPage() {
     if (!date) return "—"
     return new Intl.DateTimeFormat(i18n.language, {
       dateStyle: "medium",
+      timeZone: "UTC",
     }).format(new Date(date))
   }
   const selectedContractType = contractTypes.find(
@@ -358,6 +393,22 @@ function ContractsPage() {
         >
           {error}
         </p>
+      )}
+      {refreshFailed && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+        >
+          <span>{t("contracts.refreshFailed")}</span>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => void refreshLists()}
+          >
+            {t("contracts.retryRefresh")}
+          </Button>
+        </div>
       )}
 
       <section className="rounded-xl border bg-card p-5 shadow-sm">
@@ -614,6 +665,22 @@ function parseContractStatus(value: string): ContractStatus {
       return value
     default:
       throw new Error(`Unknown contract status: ${value}`)
+  }
+}
+
+function parseStatusHistoryEntry(entry: {
+  id: number
+  previousStatus: string | null
+  newStatus: string
+  occurredAt: Date
+}): StatusHistoryEntry {
+  return {
+    ...entry,
+    previousStatus:
+      entry.previousStatus === null
+        ? null
+        : parseContractStatus(entry.previousStatus),
+    newStatus: parseContractStatus(entry.newStatus),
   }
 }
 

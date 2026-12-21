@@ -220,47 +220,73 @@ export function createContractsRoutes(db: AppDatabase) {
   const terminateContractEarly = os
     .input(z.object({ id: z.number().int().positive(), terminatedOn: dateOnly }))
     .handler(({ input }) => {
-      const current = db
-        .select({
-          status: contracts.status,
-          startsOn: contracts.startsOn,
-          endsOn: contracts.endsOn,
-        })
-        .from(contracts)
-        .where(eq(contracts.id, input.id))
-        .get()
-      if (!current) throw new Error('Contract not found')
-
       const terminatedOn = parseDate(input.terminatedOn)
-      const currentStatus = statusFromDates(current.status, current.startsOn, current.endsOn)
-      if (currentStatus !== 'active') {
-        throw new Error('Only active contracts can be terminated early')
-      }
-      if (terminatedOn < current.startsOn) {
-        throw new Error('Termination date cannot be before the contract start date')
-      }
-      if (input.terminatedOn > new Date().toISOString().slice(0, 10)) {
-        throw new Error('Termination date cannot be in the future')
-      }
-      if (current.endsOn && terminatedOn >= current.endsOn) {
-        throw new Error('Termination date must be before the planned end date')
-      }
-
       return db.transaction((tx) => {
+        const current = tx
+          .select({
+            status: contracts.status,
+            startsOn: contracts.startsOn,
+            endsOn: contracts.endsOn,
+          })
+          .from(contracts)
+          .where(eq(contracts.id, input.id))
+          .get()
+        if (!current) throw new Error('Contract not found')
+
+        const currentStatus = statusFromDates(
+          current.status,
+          current.startsOn,
+          current.endsOn,
+        )
+        if (currentStatus !== 'active') {
+          throw new Error('Only active contracts can be terminated early')
+        }
+        if (terminatedOn < current.startsOn) {
+          throw new Error('Termination date cannot be before the contract start date')
+        }
+        if (input.terminatedOn > new Date().toISOString().slice(0, 10)) {
+          throw new Error('Termination date cannot be in the future')
+        }
+        if (current.endsOn && terminatedOn >= current.endsOn) {
+          throw new Error('Termination date must be before the planned end date')
+        }
+
         const [updated] = tx
           .update(contracts)
           .set({ status: 'terminated_early', terminatedOn })
-          .where(eq(contracts.id, input.id))
+          .where(and(eq(contracts.id, input.id), eq(contracts.status, current.status)))
           .returning()
           .all()
-        if (!updated) throw new Error('Failed to terminate contract early')
-        tx.insert(recordHistory)
-          .values({
-            recordType: 'contract',
-            recordId: input.id,
-            previousStatus: currentStatus,
-            newStatus: 'terminated_early',
+        if (!updated) throw new Error('Contract status changed before termination')
+
+        const transitions: Array<{
+          previousStatus: 'scheduled' | 'active'
+          newStatus: 'active' | 'terminated_early'
+          occurredAt: Date
+        }> = []
+        if (current.status === 'scheduled') {
+          transitions.push({
+            previousStatus: 'scheduled',
+            newStatus: 'active',
+            occurredAt: current.startsOn,
           })
+        }
+        transitions.push({
+          previousStatus: 'active',
+          newStatus: 'terminated_early',
+          occurredAt: terminatedOn,
+        })
+
+        tx.insert(recordHistory)
+          .values(
+            transitions.map((transition) => ({
+              recordType: 'contract' as const,
+            recordId: input.id,
+              previousStatus: transition.previousStatus,
+              newStatus: transition.newStatus,
+              occurredAt: transition.occurredAt,
+            })),
+          )
           .run()
         return updated
       })

@@ -107,6 +107,8 @@
     "statusHistory": "Status history",
     "noStatusHistory": "No status changes recorded.",
     "historyFailed": "Contract history could not be loaded.",
+    "refreshFailed": "The change was saved, but the list could not be refreshed.",
+    "retryRefresh": "Refresh list",
     "terminateEarly": "End early",
     "confirmTermination": "Confirm",
     "terminationFailed": "The contract could not be ended. Check the termination date.",

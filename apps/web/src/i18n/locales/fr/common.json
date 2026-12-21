@@ -107,6 +107,8 @@
     "statusHistory": "Historique des statuts",
     "noStatusHistory": "Aucun changement de statut enregistré.",
     "historyFailed": "Impossible de charger l'historique du contrat.",
+    "refreshFailed": "La modification est enregistrée, mais la liste n'a pas pu être actualisée.",
+    "retryRefresh": "Actualiser la liste",
     "terminateEarly": "Terminer par anticipation",
     "confirmTermination": "Confirmer",
     "terminationFailed": "Impossible de terminer le contrat. Vérifiez la date.",
