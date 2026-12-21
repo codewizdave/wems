@@ -18,10 +18,6 @@ export {
   deleteRecentProject
 } from './schema/index.js'
 export type {
-  User,
-  NewUser,
-  Post,
-  NewPost,
   Employee,
   NewEmployee,
   ContractType,
