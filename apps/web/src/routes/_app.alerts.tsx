@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react"
 import { createFileRoute } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
+import type { ColumnDef } from "@tanstack/react-table"
 import { Button } from "@electron-template/ui/components/button"
+import { DataTable } from "@/components/data-table"
+import type { DataTableFeatures } from "@/components/data-table"
 import { getORPCClient, initORPC } from "@/lib/orpc"
 
 type Alert = {
@@ -109,6 +112,30 @@ function AlertsPage() {
       }
     })()
   }, [])
+  const columns: Array<ColumnDef<DataTableFeatures, Alert>> = [
+    {
+      accessorKey: "level",
+      header: "Level",
+      cell: ({ row }) => (
+        <span
+          className={`rounded-full px-2 py-1 text-xs ${row.original.level === "red" ? "bg-destructive/10 text-destructive" : row.original.level === "orange" ? "bg-orange-500/10 text-orange-700" : "bg-yellow-500/10 text-yellow-700"}`}
+        >
+          {row.original.level}
+        </span>
+      ),
+    },
+    { accessorKey: "employee", header: "Employee" },
+    { accessorKey: "record", header: "Record" },
+    {
+      accessorKey: "date",
+      header: "Valid until",
+      cell: ({ row }) =>
+        row.original.date.toLocaleDateString(i18n.language, {
+          timeZone: "UTC",
+        }),
+    },
+    { accessorKey: "days", header: "Days" },
+  ]
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6 lg:p-8">
       <header>
@@ -135,50 +162,11 @@ function AlertsPage() {
         ))}
       </section>
       <section className="overflow-hidden rounded-xl border bg-card">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-muted/50">
-            <tr>
-              {["Level", "Employee", "Record", "Valid until", "Days"].map(
-                (heading) => (
-                  <th className="px-4 py-3" key={heading}>
-                    {heading}
-                  </th>
-                )
-              )}
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {alerts.map((alert) => (
-              <tr key={alert.id}>
-                <td className="px-4 py-3">
-                  <span
-                    className={`rounded-full px-2 py-1 text-xs ${alert.level === "red" ? "bg-destructive/10 text-destructive" : alert.level === "orange" ? "bg-orange-500/10 text-orange-700" : "bg-yellow-500/10 text-yellow-700"}`}
-                  >
-                    {alert.level}
-                  </span>
-                </td>
-                <td className="px-4 py-3">{alert.employee}</td>
-                <td className="px-4 py-3">{alert.record}</td>
-                <td className="px-4 py-3">
-                  {alert.date.toLocaleDateString(i18n.language, {
-                    timeZone: "UTC",
-                  })}
-                </td>
-                <td className="px-4 py-3">{alert.days}</td>
-              </tr>
-            ))}
-            {alerts.length === 0 && (
-              <tr>
-                <td
-                  className="px-4 py-8 text-center text-muted-foreground"
-                  colSpan={5}
-                >
-                  No expiring records within 90 days.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+        <DataTable
+          columns={columns}
+          data={alerts}
+          emptyMessage="No expiring records within 90 days."
+        />
       </section>
       <Button
         variant="outline"
