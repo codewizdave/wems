@@ -34,7 +34,10 @@
     "confirm": "Confirmer",
     "back": "Retour",
     "test": "Tester Ping",
-    "clickToTest": "cliquez pour tester"
+    "clickToTest": "cliquez pour tester",
+    "refreshFailed": "Enregistré, mais la liste n’a pas pu être actualisée.",
+    "archive": "Archiver",
+    "name": "Nom"
   },
   "users": {
     "title": "Utilisateurs",
@@ -131,6 +134,14 @@
       "active": "En cours",
       "completed": "Terminé",
       "terminated_early": "Terminé par anticipation"
+    },
+    "archived": "Archivé",
+    "restored": "Restauré",
+    "permanentlyDeleted": "Supprimé définitivement",
+    "historyEvents": {
+      "archived": "Contrat archivé",
+      "restored": "Contrat restauré",
+      "permanently_deleted": "Contrat supprimé définitivement"
     }
   },
   "settings": {
@@ -174,5 +185,213 @@
   "errors": {
     "required": "Ce champ est requis",
     "invalidEmail": "Adresse email invalide"
+  },
+  "ui": {
+    "alerts": {
+      "eyebrow": "Personnel · Vue d’ensemble",
+      "title": "Alertes",
+      "description": "Échéances dépassées ou à venir dans les périodes configurées : {{yellow}}, {{orange}} et {{red}} jours.",
+      "empty": "Aucune échéance dans la période configurée.",
+      "level": "Niveau",
+      "employee": "Salarié",
+      "record": "Élément",
+      "validUntil": "Valide jusqu’au",
+      "days": "Jours",
+      "export": "Exporter les alertes en CSV",
+      "loadFailed": "Impossible de charger les alertes.",
+      "levels": {
+        "red": "Rouge",
+        "orange": "Orange",
+        "yellow": "Jaune"
+      },
+      "recordTypes": {
+        "caces": "CACES {{category}}",
+        "medical": "Visite médicale : {{type}}",
+        "authorization": "Autorisation employeur {{category}}",
+        "training": "Formation en ligne {{category}}",
+        "contract": "Contrat : {{type}}"
+      }
+    },
+    "archives": {
+      "eyebrow": "WEMS · Dossiers",
+      "title": "Archives",
+      "description": "Les éléments archivés restent disponibles ici et peuvent être restaurés.",
+      "record": "Élément",
+      "type": "Type",
+      "archived": "Archivé le",
+      "actions": "Actions",
+      "restore": "Restaurer",
+      "delete": "Supprimer définitivement",
+      "empty": "Les archives sont vides.",
+      "loadFailed": "Impossible de charger les archives.",
+      "restoreFailed": "Impossible de restaurer cet élément.",
+      "deleteFailed": "Impossible de supprimer définitivement cet élément.",
+      "confirm": "Supprimer définitivement {{label}} {{detail}} ? Cette action est irréversible.",
+      "types": {
+        "employee": "Salarié",
+        "contract": "Contrat",
+        "caces": "CACES",
+        "medicalVisit": "Visite médicale",
+        "training": "Formation",
+        "authorization": "Autorisation de conduite",
+        "document": "Document"
+      }
+    },
+    "backup": {
+      "title": "Sauvegardes et exports",
+      "description": "Créer une sauvegarde locale ou exporter les dossiers et documents dans un fichier ZIP.",
+      "manual": "Sauvegarde locale manuelle",
+      "manualDescription": "Crée une copie SQLite et copie les documents téléversés dans le dossier de données de l’application.",
+      "create": "Créer une sauvegarde",
+      "full": "Export complet",
+      "fullDescription": "Inclut tous les dossiers, l’historique, les archives et les documents téléversés.",
+      "export": "Exporter le projet complet en ZIP",
+      "ready": "Export terminé. Les archives et les documents sont inclus.",
+      "exportFailed": "Impossible de créer l’export complet.",
+      "created": "Sauvegarde locale créée.",
+      "backupFailed": "Impossible de créer la sauvegarde locale."
+    },
+    "reference": {
+      "title": "Données de référence",
+      "description": "Gérez les valeurs utilisées dans les formulaires des salariés et des contrats.",
+      "add": "Ajouter une donnée de référence",
+      "contractTypes": "Types de contrat",
+      "positions": "Postes",
+      "departments": "Services",
+      "locations": "Lieux de travail",
+      "agencies": "Agences",
+      "fixed": "CDD",
+      "open": "CDI",
+      "loadFailed": "Impossible de charger les données de référence.",
+      "createFailed": "Impossible de créer cet élément. Vérifiez le nom.",
+      "archiveFailed": "Impossible d’archiver cet élément, car il est utilisé.",
+      "empty": "Aucun élément actif.",
+      "type": "Type"
+    },
+    "settings": {
+      "alertsTitle": "Seuils d’alerte",
+      "description": "Configurez les périodes jaune, orange et rouge utilisées dans la page des alertes.",
+      "yellow": "Alerte jaune (jours)",
+      "orange": "Alerte orange (jours)",
+      "red": "Alerte rouge (jours)",
+      "save": "Enregistrer les seuils",
+      "loadFailed": "Impossible de charger les seuils d’alerte.",
+      "saved": "Seuils d’alerte enregistrés.",
+      "invalid": "Les seuils doivent suivre l’ordre jaune > orange > rouge."
+    },
+    "records": {
+      "titles": {
+        "caces": "Qualifications CACES",
+        "medical": "Visites médicales",
+        "authorizations": "Autorisations de conduite",
+        "trainings": "Formations en ligne",
+        "documents": "Documents"
+      },
+      "descriptions": {
+        "caces": "Suivi des CACES R489 et de leur validité.",
+        "medical": "Suivi de l’aptitude médicale et des échéances.",
+        "authorizations": "Autorisations employeur pour chaque catégorie de véhicule.",
+        "trainings": "Formations internes requises pour chaque catégorie CACES.",
+        "documents": "Documents joints aux dossiers des salariés."
+      },
+      "add": {
+        "caces": "Ajouter une qualification CACES",
+        "medical": "Ajouter une visite médicale",
+        "authorizations": "Ajouter une autorisation",
+        "trainings": "Ajouter une formation",
+        "documents": "Téléverser un document"
+      },
+      "columns": {
+        "employee": "Salarié",
+        "category": "Catégorie",
+        "validUntil": "Valide jusqu’au",
+        "reference": "Référence",
+        "eligibility": "Aptitude à conduire",
+        "actions": "Actions"
+      },
+      "search": "Rechercher dans les dossiers",
+      "exportCsv": "Exporter en CSV",
+      "exportExcel": "Exporter en Excel",
+      "addRecord": "Ajouter un élément",
+      "upload": "Téléverser un document",
+      "empty": "Aucun élément trouvé.",
+      "drivingEligibility": "Aptitude à conduire",
+      "eligible": "Éligible",
+      "incomplete": "Incomplet",
+      "suspensions": "Suspensions de conduite",
+      "suspensionDescription": "Suspendre toutes les catégories ou une seule jusqu’à réactivation manuelle. Le motif est obligatoire.",
+      "selectEmployee": "Sélectionner un salarié",
+      "allCategories": "Toutes les catégories",
+      "reason": "Motif de la suspension",
+      "suspend": "Suspendre la conduite",
+      "reinstate": "Réactiver",
+      "archive": "Archiver",
+      "download": "Télécharger",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "record": "Enregistrement",
+      "file": "Fichier",
+      "visitType": "Type de visite",
+      "r489Category": "Catégorie R489",
+      "validUntilLabel": "Date de validité",
+      "notes": "Notes",
+      "outcome": "Résultat",
+      "provider": "Organisme",
+      "certificate": "Numéro du certificat",
+      "obtainedOn": "Date d’obtention",
+      "completedOn": "Date de formation",
+      "issuedOn": "Date d’autorisation",
+      "reasonRequired": "Le motif est obligatoire.",
+      "fileLimit": "Choisissez un document de 25 Mo maximum.",
+      "fileTypes": "Fichier (PDF, JPG, PNG, DOCX, XLSX ; 25 Mo maximum)",
+      "eyebrow": "WEMS - Dossiers",
+      "noSuspensions": "Aucune suspension active.",
+      "dialogDescription": "Renseignez les informations du dossier et ses dates de validité.",
+      "archivedReference": "Donnée de référence archivée",
+      "archived": "archivée",
+      "sheetName": "Dossiers",
+      "archiveConfirm": "Archiver {{category}} pour {{employee}} ?"
+    },
+    "employee": {
+      "notFound": "Salarié introuvable",
+      "eligible": "Autorisé à conduire",
+      "notEligible": "Non autorisé à conduire",
+      "loadFailed": "Impossible de charger le dossier salarié.",
+      "loading": "Chargement du salarié…",
+      "exportFailed": "Impossible de créer l’export du dossier salarié.",
+      "record": "Dossier salarié",
+      "noNumber": "Aucun matricule",
+      "email": "E-mail",
+      "phone": "Téléphone",
+      "position": "Poste",
+      "department": "Service",
+      "location": "Lieu de travail",
+      "created": "Créé le",
+      "statusHistory": "Historique des statuts",
+      "noHistory": "Aucun changement de statut enregistré.",
+      "contracts": "Contrats",
+      "openEnded": "Indéterminé",
+      "noContracts": "Aucun contrat actif.",
+      "manageContracts": "Gérer les contrats",
+      "records": "Qualifications, visites et documents",
+      "open": "Ouvrir",
+      "empty": "Aucun dossier pour le moment.",
+      "createdStatus": "Créé"
+    }
+  },
+  "exports": {
+    "employeeFolder": "Exporter le dossier salarié en PDF + ZIP"
+  },
+  "updates": {
+    "installedVersion": "Version installée {{version}}",
+    "check": "Rechercher les mises à jour",
+    "checking": "Recherche des mises à jour...",
+    "available": "La version {{version}} est disponible",
+    "download": "Télécharger",
+    "downloading": "Téléchargement de la mise à jour : {{percent}} %",
+    "ready": "La version {{version}} est prête",
+    "restart": "Redémarrer pour mettre à jour",
+    "upToDate": "Vous utilisez la dernière version",
+    "later": "Plus tard"
   }
 }

@@ -54,43 +54,37 @@ const config: Record<
     title: string
     description: string
     createTitle: string
-    columns: Array<string>
   }
 > = {
   caces: {
-    title: "CACES qualifications",
-    description: "Track each employee’s R489 certificate and validity.",
-    createTitle: "Add CACES qualification",
-    columns: ["Employee", "Category", "Valid until", "Certificate"],
+    title: "ui.records.titles.caces",
+    description: "ui.records.descriptions.caces",
+    createTitle: "ui.records.add.caces",
   },
   "medical-visits": {
-    title: "Medical visits",
-    description: "Track employee medical fitness and next validity dates.",
-    createTitle: "Add medical visit",
-    columns: ["Employee", "Visit type", "Valid until", "Outcome"],
+    title: "ui.records.titles.medical",
+    description: "ui.records.descriptions.medical",
+    createTitle: "ui.records.add.medical",
   },
   "driving-authorizations": {
-    title: "Driving authorizations",
-    description: "Track employer authorizations for each vehicle category.",
-    createTitle: "Add driving authorization",
-    columns: ["Employee", "Category", "Valid until", "Issued on"],
+    title: "ui.records.titles.authorizations",
+    description: "ui.records.descriptions.authorizations",
+    createTitle: "ui.records.add.authorizations",
   },
   "online-trainings": {
-    title: "Online trainings",
-    description: "Track internal training completion for each CACES category.",
-    createTitle: "Add online training",
-    columns: ["Employee", "Category", "Valid until", "Provider"],
+    title: "ui.records.titles.trainings",
+    description: "ui.records.descriptions.trainings",
+    createTitle: "ui.records.add.trainings",
   },
   documents: {
-    title: "Documents",
-    description: "Review the uploaded files attached to employee records.",
-    createTitle: "Upload document",
-    columns: ["Employee", "Document", "Valid until", "File"],
+    title: "ui.records.titles.documents",
+    description: "ui.records.descriptions.documents",
+    createTitle: "ui.records.add.documents",
   },
 }
 
 export function RecordListPage({ resource }: { resource: RecordResource }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [rows, setRows] = useState<Array<Row>>([])
   const [employees, setEmployees] = useState<
     Array<{ id: number; firstName: string; lastName: string }>
@@ -102,6 +96,8 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
   const [open, setOpen] = useState(false)
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [refreshFailed, setRefreshFailed] = useState(false)
   const [restrictions, setRestrictions] = useState<Array<Restriction>>([])
   const page = config[resource]
 
@@ -145,14 +141,14 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
               entry.employeeId === item.employeeId &&
               entry.categoryId === item.categoryId
           )?.eligible
-            ? "Eligible"
+            ? t("ui.records.eligible")
             : eligibility
                 .find(
                   (entry) =>
                     entry.employeeId === item.employeeId &&
                     entry.categoryId === item.categoryId
                 )
-                ?.missing.join(", ") || "Incomplete",
+                ?.missing.join(", ") || t("ui.records.incomplete"),
         }))
       )
     } else if (resource === "medical-visits")
@@ -223,24 +219,31 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
     [rows, query]
   )
   const columns: Array<ColumnDef<DataTableFeatures, Row>> = [
-    { accessorKey: "employee", header: page.columns[0] },
-    { accessorKey: "category", header: page.columns[1] },
+    { accessorKey: "employee", header: t("ui.records.columns.employee") },
+    { accessorKey: "category", header: t("ui.records.columns.category") },
     {
       id: "validUntil",
-      header: page.columns[2],
+      header: t("ui.records.columns.validUntil"),
       accessorFn: (row) => row.validUntil?.getTime() ?? 0,
       cell: ({ row }) =>
         row.original.validUntil
-          ? new Intl.DateTimeFormat().format(row.original.validUntil)
+          ? new Intl.DateTimeFormat(i18n.language).format(
+              row.original.validUntil
+            )
           : "—",
     },
-    { accessorKey: "reference", header: page.columns[3] },
+    { accessorKey: "reference", header: t("ui.records.columns.reference") },
     ...(resource === "caces"
-      ? [{ accessorKey: "eligibility" as const, header: "Driving eligibility" }]
+      ? [
+          {
+            accessorKey: "eligibility" as const,
+            header: t("ui.records.columns.eligibility"),
+          },
+        ]
       : []),
     {
       id: "actions",
-      header: "Actions",
+      header: t("ui.records.columns.actions"),
       enableSorting: false,
       cell: ({ row }) => (
         <div className="flex gap-2">
@@ -250,7 +253,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
               variant="outline"
               onClick={() => void download(row.original.id)}
             >
-              Download
+              {t("ui.records.download")}
             </Button>
           )}
           <Button
@@ -258,7 +261,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
             variant="outline"
             onClick={() => void archive(row.original)}
           >
-            Archive
+            {t("ui.records.archive")}
           </Button>
         </div>
       ),
@@ -267,6 +270,10 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
 
   const create = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (saving) return
+    setSaving(true)
+    setError("")
+    setRefreshFailed(false)
     const data = new FormData(event.currentTarget)
     try {
       await initORPC()
@@ -316,7 +323,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
           file.size === 0 ||
           file.size > 25 * 1024 * 1024
         )
-          throw new Error("Choose a document no larger than 25 MB")
+          throw new Error(t("ui.records.fileLimit"))
         await client.createDocument({
           employeeId,
           originalName: file.name,
@@ -324,16 +331,32 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
           contentBase64: await encodeFile(file),
         })
       }
-      await reload()
       setOpen(false)
       setError("")
+      try {
+        await reload()
+        setRefreshFailed(false)
+      } catch {
+        setRefreshFailed(true)
+        setError(t("common.refreshFailed"))
+      }
     } catch {
       setError(t("common.saveFailed"))
+    } finally {
+      setSaving(false)
     }
   }
 
   const archive = async (row: Row) => {
-    if (!window.confirm(`Archive ${row.category} for ${row.employee}?`)) return
+    if (
+      !window.confirm(
+        t("ui.records.archiveConfirm", {
+          category: row.category,
+          employee: row.employee,
+        })
+      )
+    )
+      return
     try {
       await initORPC()
       await getORPCClient().archiveRecord({ type: row.archiveType, id: row.id })
@@ -389,8 +412,14 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
   }
 
   const exportCsv = () => {
+    const exportColumns = [
+      t("ui.records.columns.employee"),
+      t("ui.records.columns.category"),
+      t("ui.records.columns.validUntil"),
+      t("ui.records.columns.reference"),
+    ]
     const values = [
-      page.columns,
+      exportColumns,
       ...filtered.map((row) => [
         row.employee,
         row.category,
@@ -415,10 +444,16 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
     URL.revokeObjectURL(url)
   }
   const exportExcel = () => {
+    const exportColumns = [
+      t("ui.records.columns.employee"),
+      t("ui.records.columns.category"),
+      t("ui.records.columns.validUntil"),
+      t("ui.records.columns.reference"),
+    ]
     const headers =
       resource === "caces"
-        ? [...page.columns, "Driving eligibility"]
-        : page.columns
+        ? [...exportColumns, t("ui.records.columns.eligibility")]
+        : exportColumns
     const values = [
       headers,
       ...filtered.map((row) => [
@@ -448,7 +483,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'
       ),
       "xl/workbook.xml": strToU8(
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Records" sheetId="1" r:id="rId1"/></sheets></workbook>'
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${xmlEscape(t("ui.records.sheetName"))}" sheetId="1" r:id="rId1"/></sheets></workbook>`
       ),
       "xl/_rels/workbook.xml.rels": strToU8(
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'
@@ -472,9 +507,13 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6 lg:p-8">
       <header className="space-y-1">
-        <p className="text-sm text-muted-foreground">WEMS · Records</p>
-        <h1 className="text-3xl font-semibold tracking-tight">{page.title}</h1>
-        <p className="text-muted-foreground">{page.description}</p>
+        <p className="text-sm text-muted-foreground">
+          {t("ui.records.eyebrow")}
+        </p>
+        <h1 className="text-3xl font-semibold tracking-tight">
+          {t(page.title)}
+        </h1>
+        <p className="text-muted-foreground">{t(page.description)}</p>
       </header>
       {error && (
         <p
@@ -485,24 +524,45 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
         </p>
       )}
       <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
+        {refreshFailed && (
+          <div
+            className="flex items-center justify-between gap-3 border-b px-5 py-3 text-sm"
+            role="alert"
+          >
+            <span>{t("common.refreshFailed")}</span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                void reload()
+                  .then(() => setRefreshFailed(false))
+                  .catch(() => setError(t("common.refreshFailed")))
+              }
+            >
+              {t("contracts.retryRefresh")}
+            </Button>
+          </div>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
           <Input
-            aria-label="Search records"
+            aria-label={t("ui.records.search")}
             className="max-w-xs"
-            placeholder="Search records"
+            placeholder={t("ui.records.search")}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
           <div className="flex gap-2">
             <Button variant="outline" onClick={exportCsv}>
-              <Download /> Export CSV
+              <Download /> {t("ui.records.exportCsv")}
             </Button>
             <Button variant="outline" onClick={exportExcel}>
-              <Download /> Export Excel
+              <Download /> {t("ui.records.exportExcel")}
             </Button>
             <Button onClick={() => setOpen(true)}>
               <Plus />{" "}
-              {resource === "documents" ? "Upload document" : "Add record"}
+              {resource === "documents"
+                ? t("ui.records.upload")
+                : t("ui.records.addRecord")}
             </Button>
           </div>
         </div>
@@ -514,17 +574,18 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
           <DataTable
             columns={columns}
             data={filtered}
-            emptyMessage="No records found."
+            emptyMessage={t("ui.records.empty")}
           />
         )}
       </section>
       {resource === "driving-authorizations" && (
         <section className="grid gap-4 rounded-xl border bg-card p-5">
           <div>
-            <h2 className="text-lg font-medium">Driving suspensions</h2>
+            <h2 className="text-lg font-medium">
+              {t("ui.records.suspensions")}
+            </h2>
             <p className="text-sm text-muted-foreground">
-              Suspend all categories or one category until manually reinstated.
-              A reason is required.
+              {t("ui.records.suspensionDescription")}
             </p>
           </div>
           <form
@@ -538,7 +599,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
               className="h-9 rounded-md border bg-background px-3 text-sm"
             >
               <option value="" disabled>
-                Select employee
+                {t("ui.records.selectEmployee")}
               </option>
               {employees.map((employee) => (
                 <option key={employee.id} value={employee.id}>
@@ -551,15 +612,19 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
               defaultValue=""
               className="h-9 rounded-md border bg-background px-3 text-sm"
             >
-              <option value="">All categories</option>
+              <option value="">{t("ui.records.allCategories")}</option>
               {categories.map((category) => (
                 <option key={category.id} value={category.id}>
                   {category.label}
                 </option>
               ))}
             </select>
-            <Input name="reason" required placeholder="Reason for suspension" />
-            <Button type="submit">Suspend driving</Button>
+            <Input
+              name="reason"
+              required
+              placeholder={t("ui.records.reason")}
+            />
+            <Button type="submit">{t("ui.records.suspend")}</Button>
           </form>
           <div className="divide-y">
             {restrictions.map((restriction) => (
@@ -571,7 +636,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
                   <p className="font-medium">
                     {restriction.employeeFirstName}{" "}
                     {restriction.employeeLastName} ·{" "}
-                    {restriction.category ?? "All categories"}
+                    {restriction.category ?? t("ui.records.allCategories")}
                   </p>
                   <p className="text-muted-foreground">{restriction.reason}</p>
                 </div>
@@ -580,13 +645,13 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
                   variant="outline"
                   onClick={() => void reinstate(restriction.id)}
                 >
-                  Reinstate
+                  {t("ui.records.reinstate")}
                 </Button>
               </div>
             ))}
             {restrictions.length === 0 && (
               <p className="py-3 text-sm text-muted-foreground">
-                No active suspensions.
+                {t("ui.records.noSuspensions")}
               </p>
             )}
           </div>
@@ -597,12 +662,17 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
           <DialogHeader>
             <DialogTitle>{page.createTitle}</DialogTitle>
             <DialogDescription>
-              Enter the record details and its validity dates.
+              {t("ui.records.dialogDescription")}
             </DialogDescription>
           </DialogHeader>
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
           <form className="grid gap-4" onSubmit={(event) => void create(event)}>
             <label className="grid gap-1 text-sm font-medium">
-              Employee
+              {t("ui.records.columns.employee")}
               <select
                 required
                 name="employeeId"
@@ -610,7 +680,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
                 className="h-9 rounded-md border bg-background px-3 font-normal"
               >
                 <option value="" disabled>
-                  Select employee
+                  {t("ui.records.selectEmployee")}
                 </option>
                 {employees.map((employee) => (
                   <option key={employee.id} value={employee.id}>
@@ -621,13 +691,13 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
             </label>
             {resource === "medical-visits" ? (
               <label className="grid gap-1 text-sm font-medium">
-                Visit type
+                {t("ui.records.visitType")}
                 <Input name="category" required />
               </label>
             ) : (
               resource !== "documents" && (
                 <label className="grid gap-1 text-sm font-medium">
-                  R489 category
+                  {t("ui.records.r489Category")}
                   <select
                     required
                     name="categoryId"
@@ -635,7 +705,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
                     className="h-9 rounded-md border bg-background px-3 font-normal"
                   >
                     <option value="" disabled>
-                      Select category
+                      {t("ui.records.r489Category")}
                     </option>
                     {categories.map((category) => (
                       <option key={category.id} value={category.id}>
@@ -648,7 +718,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
             )}
             {resource === "documents" && (
               <label className="grid gap-1 text-sm font-medium">
-                File (PDF, JPG, PNG, DOCX, XLSX; max 25 MB)
+                {t("ui.records.fileTypes")}
                 <Input
                   name="file"
                   type="file"
@@ -659,25 +729,25 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
             )}
             {resource === "caces" && (
               <label className="grid gap-1 text-sm font-medium">
-                Certificate number
+                {t("ui.records.certificate")}
                 <Input name="certificateNumber" />
               </label>
             )}
             {resource === "medical-visits" && (
               <label className="grid gap-1 text-sm font-medium">
-                Outcome
+                {t("ui.records.outcome")}
                 <Input name="outcome" />
               </label>
             )}
             {resource === "online-trainings" && (
               <label className="grid gap-1 text-sm font-medium">
-                Provider
+                {t("ui.records.provider")}
                 <Input name="provider" />
               </label>
             )}
             {resource !== "documents" && (
               <label className="grid gap-1 text-sm font-medium">
-                Valid until
+                {t("ui.records.validUntilLabel")}
                 <Input name="validUntil" type="date" required />
               </label>
             )}
@@ -687,9 +757,11 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
                 variant="outline"
                 onClick={() => setOpen(false)}
               >
-                Cancel
+                {t("common.cancel")}
               </Button>
-              <Button type="submit">Save record</Button>
+              <Button type="submit" disabled={saving}>
+                {saving ? t("common.saving") : t("ui.records.save")}
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>

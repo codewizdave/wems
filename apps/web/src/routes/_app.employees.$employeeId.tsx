@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { Link, createFileRoute } from "@tanstack/react-router"
+import { useTranslation } from "react-i18next"
 import { Button } from "@electron-template/ui/components/button"
 import { jsPDF } from "jspdf"
 import { zipSync } from "fflate"
@@ -10,6 +11,7 @@ export const Route = createFileRoute("/_app/employees/$employeeId")({
 })
 
 function EmployeeDetailPage() {
+  const { t, i18n } = useTranslation()
   const { employeeId } = Route.useParams()
   const id = Number(employeeId)
   const [employee, setEmployee] = useState<{
@@ -75,7 +77,7 @@ function EmployeeDetailPage() {
         client.listEmployeeStatusHistory({ id }),
       ])
       const current = employees.find((item) => item.id === id)
-      if (!current) throw new Error("Employee not found")
+      if (!current) throw new Error(t("ui.employee.notFound"))
       setEmployee(current)
       setContracts(allContracts.filter((item) => item.employeeId === id))
       setEmployeeDocuments(
@@ -89,7 +91,7 @@ function EmployeeDetailPage() {
           .filter((item) => item.employeeId === id)
           .map((item) => ({
             label: `CACES ${item.category}`,
-            value: `${item.validUntil.toLocaleDateString()} · ${eligibility.find((result) => result.employeeId === id && result.categoryId === item.categoryId)?.eligible ? "Eligible to drive" : "Not eligible to drive"}`,
+            value: `${item.validUntil.toLocaleDateString(i18n.language)} · ${eligibility.find((result) => result.employeeId === id && result.categoryId === item.categoryId)?.eligible ? t("ui.employee.eligible") : t("ui.employee.notEligible")}`,
             href: "/caces",
           })),
         ...medical
@@ -122,7 +124,7 @@ function EmployeeDetailPage() {
           })),
       ]
       setRecords(values)
-    })().catch(() => setError("Employee details could not be loaded."))
+    })().catch(() => setError(t("ui.employee.loadFailed")))
   }, [id])
   if (error)
     return (
@@ -133,7 +135,11 @@ function EmployeeDetailPage() {
       </main>
     )
   if (!employee)
-    return <main className="p-8 text-muted-foreground">Loading employee…</main>
+    return (
+      <main className="p-8 text-muted-foreground">
+        {t("ui.employee.loading")}
+      </main>
+    )
   const exportFolder = async () => {
     try {
       await initORPC()
@@ -142,9 +148,21 @@ function EmployeeDetailPage() {
       pdf.setFontSize(18)
       pdf.text(`${employee.firstName} ${employee.lastName}`, 18, 20)
       pdf.setFontSize(11)
-      pdf.text(`Employee number: ${employee.employeeNumber || "—"}`, 18, 32)
-      pdf.text(`Status: ${employee.status}`, 18, 40)
-      pdf.text(`Position: ${employee.position || "—"}`, 18, 48)
+      pdf.text(
+        `${t("employees.employeeNumber")}: ${employee.employeeNumber || "—"}`,
+        18,
+        32
+      )
+      pdf.text(
+        `${t("employees.status")}: ${t(`employees.statuses.${employee.status}`)}`,
+        18,
+        40
+      )
+      pdf.text(
+        `${t("ui.employee.position")}: ${employee.position || "—"}`,
+        18,
+        48
+      )
       pdf.text(`Department: ${employee.department || "—"}`, 18, 56)
       pdf.text("Contracts", 18, 70)
       contracts.forEach((item, index) =>
@@ -193,7 +211,7 @@ function EmployeeDetailPage() {
       anchor.click()
       URL.revokeObjectURL(url)
     } catch {
-      setError("Employee export could not be created.")
+      setError(t("ui.employee.exportFailed"))
     }
   }
   return (
@@ -204,27 +222,29 @@ function EmployeeDetailPage() {
         </Link>
         <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-sm text-muted-foreground">Employee record</p>
+            <p className="text-sm text-muted-foreground">
+              {t("ui.employee.record")}
+            </p>
             <h1 className="text-3xl font-semibold tracking-tight">
               {employee.firstName} {employee.lastName}
             </h1>
             <p className="text-muted-foreground">
-              {employee.status} ·{" "}
-              {employee.employeeNumber || "No employee number"}
+              {t(`employees.statuses.${employee.status}`)} ·{" "}
+              {employee.employeeNumber || t("ui.employee.noNumber")}
             </p>
           </div>
           <Button onClick={() => void exportFolder()}>
-            Export employee PDF + ZIP
+            {t("exports.employeeFolder")}
           </Button>
         </div>
       </div>
       <section className="grid gap-3 rounded-xl border bg-card p-5 sm:grid-cols-2 lg:grid-cols-3">
         {[
-          ["Email", employee.email],
-          ["Phone", employee.phone],
-          ["Position", employee.position],
-          ["Department", employee.department],
-          ["Work location", employee.workLocation],
+          [t("ui.employee.email"), employee.email],
+          [t("ui.employee.phone"), employee.phone],
+          [t("ui.employee.position"), employee.position],
+          [t("ui.employee.department"), employee.department],
+          [t("ui.employee.location"), employee.workLocation],
         ].map(([label, value]) => (
           <div key={label}>
             <p className="text-xs uppercase text-muted-foreground">{label}</p>
@@ -234,29 +254,36 @@ function EmployeeDetailPage() {
       </section>
       <section className="overflow-hidden rounded-xl border bg-card">
         <header className="border-b px-5 py-4 font-medium">
-          Status history
+          {t("ui.employee.statusHistory")}
         </header>
         {history.length ? (
           <ol className="divide-y">
             {history.map((entry) => (
               <li key={entry.id} className="px-5 py-3 text-sm">
                 <p>
-                  {entry.previousStatus ?? "Created"} → {entry.newStatus ?? "—"}
+                  {entry.previousStatus ?? t("ui.employee.createdStatus")} →{" "}
+                  {entry.newStatus ?? "—"}
                 </p>
                 <p className="text-muted-foreground">
-                  {entry.occurredAt.toLocaleString()} {entry.details ?? ""}
+                  {new Intl.DateTimeFormat(i18n.language, {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  }).format(entry.occurredAt)}{" "}
+                  {entry.details ?? ""}
                 </p>
               </li>
             ))}
           </ol>
         ) : (
           <p className="px-5 py-4 text-sm text-muted-foreground">
-            No status changes recorded.
+            {t("ui.employee.noHistory")}
           </p>
         )}
       </section>
       <section className="overflow-hidden rounded-xl border bg-card">
-        <header className="border-b px-5 py-4 font-medium">Contracts</header>
+        <header className="border-b px-5 py-4 font-medium">
+          {t("ui.employee.contracts")}
+        </header>
         {contracts.length ? (
           <div className="divide-y">
             {contracts.map((item) => (
@@ -269,25 +296,26 @@ function EmployeeDetailPage() {
                 </span>
                 <span className="text-muted-foreground">
                   {item.startsOn.toLocaleDateString()} –{" "}
-                  {item.endsOn?.toLocaleDateString() ?? "Open-ended"}
+                  {item.endsOn?.toLocaleDateString() ??
+                    t("ui.employee.openEnded")}
                 </span>
               </div>
             ))}
           </div>
         ) : (
           <p className="px-5 py-4 text-sm text-muted-foreground">
-            No active contracts.
+            {t("ui.employee.noContracts")}
           </p>
         )}
         <div className="border-t px-5 py-3">
           <Button asChild size="sm" variant="outline">
-            <Link to="/contracts">Manage contracts</Link>
+            <Link to="/contracts">{t("ui.employee.manageContracts")}</Link>
           </Button>
         </div>
       </section>
       <section className="overflow-hidden rounded-xl border bg-card">
         <header className="border-b px-5 py-4 font-medium">
-          Qualifications, visits and documents
+          {t("ui.employee.records")}
         </header>
         {records.length ? (
           <div className="divide-y">
@@ -301,14 +329,14 @@ function EmployeeDetailPage() {
                   <p className="text-muted-foreground">{item.value}</p>
                 </div>
                 <Button asChild size="sm" variant="ghost">
-                  <Link to={item.href}>Open</Link>
+                  <Link to={item.href}>{t("ui.employee.open")}</Link>
                 </Button>
               </div>
             ))}
           </div>
         ) : (
           <p className="px-5 py-4 text-sm text-muted-foreground">
-            No records yet.
+            {t("ui.employee.empty")}
           </p>
         )}
       </section>

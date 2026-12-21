@@ -81,16 +81,31 @@ export function createEmployeesRoutes(db: AppDatabase) {
 
   const changeEmployeeStatus = os
     .input(z.object({ id: z.number().int().positive(), status: employeeStatus }))
-    .handler(({ input }) => {
-      const current = db.select({ status: employees.status }).from(employees).where(eq(employees.id, input.id)).get()
+    .handler(({ input }) => db.transaction((tx) => {
+      const current = tx
+        .select({ status: employees.status })
+        .from(employees)
+        .where(eq(employees.id, input.id))
+        .get()
       if (!current) throw new Error('Employee not found')
-      if (current.status === input.status) return db.select().from(employees).where(eq(employees.id, input.id)).get()
-      return db.transaction((tx) => {
-        const [updated] = tx.update(employees).set({ status: input.status, updatedAt: new Date() }).where(eq(employees.id, input.id)).returning().all()
-        tx.insert(recordHistory).values({ recordType: 'employee', recordId: input.id, previousStatus: current.status, newStatus: input.status, eventType: 'status_changed' }).run()
-        return updated
-      })
-    })
+      if (current.status === input.status) {
+        return tx.select().from(employees).where(eq(employees.id, input.id)).get()
+      }
+      const [updated] = tx
+        .update(employees)
+        .set({ status: input.status, updatedAt: new Date() })
+        .where(eq(employees.id, input.id))
+        .returning()
+        .all()
+      tx.insert(recordHistory).values({
+        recordType: 'employee',
+        recordId: input.id,
+        previousStatus: current.status,
+        newStatus: input.status,
+        eventType: 'status_changed',
+      }).run()
+      return updated
+    }))
 
   const updateEmployee = os.input(z.object({
     id: z.number().int().positive(),
@@ -104,13 +119,17 @@ export function createEmployeesRoutes(db: AppDatabase) {
     departmentId: z.number().int().positive().nullable(),
     workLocationId: z.number().int().positive().nullable(),
     hiredOn: z.iso.date().optional(),
-  })).handler(({ input }) => {
-    const current = db.select({ status: employees.status }).from(employees).where(eq(employees.id, input.id)).get()
+  })).handler(({ input }) => db.transaction((tx) => {
+    const current = tx
+      .select({ status: employees.status })
+      .from(employees)
+      .where(eq(employees.id, input.id))
+      .get()
     if (!current) throw new Error('Employee not found')
-    const [updated] = db.update(employees).set({ employeeNumber: input.employeeNumber || null, firstName: input.firstName, lastName: input.lastName, email: input.email || null, phone: input.phone || null, status: input.status, position: null, department: null, workLocation: null, positionId: input.positionId, departmentId: input.departmentId, workLocationId: input.workLocationId, hiredOn: input.hiredOn ? new Date(`${input.hiredOn}T00:00:00.000Z`) : null, updatedAt: new Date() }).where(eq(employees.id, input.id)).returning().all()
-    if (current.status !== input.status) db.insert(recordHistory).values({ recordType: 'employee', recordId: input.id, previousStatus: current.status, newStatus: input.status, eventType: 'status_changed' }).run()
+    const [updated] = tx.update(employees).set({ employeeNumber: input.employeeNumber || null, firstName: input.firstName, lastName: input.lastName, email: input.email || null, phone: input.phone || null, status: input.status, position: null, department: null, workLocation: null, positionId: input.positionId, departmentId: input.departmentId, workLocationId: input.workLocationId, hiredOn: input.hiredOn ? new Date(`${input.hiredOn}T00:00:00.000Z`) : null, updatedAt: new Date() }).where(eq(employees.id, input.id)).returning().all()
+    if (current.status !== input.status) tx.insert(recordHistory).values({ recordType: 'employee', recordId: input.id, previousStatus: current.status, newStatus: input.status, eventType: 'status_changed' }).run()
     return updated
-  })
+  }))
 
   const listEmployeeStatusHistory = os.input(z.object({ id: z.number().int().positive() })).handler(({ input }) => db.select().from(recordHistory).where(and(eq(recordHistory.recordType, 'employee'), eq(recordHistory.recordId, input.id))).orderBy(asc(recordHistory.occurredAt)).all())
 

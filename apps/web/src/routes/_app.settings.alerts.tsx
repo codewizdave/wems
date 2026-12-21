@@ -1,6 +1,7 @@
 import type { FormEvent } from "react"
 import { useEffect, useState } from "react"
 import { createFileRoute } from "@tanstack/react-router"
+import { useTranslation } from "react-i18next"
 import { Button } from "@electron-template/ui/components/button"
 import { Input } from "@electron-template/ui/components/input"
 import { getORPCClient, initORPC } from "@/lib/orpc"
@@ -9,12 +10,14 @@ export const Route = createFileRoute("/_app/settings/alerts")({
   component: AlertSettingsPage,
 })
 function AlertSettingsPage() {
+  const { t } = useTranslation()
   const [values, setValues] = useState({
     yellowDays: "90",
     orangeDays: "60",
     redDays: "30",
   })
   const [message, setMessage] = useState("")
+  const [loading, setLoading] = useState(true)
   useEffect(() => {
     void (async () => {
       await initORPC()
@@ -24,7 +27,9 @@ function AlertSettingsPage() {
         orangeDays: String(settings.orangeDays),
         redDays: String(settings.redDays),
       })
-    })().catch(() => setMessage("Alert settings could not be loaded."))
+    })()
+      .catch(() => setMessage(t("ui.settings.loadFailed")))
+      .finally(() => setLoading(false))
   }, [])
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -35,30 +40,28 @@ function AlertSettingsPage() {
         orangeDays: Number(values.orangeDays),
         redDays: Number(values.redDays),
       })
-      setMessage("Alert thresholds saved.")
+      setMessage(t("ui.settings.saved"))
     } catch {
-      setMessage("Use values ordered yellow > orange > red.")
+      setMessage(t("ui.settings.invalid"))
     }
   }
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 lg:p-8">
       <header>
-        <p className="text-sm text-muted-foreground">Settings</p>
+        <p className="text-sm text-muted-foreground">{t("settings.title")}</p>
         <h1 className="text-3xl font-semibold tracking-tight">
-          Alert thresholds
+          {t("ui.settings.alertsTitle")}
         </h1>
-        <p className="text-muted-foreground">
-          Configure the yellow, orange and red expiry windows used by the alerts
-          page.
-        </p>
+        <p className="text-muted-foreground">{t("ui.settings.description")}</p>
       </header>
       <form
         onSubmit={(event) => void save(event)}
         className="grid gap-4 rounded-xl border bg-card p-5"
       >
         <label className="grid gap-1 text-sm font-medium">
-          Yellow warning (days)
+          {t("ui.settings.yellow")}
           <Input
+            disabled={loading}
             type="number"
             min="1"
             max="365"
@@ -70,8 +73,9 @@ function AlertSettingsPage() {
           />
         </label>
         <label className="grid gap-1 text-sm font-medium">
-          Orange warning (days)
+          {t("ui.settings.orange")}
           <Input
+            disabled={loading}
             type="number"
             min="1"
             max="365"
@@ -83,8 +87,9 @@ function AlertSettingsPage() {
           />
         </label>
         <label className="grid gap-1 text-sm font-medium">
-          Red warning (days)
+          {t("ui.settings.red")}
           <Input
+            disabled={loading}
             type="number"
             min="1"
             max="365"
@@ -95,7 +100,9 @@ function AlertSettingsPage() {
             }
           />
         </label>
-        <Button type="submit">Save thresholds</Button>
+        <Button type="submit" disabled={loading}>
+          {t("ui.settings.save")}
+        </Button>
         {message && (
           <p role="status" className="text-sm text-muted-foreground">
             {message}

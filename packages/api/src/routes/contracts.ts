@@ -161,6 +161,7 @@ export function createContractsRoutes(db: AppDatabase) {
       db
         .select({
           id: recordHistory.id,
+          eventType: recordHistory.eventType,
           previousStatus: recordHistory.previousStatus,
           newStatus: recordHistory.newStatus,
           occurredAt: recordHistory.occurredAt,

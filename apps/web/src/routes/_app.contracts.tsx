@@ -45,8 +45,9 @@ type Contract = {
 }
 type StatusHistoryEntry = {
   id: number
+  eventType: string
   previousStatus: ContractStatus | null
-  newStatus: ContractStatus
+  newStatus: ContractStatus | null
   occurredAt: Date | string
 }
 
@@ -95,13 +96,14 @@ function ContractsPage() {
             id,
             entries.map((entry) => ({
               ...entry,
+              eventType: entry.eventType,
               previousStatus:
                 entry.previousStatus === null
                   ? null
                   : parseContractStatus(entry.previousStatus),
               newStatus: entry.newStatus
                 ? parseContractStatus(entry.newStatus)
-                : "active",
+                : null,
             })),
           ] as const
         })
@@ -489,6 +491,11 @@ function ContractsPage() {
             <DialogTitle>{t("contracts.addTitle")}</DialogTitle>
             <DialogDescription>{t("contracts.requiredHint")}</DialogDescription>
           </DialogHeader>
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
           <section className="rounded-xl border bg-card p-5 shadow-sm">
             <div className="mb-5">
               <h2 className="text-lg font-medium">{t("contracts.addTitle")}</h2>
@@ -692,7 +699,9 @@ function ContractsPage() {
                         ? t(`contracts.statuses.${entry.previousStatus}`)
                         : "—"}
                       {" → "}
-                      {t(`contracts.statuses.${entry.newStatus}`)}
+                      {entry.newStatus
+                        ? t(`contracts.statuses.${entry.newStatus}`)
+                        : t(`contracts.historyEvents.${entry.eventType}`)}
                     </span>
                     <time>
                       {new Intl.DateTimeFormat(i18n.language, {
@@ -754,6 +763,7 @@ function parseContractStatus(value: string): ContractStatus {
 
 function parseStatusHistoryEntry(entry: {
   id: number
+  eventType: string
   previousStatus: string | null
   newStatus: string | null
   occurredAt: Date
@@ -764,9 +774,7 @@ function parseStatusHistoryEntry(entry: {
       entry.previousStatus === null
         ? null
         : parseContractStatus(entry.previousStatus),
-    newStatus: entry.newStatus
-      ? parseContractStatus(entry.newStatus)
-      : "active",
+    newStatus: entry.newStatus ? parseContractStatus(entry.newStatus) : null,
   }
 }
 

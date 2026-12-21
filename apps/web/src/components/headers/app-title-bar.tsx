@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { useTranslation } from "react-i18next"
 import { Download, Minus, RotateCw, Square, X } from "lucide-react"
 import { Button } from "@electron-template/ui/components/button"
 
@@ -36,6 +37,7 @@ declare global {
 }
 
 export function AppTitleBar() {
+  const { t } = useTranslation()
   const [update, setUpdate] = useState<UpdateState | null>(null)
   const [dismissed, setDismissed] = useState(false)
 
@@ -53,7 +55,9 @@ export function AppTitleBar() {
         style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}
       >
         {update.currentVersion ? (
-          <span>Installed version {update.currentVersion}</span>
+          <span>
+            {t("updates.installedVersion", { version: update.currentVersion })}
+          </span>
         ) : null}
         {update.status === "idle" ||
         update.status === "unavailable" ||
@@ -63,36 +67,40 @@ export function AppTitleBar() {
             variant="ghost"
             onClick={() => void window.electronAPI?.checkForUpdate()}
           >
-            <RotateCw className="mr-1 size-3.5" /> Check for updates
+            <RotateCw className="mr-1 size-3.5" /> {t("updates.check")}
           </Button>
         ) : null}
         {update.status === "checking" ? (
-          <span>Checking for updates…</span>
+          <span>{t("updates.checking")}</span>
         ) : null}
         {update.status === "available" ? (
           <>
-            <span>Version {update.version} is available</span>
+            <span>{t("updates.available", { version: update.version })}</span>
             <Button
               size="sm"
               variant="outline"
               onClick={() => void window.electronAPI?.downloadUpdate()}
             >
-              <Download className="mr-1 size-3.5" /> Download
+              <Download className="mr-1 size-3.5" /> {t("updates.download")}
             </Button>
           </>
         ) : null}
         {update.status === "downloading" ? (
-          <span>Downloading update: {Math.floor(update.percent ?? 0)}%</span>
+          <span>
+            {t("updates.downloading", {
+              percent: Math.floor(update.percent ?? 0),
+            })}
+          </span>
         ) : null}
         {update.status === "downloaded" ? (
           <>
-            <span>Version {update.version} is ready</span>
+            <span>{t("updates.ready", { version: update.version })}</span>
             <Button
               size="sm"
               variant="outline"
               onClick={() => void window.electronAPI?.restartToUpdate()}
             >
-              Restart to update
+              {t("updates.restart")}
             </Button>
           </>
         ) : null}
@@ -100,10 +108,10 @@ export function AppTitleBar() {
           <span role="status">{update.message}</span>
         ) : null}
         {update.status === "unavailable" ? (
-          <span role="status">You’re up to date</span>
+          <span role="status">{t("updates.upToDate")}</span>
         ) : null}
         <Button size="sm" variant="ghost" onClick={() => setDismissed(true)}>
-          Later
+          {t("updates.later")}
         </Button>
       </div>
     ) : null

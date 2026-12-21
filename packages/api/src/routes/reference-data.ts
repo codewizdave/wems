@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { asc, eq, isNotNull, isNull } from 'drizzle-orm'
 import { os } from '@orpc/server'
 import {
@@ -56,7 +57,9 @@ export function createReferenceDataRoutes(db: AppDatabase) {
   const createReferenceItem = os.input(z.object({ kind: z.enum(['contractType', 'position', 'department', 'workLocation', 'agency']), name: z.string().trim().min(1).max(100), code: z.string().trim().min(1).max(32).optional(), isFixedTerm: z.boolean().optional() })).handler(({ input }) => {
     if (input.kind === 'contractType') return db.insert(contractTypes).values({ name: input.name, code: input.code ?? null, isFixedTerm: input.isFixedTerm ?? false }).returning().get()
     const table = input.kind === 'position' ? positions : input.kind === 'department' ? departments : input.kind === 'workLocation' ? workLocations : agencies
-    return db.insert(table).values({ name: input.name, code: input.code ?? input.name.toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '') }).returning().get()
+    const slug = input.name.toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '') || 'REF'
+    const code = input.code ?? `${slug.slice(0, 20)}-${randomUUID().slice(0, 8).toUpperCase()}`
+    return db.insert(table).values({ name: input.name, code }).returning().get()
   })
 
   const archiveReferenceItem = os.input(z.object({ kind: z.enum(['contractType', 'position', 'department', 'workLocation', 'agency']), id: z.number().int().positive() })).handler(({ input }) => {

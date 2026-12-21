@@ -18,7 +18,7 @@ type Alert = {
 export const Route = createFileRoute("/_app/alerts")({ component: AlertsPage })
 
 function AlertsPage() {
-  const { i18n } = useTranslation()
+  const { i18n, t } = useTranslation()
   const [alerts, setAlerts] = useState<Array<Alert>>([])
   const [error, setError] = useState("")
   useEffect(() => {
@@ -47,28 +47,34 @@ function AlertsPage() {
             key: `caces-${item.id}`,
             first: item.employeeFirstName,
             last: item.employeeLastName,
-            name: `CACES ${item.category}`,
+            name: t("ui.alerts.recordTypes.caces", {
+              category: item.category,
+            }),
             date: item.validUntil,
           })),
           ...medical.map((item) => ({
             key: `medical-${item.id}`,
             first: item.employeeFirstName,
             last: item.employeeLastName,
-            name: `Medical visit: ${item.visitType}`,
+            name: t("ui.alerts.recordTypes.medical", { type: item.visitType }),
             date: item.validUntil,
           })),
           ...authorizations.map((item) => ({
             key: `authorization-${item.id}`,
             first: item.employeeFirstName,
             last: item.employeeLastName,
-            name: `Employer authorization ${item.category}`,
+            name: t("ui.alerts.recordTypes.authorization", {
+              category: item.category,
+            }),
             date: item.validUntil,
           })),
           ...trainings.map((item) => ({
             key: `training-${item.id}`,
             first: item.employeeFirstName,
             last: item.employeeLastName,
-            name: `Online training ${item.category}`,
+            name: t("ui.alerts.recordTypes.training", {
+              category: item.category,
+            }),
             date: item.validUntil,
           })),
           ...contracts.flatMap((item) =>
@@ -78,7 +84,9 @@ function AlertsPage() {
                     key: `contract-${item.id}`,
                     first: item.employeeFirstName,
                     last: item.employeeLastName,
-                    name: `Contract · ${item.contractTypeName}`,
+                    name: t("ui.alerts.recordTypes.contract", {
+                      type: item.contractTypeName,
+                    }),
                     date: item.endsOn,
                   },
                 ]
@@ -108,14 +116,14 @@ function AlertsPage() {
           .filter((item) => item.days <= thresholds.yellowDays)
         setAlerts(entries.sort((a, b) => a.days - b.days))
       } catch {
-        setError("Alerts could not be loaded.")
+        setError(t("ui.alerts.loadFailed"))
       }
     })()
   }, [])
   const columns: Array<ColumnDef<DataTableFeatures, Alert>> = [
     {
       accessorKey: "level",
-      header: "Level",
+      header: t("ui.alerts.level"),
       cell: ({ row }) => (
         <span
           className={`rounded-full px-2 py-1 text-xs ${row.original.level === "red" ? "bg-destructive/10 text-destructive" : row.original.level === "orange" ? "bg-orange-500/10 text-orange-700" : "bg-yellow-500/10 text-yellow-700"}`}
@@ -124,26 +132,29 @@ function AlertsPage() {
         </span>
       ),
     },
-    { accessorKey: "employee", header: "Employee" },
-    { accessorKey: "record", header: "Record" },
+    { accessorKey: "employee", header: t("ui.alerts.employee") },
+    { accessorKey: "record", header: t("ui.alerts.record") },
     {
       accessorKey: "date",
-      header: "Valid until",
+      header: t("ui.alerts.validUntil"),
       cell: ({ row }) =>
         row.original.date.toLocaleDateString(i18n.language, {
           timeZone: "UTC",
         }),
     },
-    { accessorKey: "days", header: "Days" },
+    { accessorKey: "days", header: t("ui.alerts.days") },
   ]
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6 lg:p-8">
       <header>
-        <p className="text-sm text-muted-foreground">WEMS · Overview</p>
-        <h1 className="text-3xl font-semibold tracking-tight">Alerts</h1>
+        <p className="text-sm text-muted-foreground">
+          {t("ui.alerts.eyebrow")}
+        </p>
+        <h1 className="text-3xl font-semibold tracking-tight">
+          {t("ui.alerts.title")}
+        </h1>
         <p className="text-muted-foreground">
-          Expiring or expired records within the configured 90, 60 and 30 day
-          windows.
+          {t("ui.alerts.description", { yellow: 90, orange: 60, red: 30 })}
         </p>
       </header>
       {error && (
@@ -154,7 +165,9 @@ function AlertsPage() {
       <section className="grid gap-3 sm:grid-cols-3">
         {(["red", "orange", "yellow"] as const).map((level) => (
           <div key={level} className="rounded-xl border bg-card p-4">
-            <p className="text-sm capitalize text-muted-foreground">{level}</p>
+            <p className="text-sm capitalize text-muted-foreground">
+              {t(`ui.alerts.levels.${level}`)}
+            </p>
             <p className="text-2xl font-semibold">
               {alerts.filter((alert) => alert.level === level).length}
             </p>
@@ -165,17 +178,25 @@ function AlertsPage() {
         <DataTable
           columns={columns}
           data={alerts}
-          emptyMessage="No expiring records within 90 days."
+          emptyMessage={t("ui.alerts.empty")}
         />
       </section>
       <Button
         variant="outline"
         onClick={() => {
           const body = [
-            "level,employee,record,validUntil,days",
+            [
+              t("ui.alerts.level"),
+              t("ui.alerts.employee"),
+              t("ui.alerts.record"),
+              t("ui.alerts.validUntil"),
+              t("ui.alerts.days"),
+            ]
+              .map((value) => `"${value.replaceAll('"', '""')}"`)
+              .join(","),
             ...alerts.map((item) =>
               [
-                item.level,
+                t(`ui.alerts.levels.${item.level}`),
                 item.employee,
                 item.record,
                 item.date.toISOString().slice(0, 10),
@@ -195,7 +216,7 @@ function AlertsPage() {
           URL.revokeObjectURL(url)
         }}
       >
-        Export alerts CSV
+        {t("ui.alerts.export")}
       </Button>
     </main>
   )

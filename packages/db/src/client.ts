@@ -1,6 +1,6 @@
 import Database from 'better-sqlite3'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
-import { cpSync, existsSync, mkdirSync, readdirSync, renameSync, statSync, unlinkSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import * as schema from './schema/index.js'
 
@@ -59,11 +59,18 @@ export async function createLocalBackup(handle: DatabaseHandle, dataPath: string
   }
   const timestamp = new Date().toISOString().replaceAll(':', '-').replaceAll('.', '-')
   const location = join(backupRoot, `${reason}-${timestamp}`)
-  mkdirSync(location, { recursive: false })
-  await handle.sqlite.backup(join(location, 'database.sqlite'))
-  const documentPath = join(dataPath, 'documents')
-  if (existsSync(documentPath)) cpSync(documentPath, join(location, 'documents'), { recursive: true, errorOnExist: true })
-  return { created: true, location }
+  const pending = join(backupRoot, `.pending-${reason}-${timestamp}`)
+  mkdirSync(pending, { recursive: false })
+  try {
+    await handle.sqlite.backup(join(pending, 'database.sqlite'))
+    const documentPath = join(dataPath, 'documents')
+    if (existsSync(documentPath)) cpSync(documentPath, join(pending, 'documents'), { recursive: true, errorOnExist: true })
+    renameSync(pending, location)
+    return { created: true, location }
+  } catch (error) {
+    rmSync(pending, { recursive: true, force: true })
+    throw error
+  }
 }
 
 export function closeSqlite(handle: DatabaseHandle): void {

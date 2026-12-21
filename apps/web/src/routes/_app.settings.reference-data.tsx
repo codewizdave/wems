@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { createFileRoute } from "@tanstack/react-router"
+import { useTranslation } from "react-i18next"
 import { Button } from "@electron-template/ui/components/button"
 import { Input } from "@electron-template/ui/components/input"
 import {
@@ -18,17 +19,18 @@ type Kind =
   | "agency"
 type Item = { kind: Kind; id: number; name: string; detail: string }
 const labels: Record<Kind, string> = {
-  contractType: "Contract types",
-  position: "Positions",
-  department: "Departments",
-  workLocation: "Work locations",
-  agency: "Agencies",
+  contractType: "ui.reference.contractTypes",
+  position: "ui.reference.positions",
+  department: "ui.reference.departments",
+  workLocation: "ui.reference.locations",
+  agency: "ui.reference.agencies",
 }
 export const Route = createFileRoute("/_app/settings/reference-data")({
   component: ReferenceDataPage,
 })
 
 function ReferenceDataPage() {
+  const { t } = useTranslation()
   const [items, setItems] = useState<Array<Item>>([])
   const [kind, setKind] = useState<Kind>("contractType")
   const [name, setName] = useState("")
@@ -43,7 +45,9 @@ function ReferenceDataPage() {
         kind: "contractType" as const,
         id: row.id,
         name: row.name,
-        detail: row.isFixedTerm ? "Fixed-term" : "Open-ended",
+        detail: row.isFixedTerm
+          ? t("ui.reference.fixed")
+          : t("ui.reference.open"),
       })),
       ...data.positions.map((row) => ({
         kind: "position" as const,
@@ -72,7 +76,7 @@ function ReferenceDataPage() {
     ])
   }
   useEffect(() => {
-    void load().catch(() => setError("Reference data could not be loaded."))
+    void load().catch(() => setError(t("ui.reference.loadFailed")))
   }, [])
   const create = async () => {
     try {
@@ -86,7 +90,7 @@ function ReferenceDataPage() {
       setOpen(false)
       await load()
     } catch {
-      setError("Item could not be created. Check for duplicate names.")
+      setError(t("ui.reference.createFailed"))
     }
   }
   const archive = async (item: Item) => {
@@ -98,19 +102,17 @@ function ReferenceDataPage() {
       })
       await load()
     } catch {
-      setError("Item could not be archived because it is in use.")
+      setError(t("ui.reference.archiveFailed"))
     }
   }
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6 lg:p-8">
       <header>
-        <p className="text-sm text-muted-foreground">Settings</p>
+        <p className="text-sm text-muted-foreground">{t("nav.settings")}</p>
         <h1 className="text-3xl font-semibold tracking-tight">
-          Reference data
+          {t("ui.reference.title")}
         </h1>
-        <p className="text-muted-foreground">
-          Maintain the values used by employee and contract forms.
-        </p>
+        <p className="text-muted-foreground">{t("ui.reference.description")}</p>
       </header>
       {error && (
         <p role="alert" className="text-destructive">
@@ -118,7 +120,7 @@ function ReferenceDataPage() {
         </p>
       )}
       <div className="flex justify-end">
-        <Button onClick={() => setOpen(true)}>Add reference item</Button>
+        <Button onClick={() => setOpen(true)}>{t("ui.reference.add")}</Button>
       </div>
       {(Object.keys(labels) as Array<Kind>).map((group) => (
         <section
@@ -126,7 +128,7 @@ function ReferenceDataPage() {
           className="overflow-hidden rounded-xl border bg-card"
         >
           <header className="border-b px-5 py-3 font-medium">
-            {labels[group]}
+            {t(labels[group])}
           </header>
           <div className="divide-y">
             {items
@@ -145,13 +147,13 @@ function ReferenceDataPage() {
                     variant="outline"
                     onClick={() => void archive(item)}
                   >
-                    Archive
+                    {t("common.archive")}
                   </Button>
                 </div>
               ))}
             {items.filter((item) => item.kind === group).length === 0 && (
               <p className="px-5 py-4 text-sm text-muted-foreground">
-                No active items.
+                {t("ui.reference.empty")}
               </p>
             )}
           </div>
@@ -160,11 +162,11 @@ function ReferenceDataPage() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Add reference item</DialogTitle>
+            <DialogTitle>{t("ui.reference.add")}</DialogTitle>
           </DialogHeader>
           <div className="grid gap-4">
             <label className="grid gap-1 text-sm font-medium">
-              Type
+              {t("ui.reference.type")}
               <select
                 className="h-9 rounded-md border bg-background px-3 font-normal"
                 value={kind}
@@ -178,7 +180,7 @@ function ReferenceDataPage() {
               </select>
             </label>
             <label className="grid gap-1 text-sm font-medium">
-              Name
+              {t("common.name")}
               <Input
                 value={name}
                 onChange={(event) => setName(event.target.value)}

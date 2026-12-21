@@ -192,11 +192,27 @@ export function createRecordsRoutes(db: AppDatabase, documentDirectory?: string,
     return restored ? { type: input.type, id: input.id, archivedAt: null } : null
   })
 
-  const permanentlyDeleteRecord = os.input(z.object({ type: archiveType, id })).handler(({ input }) => {
+  const permanentlyDeleteRecord = os.input(z.object({ type: archiveType, id })).handler(async ({ input }) => {
+    if (input.type === 'employee') {
+      const linkedDocument = db.select({ id: documentLinks.id }).from(documentLinks).where(and(eq(documentLinks.entityType, 'employee'), eq(documentLinks.entityId, input.id))).get()
+      if (linkedDocument) throw new Error('Delete or reassign this employee’s documents before permanently deleting the employee')
+      return db.transaction((tx) => {
+        tx.delete(drivingRestrictions).where(eq(drivingRestrictions.employeeId, input.id)).run()
+        const deleted = tx.delete(employees).where(eq(employees.id, input.id)).run()
+        if (deleted.changes) tx.insert(recordHistory).values({ recordType: 'employee', recordId: input.id, eventType: 'permanently_deleted', details: 'Permanently deleted after explicit confirmation' }).run()
+        return deleted.changes > 0
+      })
+    }
     const tables = { employee: employees, contract: contracts, caces: cacesQualifications, medicalVisit: medicalVisits, training: trainingRecords, authorization: drivingAuthorizations, document: documents }
     const file = input.type === 'document' ? db.select({ storageKey: documents.storageKey }).from(documents).where(eq(documents.id, input.id)).get() : undefined
+    if (file && documentDirectory) {
+      try {
+        await unlink(join(documentDirectory, file.storageKey))
+      } catch (error) {
+        if (!(error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT')) throw error
+      }
+    }
     const deleted = db.delete(tables[input.type]).where(eq(tables[input.type].id, input.id)).run()
-    if (deleted.changes && file && documentDirectory) void unlink(join(documentDirectory, file.storageKey)).catch(() => undefined)
     if (deleted.changes) db.insert(recordHistory).values({ recordType: historyType(input.type), recordId: input.id, eventType: 'permanently_deleted', details: 'Permanently deleted after explicit confirmation' }).run()
     return deleted.changes > 0
   })

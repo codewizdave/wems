@@ -1,7 +1,7 @@
 {
   "app": {
     "title": "Plantilla Electron Completa",
-    "description": "Una aplicación Electron full-stack con IPC type-safe"
+    "description": "Una aplicaciÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³n Electron full-stack con IPC type-safe"
   },
   "nav": {
     "home": "Inicio",
@@ -9,16 +9,16 @@
     "projects": "Proyectos",
     "employees": "Empleados",
     "contracts": "Contratos",
-    "medicalVisits": "Visitas médicas",
+    "medicalVisits": "Visitas mÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©dicas",
     "caces": "CACES",
-    "authorizations": "Autorizaciones de conducción",
-    "trainings": "Formaciones en línea",
+    "authorizations": "Autorizaciones de conducciÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³n",
+    "trainings": "Formaciones en lÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­nea",
     "documents": "Documentos",
     "alerts": "Alertas",
     "archives": "Archivos",
     "referenceData": "Datos de referencia",
     "alertSettings": "Umbrales de alerta",
-    "backup": "Copias de seguridad y exportación",
+    "backup": "Copias de seguridad y exportaciÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³n",
     "settings": "Ajustes"
   },
   "common": {
@@ -30,43 +30,46 @@
     "create": "Crear",
     "loading": "Cargando...",
     "error": "Ha ocurrido un error",
-    "success": "Éxito",
+    "success": "ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â°xito",
     "confirm": "Confirmar",
     "back": "Volver",
     "test": "Probar Ping",
-    "clickToTest": "haz clic para probar"
+    "clickToTest": "haz clic para probar",
+    "refreshFailed": "Guardado, pero no se pudo actualizar la lista.",
+    "archive": "Archivar",
+    "name": "Nombre"
   },
   "users": {
     "title": "Usuarios",
     "name": "Nombre",
-    "email": "Correo electrónico",
+    "email": "Correo electrÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³nico",
     "createUser": "Crear usuario",
     "deleteUser": "Eliminar usuario",
     "noUsers": "No se encontraron usuarios",
-    "userCreated": "Usuario creado con éxito",
-    "userDeleted": "Usuario eliminado con éxito"
+    "userCreated": "Usuario creado con ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©xito",
+    "userDeleted": "Usuario eliminado con ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©xito"
   },
   "employees": {
-    "eyebrow": "Gestión de personal",
+    "eyebrow": "GestiÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³n de personal",
     "title": "Empleados",
-    "description": "Mantén los datos de empleados utilizados para contratos y cualificaciones.",
-    "addTitle": "Añadir empleado",
+    "description": "MantÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©n los datos de empleados utilizados para contratos y cualificaciones.",
+    "addTitle": "AÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±adir empleado",
     "requiredHint": "El nombre, los apellidos y el estado son obligatorios.",
     "firstName": "Nombre",
     "lastName": "Apellidos",
-    "employeeNumber": "Número de empleado",
-    "email": "Correo electrónico",
-    "phone": "Teléfono",
-    "hiredOn": "Fecha de contratación",
+    "employeeNumber": "NÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºmero de empleado",
+    "email": "Correo electrÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³nico",
+    "phone": "TelÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©fono",
+    "hiredOn": "Fecha de contrataciÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³n",
     "position": "Puesto",
     "department": "Departamento",
     "workLocation": "Lugar de trabajo",
     "status": "Estado",
     "employee": "Empleado",
-    "add": "Añadir empleado",
+    "add": "AÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±adir empleado",
     "directory": "Directorio de empleados",
     "search": "Buscar empleados",
-    "empty": "Todavía no hay empleados. Añade uno para empezar a gestionar contratos.",
+    "empty": "TodavÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­a no hay empleados. AÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±ade uno para empezar a gestionar contratos.",
     "loadFailed": "No se pudieron cargar los empleados.",
     "saveFailed": "No se pudo guardar el empleado.",
     "statusSaveFailed": "No se pudo cambiar el estado del empleado.",
@@ -80,10 +83,10 @@
     }
   },
   "contracts": {
-    "eyebrow": "Gestión de personal",
+    "eyebrow": "GestiÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³n de personal",
     "title": "Contratos",
     "description": "Crea contratos y consulta su estado y fechas.",
-    "addTitle": "Añadir contrato",
+    "addTitle": "AÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±adir contrato",
     "requiredHint": "El empleado, el tipo de contrato y la fecha de inicio son obligatorios.",
     "employee": "Empleado",
     "selectEmployee": "Seleccionar empleado",
@@ -91,36 +94,36 @@
     "selectContractType": "Seleccionar tipo de contrato",
     "startsOn": "Fecha de inicio",
     "endsOn": "Fecha de fin prevista",
-    "endsOnHint": "Obligatoria para contratos de duración determinada.",
+    "endsOnHint": "Obligatoria para contratos de duraciÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³n determinada.",
     "endsOnRequired": "Se requiere una fecha para este tipo de contrato.",
     "reference": "Referencia del contrato",
     "notes": "Notas",
     "saveAsDraft": "Guardar como borrador",
-    "add": "Añadir contrato",
-    "newType": "Añadir tipo de contrato",
-    "addType": "Añadir tipo",
-    "fixedTerm": "Contrato de duración determinada",
+    "add": "AÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±adir contrato",
+    "newType": "AÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±adir tipo de contrato",
+    "addType": "AÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±adir tipo",
+    "fixedTerm": "Contrato de duraciÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³n determinada",
     "listTitle": "Todos los contratos",
     "search": "Buscar contratos",
     "filterStatus": "Filtrar por estado",
     "allStatuses": "Todos los estados",
-    "noMatches": "Ningún contrato coincide con estos filtros.",
+    "noMatches": "NingÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºn contrato coincide con estos filtros.",
     "period": "Periodo del contrato",
     "status": "Estado",
     "actions": "Acciones",
-    "empty": "Todavía no hay contratos.",
-    "addEmployeeFirst": "Añade un empleado antes de crear un contrato.",
+    "empty": "TodavÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­a no hay contratos.",
+    "addEmployeeFirst": "AÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±ade un empleado antes de crear un contrato.",
     "loadFailed": "No se pudieron cargar los contratos.",
-    "saveFailed": "No se pudo guardar el contrato. Comprueba las fechas e inténtalo de nuevo.",
+    "saveFailed": "No se pudo guardar el contrato. Comprueba las fechas e intÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©ntalo de nuevo.",
     "typeSaveFailed": "No se pudo guardar el tipo. Es posible que ya exista.",
-    "terminationDate": "Fecha de finalización anticipada",
+    "terminationDate": "Fecha de finalizaciÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³n anticipada",
     "activate": "Activar",
     "activationFailed": "No se pudo activar el borrador. Comprueba las fechas.",
     "history": "Historial",
     "statusHistory": "Historial de estados",
     "noStatusHistory": "No hay cambios de estado registrados.",
     "historyFailed": "No se pudo cargar el historial del contrato.",
-    "refreshFailed": "El cambio se guardó, pero no se pudo actualizar la lista.",
+    "refreshFailed": "El cambio se guardÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³, pero no se pudo actualizar la lista.",
     "retryRefresh": "Actualizar la lista",
     "terminateEarly": "Finalizar antes de tiempo",
     "confirmTermination": "Confirmar",
@@ -131,6 +134,14 @@
       "active": "Activo",
       "completed": "Finalizado",
       "terminated_early": "Finalizado antes de tiempo"
+    },
+    "archived": "Archivado",
+    "restored": "Restaurado",
+    "permanentlyDeleted": "Eliminado permanentemente",
+    "historyEvents": {
+      "archived": "Archivado",
+      "restored": "Restaurado",
+      "permanently_deleted": "Eliminado permanentemente"
     }
   },
   "settings": {
@@ -145,16 +156,16 @@
       "language": "Idioma",
       "languageDescription": "Selecciona tu idioma preferido",
       "theme": "Tema",
-      "themeDescription": "Elige el aspecto de la aplicación",
-      "sidebarCollapsed": "Barra lateral contraída",
-      "sidebarCollapsedDescription": "Iniciar con la barra lateral contraída",
+      "themeDescription": "Elige el aspecto de la aplicaciÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³n",
+      "sidebarCollapsed": "Barra lateral contraÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­da",
+      "sidebarCollapsedDescription": "Iniciar con la barra lateral contraÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­da",
       "recentProjects": "Proyectos recientes",
       "recentProjectsDescription": "Proyectos abiertos recientemente"
     },
     "languageOptions": {
       "en": "English",
-      "fr": "Français",
-      "es": "Español"
+      "fr": "FranÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ais",
+      "es": "EspaÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±ol"
     },
     "themeOptions": {
       "light": "Claro",
@@ -167,12 +178,135 @@
       "openedRelative": "Abierto hace {{time}}"
     },
     "errors": {
-      "saveFailed": "Error al guardar la configuración. Inténtalo de nuevo.",
-      "loadFailed": "Error al cargar los proyectos recientes. Inténtalo de nuevo."
+      "saveFailed": "Error al guardar la configuraciÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³n. IntÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©ntalo de nuevo.",
+      "loadFailed": "Error al cargar los proyectos recientes. IntÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©ntalo de nuevo."
     }
   },
   "errors": {
     "required": "Este campo es obligatorio",
-    "invalidEmail": "Dirección de correo inválida"
+    "invalidEmail": "DirecciÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³n de correo invÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡lida"
+  },
+  "ui": {
+    "alerts": {
+      "eyebrow": "Personal - Resumen",
+      "title": "Alertas",
+      "description": "Registros vencidos o próximos a vencer en los periodos configurados: {{yellow}}, {{orange}} y {{red}} días.",
+      "empty": "No hay vencimientos en el periodo configurado.",
+      "level": "Nivel",
+      "employee": "Empleado",
+      "record": "Registro",
+      "validUntil": "Válido hasta",
+      "days": "Días",
+      "export": "Exportar alertas CSV",
+      "loadFailed": "No se pudieron cargar las alertas.",
+      "levels": {
+        "red": "Rojo",
+        "orange": "Naranja",
+        "yellow": "Amarillo"
+      },
+      "recordTypes": {
+        "caces": "CACES {{category}}",
+        "medical": "Visita médica: {{type}}",
+        "authorization": "Autorización del empleador {{category}}",
+        "training": "Formación en línea {{category}}",
+        "contract": "Contrato: {{type}}"
+      }
+    },
+    "archives": {
+      "eyebrow": "WEMS - Registros",
+      "title": "Archivos",
+      "description": "Los elementos archivados están disponibles aquí y se pueden restaurar.",
+      "record": "Registro",
+      "type": "Tipo",
+      "archived": "Archivado",
+      "actions": "Acciones",
+      "restore": "Restaurar",
+      "delete": "Eliminar permanentemente",
+      "empty": "El archivo está vacío.",
+      "loadFailed": "No se pudo cargar el archivo.",
+      "restoreFailed": "No se pudo restaurar el registro.",
+      "deleteFailed": "No se pudo eliminar permanentemente.",
+      "confirm": "¿Eliminar permanentemente {{label}} {{detail}}? Esta acción no se puede deshacer.",
+      "types": {
+        "employee": "Empleado",
+        "contract": "Contrato",
+        "caces": "CACES",
+        "medicalVisit": "Visita medica",
+        "training": "Formacion",
+        "authorization": "Autorizacion de conduccion",
+        "document": "Documento"
+      }
+    },
+    "backup": {
+      "title": "Copias de seguridad y exportación",
+      "description": "Crear una copia local o exportar registros y documentos a un archivo ZIP.",
+      "manual": "Copia de seguridad local manual",
+      "manualDescription": "Crea una copia SQLite y copia los documentos cargados al directorio de datos de la aplicación.",
+      "create": "Crear copia ahora",
+      "full": "Exportación completa",
+      "fullDescription": "Incluye todos los registros, el historial, los archivos y los documentos cargados.",
+      "export": "Exportar proyecto completo ZIP",
+      "ready": "Exportación lista. Se incluyen archivos y documentos.",
+      "exportFailed": "No se pudo crear la exportación.",
+      "created": "Copia local creada correctamente.",
+      "backupFailed": "No se pudo crear la copia local."
+    },
+    "reference": {
+      "types": "Tipos de contrato",
+      "positions": "Puestos",
+      "departments": "Departamentos",
+      "locations": "Lugares de trabajo",
+      "agencies": "Agencias",
+      "fixed": "Temporal",
+      "open": "Indefinido",
+      "loadFailed": "No se pudieron cargar los datos de referencia.",
+      "createFailed": "No se pudo crear. Comprueba si el nombre ya existe.",
+      "archiveFailed": "No se pudo archivar.",
+      "empty": "No hay elementos activos.",
+      "type": "Tipo"
+    },
+    "settings": {
+      "alertsTitle": "Umbrales de alerta",
+      "description": "Configura los periodos amarillo, naranja y rojo de la página de alertas.",
+      "yellow": "Aviso amarillo (días)",
+      "orange": "Aviso naranja (días)",
+      "red": "Aviso rojo (días)",
+      "save": "Guardar umbrales",
+      "loadFailed": "No se pudieron cargar los umbrales.",
+      "saved": "Umbrales guardados.",
+      "invalid": "El orden debe ser amarillo > naranja > rojo."
+    },
+    "records": {
+      "eyebrow": "WEMS - Registros",
+      "selectEmployee": "Seleccionar empleado",
+      "noSuspensions": "No hay suspensiones activas.",
+      "dialogDescription": "Introduce los datos del registro y sus fechas de validez.",
+      "archivedReference": "Referencia archivada",
+      "archived": "archivado",
+      "archive": "Archivar",
+      "download": "Descargar",
+      "sheetName": "Registros",
+      "archiveConfirm": "Archivar {{category}} para {{employee}}?",
+      "columns": {
+        "actions": "Acciones",
+        "employee": "Empleado",
+        "category": "Categoría",
+        "validUntil": "Válido hasta",
+        "reference": "Referencia",
+        "eligibility": "Aptitud para conducir"
+      }
+    }
+  },
+  "updates": {
+    "installedVersion": "VersiÃƒÂ³n instalada {{version}}",
+    "check": "Buscar actualizaciones",
+    "checking": "Buscando actualizaciones...",
+    "available": "La versiÃƒÂ³n {{version}} estÃƒÂ¡ disponible",
+    "download": "Descargar",
+    "downloading": "Descargando actualizaciÃƒÂ³n: {{percent}}%",
+    "ready": "La versiÃƒÂ³n {{version}} estÃƒÂ¡ lista",
+    "restart": "Reiniciar para actualizar",
+    "upToDate": "La aplicaciÃƒÂ³n estÃƒÂ¡ actualizada",
+    "later": "MÃƒÂ¡s tarde"
   }
 }

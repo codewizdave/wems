@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
 import { createFileRoute } from "@tanstack/react-router"
 import { strToU8, zipSync } from "fflate"
 import { Button } from "@electron-template/ui/components/button"
@@ -8,6 +9,7 @@ export const Route = createFileRoute("/_app/settings/backup")({
   component: BackupPage,
 })
 function BackupPage() {
+  const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState("")
   const exportFull = async () => {
@@ -49,11 +51,9 @@ function BackupPage() {
       anchor.download = `wems-full-export-${new Date().toISOString().slice(0, 10)}.zip`
       anchor.click()
       URL.revokeObjectURL(url)
-      setMessage(
-        "Full export is ready. Archived records and documents are included."
-      )
+      setMessage(t("ui.backup.ready"))
     } catch {
-      setMessage("The full export could not be created.")
+      setMessage(t("ui.backup.exportFailed"))
     } finally {
       setBusy(false)
     }
@@ -63,9 +63,9 @@ function BackupPage() {
     try {
       await initORPC()
       await getORPCClient().createManualBackup()
-      setMessage("Local backup created successfully.")
+      setMessage(t("ui.backup.created"))
     } catch {
-      setMessage("Local backup could not be created.")
+      setMessage(t("ui.backup.backupFailed"))
     } finally {
       setBusy(false)
     }
@@ -73,21 +73,17 @@ function BackupPage() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 lg:p-8">
       <header>
-        <p className="text-sm text-muted-foreground">Settings</p>
+        <p className="text-sm text-muted-foreground">{t("settings.title")}</p>
         <h1 className="text-3xl font-semibold tracking-tight">
           Backup and export
         </h1>
-        <p className="text-muted-foreground">
-          Create a local database backup or export all records and documents to
-          a ZIP file.
-        </p>
+        <p className="text-muted-foreground">{t("ui.backup.description")}</p>
       </header>
       <section className="grid gap-4 rounded-xl border bg-card p-4 md:grid-cols-2">
         <div>
-          <h2 className="font-medium">Manual local backup</h2>
+          <h2 className="font-medium">{t("ui.backup.manual")}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Creates a SQLite snapshot and a copy of uploaded documents inside
-            the application data directory.
+            {t("ui.backup.manualDescription")}
           </p>
           <Button
             className="mt-3"
@@ -98,10 +94,9 @@ function BackupPage() {
           </Button>
         </div>
         <div className="border-t pt-4">
-          <h2 className="font-medium">Full project export</h2>
+          <h2 className="font-medium">{t("ui.backup.full")}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Includes every record, status history, archived data and uploaded
-            document.
+            {t("ui.backup.fullDescription")}
           </p>
           <Button
             className="mt-3"
@@ -109,7 +104,7 @@ function BackupPage() {
             disabled={busy}
             onClick={() => void exportFull()}
           >
-            Export full project ZIP
+            {t("ui.backup.export")}
           </Button>
         </div>
         {message && (

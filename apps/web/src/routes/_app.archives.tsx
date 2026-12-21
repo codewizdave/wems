@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { useTranslation } from "react-i18next"
 import { createFileRoute } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
 import { Button } from "@electron-template/ui/components/button"
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/_app/archives")({
 })
 
 function ArchivesPage() {
+  const { t, i18n } = useTranslation()
   const [rows, setRows] = useState<Array<ArchiveRow>>([])
   const [error, setError] = useState("")
   const load = async () => {
@@ -64,7 +66,7 @@ function ArchivesPage() {
     )
   }
   useEffect(() => {
-    void load().catch(() => setError("Archives could not be loaded."))
+    void load().catch(() => setError(t("ui.archives.loadFailed")))
   }, [])
   const restore = async (row: ArchiveRow) => {
     try {
@@ -72,13 +74,13 @@ function ArchivesPage() {
       await getORPCClient().restoreRecord({ type: row.type, id: row.id })
       await load()
     } catch {
-      setError("Record could not be restored.")
+      setError(t("ui.archives.restoreFailed"))
     }
   }
   const permanentlyDelete = async (row: ArchiveRow) => {
     if (
       !window.confirm(
-        `Permanently delete ${row.label} ${row.detail}? This cannot be undone.`
+        t("ui.archives.confirm", { label: row.label, detail: row.detail })
       )
     )
       return
@@ -90,20 +92,28 @@ function ArchivesPage() {
       })
       await load()
     } catch {
-      setError("Record could not be permanently deleted.")
+      setError(t("ui.archives.deleteFailed"))
     }
   }
   const columns: Array<ColumnDef<DataTableFeatures, ArchiveRow>> = [
-    { accessorFn: (row) => `${row.label} ${row.detail}`, header: "Record" },
-    { accessorKey: "type", header: "Type" },
+    {
+      accessorFn: (row) => `${row.label} ${row.detail}`,
+      header: t("ui.archives.record"),
+    },
+    {
+      accessorKey: "type",
+      header: t("ui.archives.type"),
+      cell: ({ row }) => t(`ui.archives.types.${row.original.type}`),
+    },
     {
       accessorKey: "archivedAt",
-      header: "Archived",
-      cell: ({ row }) => row.original.archivedAt.toLocaleDateString(),
+      header: t("ui.archives.archived"),
+      cell: ({ row }) =>
+        row.original.archivedAt.toLocaleDateString(i18n.language),
     },
     {
       id: "actions",
-      header: "Actions",
+      header: t("ui.archives.actions"),
       enableSorting: false,
       cell: ({ row }) => (
         <div className="flex gap-2">
@@ -112,14 +122,14 @@ function ArchivesPage() {
             variant="outline"
             onClick={() => void restore(row.original)}
           >
-            Restore
+            {t("ui.archives.restore")}
           </Button>
           <Button
             size="sm"
             variant="destructive"
             onClick={() => void permanentlyDelete(row.original)}
           >
-            Delete permanently
+            {t("ui.archives.delete")}
           </Button>
         </div>
       ),
@@ -128,11 +138,13 @@ function ArchivesPage() {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6 lg:p-8">
       <header>
-        <p className="text-sm text-muted-foreground">WEMS · Records</p>
-        <h1 className="text-3xl font-semibold tracking-tight">Archives</h1>
-        <p className="text-muted-foreground">
-          Archived items remain available here and can be restored at any time.
+        <p className="text-sm text-muted-foreground">
+          {t("ui.archives.eyebrow")}
         </p>
+        <h1 className="text-3xl font-semibold tracking-tight">
+          {t("ui.archives.title")}
+        </h1>
+        <p className="text-muted-foreground">{t("ui.archives.description")}</p>
       </header>
       {error && (
         <p role="alert" className="text-destructive">
@@ -143,7 +155,7 @@ function ArchivesPage() {
         <DataTable
           columns={columns}
           data={rows}
-          emptyMessage="Archive is empty."
+          emptyMessage={t("ui.archives.empty")}
         />
       </section>
     </main>
