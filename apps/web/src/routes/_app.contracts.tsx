@@ -1,0 +1,727 @@
+import type { FormEvent } from "react"
+import { useEffect, useState } from "react"
+import { createFileRoute } from "@tanstack/react-router"
+import type { ColumnDef } from "@tanstack/react-table"
+import { useTranslation } from "react-i18next"
+import { Button } from "@electron-template/ui/components/button"
+import { Input } from "@electron-template/ui/components/input"
+import { DataTable } from "@/components/data-table"
+import type { DataTableFeatures } from "@/components/data-table"
+import { getORPCClient, initORPC } from "@/lib/orpc"
+
+type Employee = {
+  id: number
+  firstName: string
+  lastName: string
+  status: string
+}
+type ContractType = { id: number; name: string; isFixedTerm: boolean }
+type ContractStatus =
+  | "draft"
+  | "scheduled"
+  | "active"
+  | "completed"
+  | "terminated_early"
+type Contract = {
+  id: number
+  employeeId: number
+  employeeFirstName: string
+  employeeLastName: string
+  contractTypeId: number
+  contractTypeName: string
+  status: ContractStatus
+  startsOn: Date
+  endsOn: Date | null
+  terminatedOn: Date | null
+  contractReference: string | null
+  notes: string | null
+}
+type StatusHistoryEntry = {
+  id: number
+  previousStatus: ContractStatus | null
+  newStatus: ContractStatus
+  occurredAt: Date | string
+}
+
+export const Route = createFileRoute("/_app/contracts")({
+  component: ContractsPage,
+})
+
+function ContractsPage() {
+  const { t, i18n } = useTranslation()
+  const [employees, setEmployees] = useState<Array<Employee>>([])
+  const [contractTypes, setContractTypes] = useState<Array<ContractType>>([])
+  const [contracts, setContracts] = useState<Array<Contract>>([])
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [newTypeName, setNewTypeName] = useState("")
+  const [newTypeIsFixedTerm, setNewTypeIsFixedTerm] = useState(false)
+  const [selectedContractTypeId, setSelectedContractTypeId] = useState("")
+  const [creatingType, setCreatingType] = useState(false)
+  const [terminatingId, setTerminatingId] = useState<number | null>(null)
+  const [terminationDate, setTerminationDate] = useState("")
+  const [query, setQuery] = useState("")
+  const [statusFilter, setStatusFilter] = useState("all")
+  const [expandedHistoryId, setExpandedHistoryId] = useState<number | null>(
+    null
+  )
+  const [historyByContract, setHistoryByContract] = useState<
+    Partial<Record<number, Array<StatusHistoryEntry>>>
+  >({})
+  const [error, setError] = useState("")
+  const [refreshFailed, setRefreshFailed] = useState(false)
+
+  const refreshLists = async () => {
+    try {
+      await initORPC()
+      const client = getORPCClient()
+      const [typeRows, contractRows] = await Promise.all([
+        client.listContractTypes(),
+        client.listContracts(),
+      ])
+      const historyIds = Object.keys(historyByContract).map(Number)
+      const historyRows = await Promise.all(
+        historyIds.map(async (id) => {
+          const entries = await client.listContractStatusHistory({ id })
+          return [
+            id,
+            entries.map((entry) => ({
+              ...entry,
+              previousStatus:
+                entry.previousStatus === null
+                  ? null
+                  : parseContractStatus(entry.previousStatus),
+              newStatus: parseContractStatus(entry.newStatus),
+            })),
+          ] as const
+        })
+      )
+      setContractTypes(typeRows)
+      setContracts(contractRows)
+      setHistoryByContract(Object.fromEntries(historyRows))
+      setRefreshFailed(false)
+    } catch {
+      setRefreshFailed(true)
+    }
+  }
+
+  const loadData = async () => {
+    setLoading(true)
+    setError("")
+    try {
+      await initORPC()
+      const client = getORPCClient()
+      const [employeeRows, typeRows, contractRows] = await Promise.all([
+        client.listEmployees(),
+        client.listContractTypes(),
+        client.listContracts(),
+      ])
+      setEmployees(employeeRows)
+      setContractTypes(typeRows)
+      setContracts(contractRows)
+    } catch {
+      setError(t("contracts.loadFailed"))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    void loadData()
+  }, [])
+
+  const handleCreate = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const form = event.currentTarget
+    const data = new FormData(form)
+    setSaving(true)
+    setError("")
+    try {
+      await initORPC()
+      const client = getORPCClient()
+      const created = await client.createContract({
+        employeeId: Number(data.get("employeeId")),
+        contractTypeId: Number(data.get("contractTypeId")),
+        startsOn: String(data.get("startsOn") ?? ""),
+        endsOn: optionalValue(data, "endsOn"),
+        contractReference: optionalValue(data, "contractReference"),
+        notes: optionalValue(data, "notes"),
+        saveAsDraft: data.get("saveAsDraft") === "on",
+      })
+      const employee = employees.find((row) => row.id === created.employeeId)
+      const contractType = contractTypes.find(
+        (row) => row.id === created.contractTypeId
+      )
+      if (employee && contractType) {
+        setContracts((current) => [
+          {
+            ...created,
+            employeeFirstName: employee.firstName,
+            employeeLastName: employee.lastName,
+            contractTypeName: contractType.name,
+          },
+          ...current,
+        ])
+      }
+    } catch {
+      setError(t("contracts.saveFailed"))
+      setSaving(false)
+      return
+    }
+    form.reset()
+    setSelectedContractTypeId("")
+    setSaving(false)
+    await refreshLists()
+  }
+
+  const handleCreateType = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setCreatingType(true)
+    setError("")
+    let createdTypeId: number
+    try {
+      await initORPC()
+      const client = getORPCClient()
+      const created = await client.createContractType({
+        name: newTypeName.trim(),
+        isFixedTerm: newTypeIsFixedTerm,
+      })
+      createdTypeId = created.id
+      setContractTypes((current) => [...current, created])
+    } catch {
+      setError(t("contracts.typeSaveFailed"))
+      setCreatingType(false)
+      return
+    }
+    setSelectedContractTypeId(String(createdTypeId))
+    setNewTypeName("")
+    setNewTypeIsFixedTerm(false)
+    setCreatingType(false)
+    await refreshLists()
+  }
+
+  const handleTerminate = async (
+    event: FormEvent<HTMLFormElement>,
+    contractId: number
+  ) => {
+    event.preventDefault()
+    setError("")
+    try {
+      await initORPC()
+      const client = getORPCClient()
+      const updated = await client.terminateContractEarly({
+        id: contractId,
+        terminatedOn: terminationDate,
+      })
+      setContracts((current) =>
+        current.map((contract) =>
+          contract.id === updated.id
+            ? {
+                ...contract,
+                status: "terminated_early",
+                terminatedOn: updated.terminatedOn,
+              }
+            : contract
+        )
+      )
+    } catch {
+      setError(t("contracts.terminationFailed"))
+      return
+    }
+    setTerminatingId(null)
+    setTerminationDate("")
+    await refreshLists()
+  }
+
+  const handleActivate = async (contractId: number) => {
+    setError("")
+    try {
+      await initORPC()
+      const client = getORPCClient()
+      const updated = await client.activateDraftContract({ id: contractId })
+      setContracts((current) =>
+        current.map((contract) =>
+          contract.id === updated.id
+            ? { ...contract, status: updated.status }
+            : contract
+        )
+      )
+    } catch {
+      setError(t("contracts.activationFailed"))
+      return
+    }
+    await refreshLists()
+  }
+
+  const toggleHistory = async (contractId: number) => {
+    if (expandedHistoryId === contractId) {
+      setExpandedHistoryId(null)
+      return
+    }
+    setExpandedHistoryId(contractId)
+    if (historyByContract[contractId]) return
+    try {
+      await initORPC()
+      const client = getORPCClient()
+      const entries = await client.listContractStatusHistory({ id: contractId })
+      const parsedEntries = entries.map(parseStatusHistoryEntry)
+      setHistoryByContract((current) => ({
+        ...current,
+        [contractId]: parsedEntries,
+      }))
+    } catch {
+      setError(t("contracts.historyFailed"))
+    }
+  }
+
+  const formatDate = (date: Date | string | null) => {
+    if (!date) return "—"
+    return new Intl.DateTimeFormat(i18n.language, {
+      dateStyle: "medium",
+      timeZone: "UTC",
+    }).format(new Date(date))
+  }
+  const selectedContractType = contractTypes.find(
+    (type) => String(type.id) === selectedContractTypeId
+  )
+  const filteredContracts = contracts.filter((contract) => {
+    const matchesStatus =
+      statusFilter === "all" || contract.status === statusFilter
+    const searchable = [
+      contract.employeeFirstName,
+      contract.employeeLastName,
+      contract.contractTypeName,
+      contract.status,
+      contract.contractReference,
+      contract.notes,
+    ]
+      .join(" ")
+      .toLocaleLowerCase(i18n.language)
+    return (
+      matchesStatus &&
+      searchable.includes(query.toLocaleLowerCase(i18n.language))
+    )
+  })
+  const columns: Array<ColumnDef<DataTableFeatures, Contract>> = [
+    {
+      id: "employee",
+      header: t("contracts.employee"),
+      accessorFn: (contract) =>
+        `${contract.employeeLastName} ${contract.employeeFirstName}`,
+      cell: ({ row }) => (
+        <span className="font-medium">
+          {row.original.employeeFirstName} {row.original.employeeLastName}
+        </span>
+      ),
+    },
+    { accessorKey: "contractTypeName", header: t("contracts.contractType") },
+    {
+      id: "period",
+      header: t("contracts.period"),
+      accessorFn: (contract) => contract.startsOn.getTime(),
+      cell: ({ row }) => (
+        <span className="whitespace-nowrap">
+          {formatDate(row.original.startsOn)} –{" "}
+          {formatDate(row.original.terminatedOn ?? row.original.endsOn)}
+        </span>
+      ),
+    },
+    {
+      id: "status",
+      header: t("contracts.status"),
+      accessorFn: (contract) => t(`contracts.statuses.${contract.status}`),
+    },
+    {
+      accessorKey: "contractReference",
+      header: t("contracts.reference"),
+      cell: ({ getValue }) => (
+        <span className="text-muted-foreground">
+          {getValue<string | null>() || "—"}
+        </span>
+      ),
+    },
+    {
+      id: "actions",
+      header: t("contracts.actions"),
+      enableSorting: false,
+      cell: ({ row }) => {
+        const contract = row.original
+        return (
+          <div className="flex min-w-48 flex-wrap items-center justify-end gap-1">
+            {contract.status === "draft" && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void handleActivate(contract.id)}
+              >
+                {t("contracts.activate")}
+              </Button>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => void toggleHistory(contract.id)}
+            >
+              {t("contracts.history")}
+            </Button>
+            {contract.status === "active" &&
+              (terminatingId === contract.id ? (
+                <form
+                  className="flex items-center gap-2"
+                  onSubmit={(event) => void handleTerminate(event, contract.id)}
+                >
+                  <Input
+                    aria-label={t("contracts.terminationDate")}
+                    type="date"
+                    min={dateInputValue(contract.startsOn)}
+                    value={terminationDate}
+                    onChange={(event) => setTerminationDate(event.target.value)}
+                    required
+                  />
+                  <Button type="submit" size="sm" disabled={!terminationDate}>
+                    {t("contracts.confirmTermination")}
+                  </Button>
+                </form>
+              ) : (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setTerminatingId(contract.id)
+                    setTerminationDate(
+                      laterDate(
+                        dateInputValue(contract.startsOn),
+                        new Date().toISOString().slice(0, 10)
+                      )
+                    )
+                  }}
+                >
+                  {t("contracts.terminateEarly")}
+                </Button>
+              ))}
+          </div>
+        )
+      },
+    },
+  ]
+
+  return (
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6 lg:p-8">
+      <header className="space-y-1">
+        <p className="text-sm text-muted-foreground">
+          {t("contracts.eyebrow")}
+        </p>
+        <h1 className="text-3xl font-semibold tracking-tight">
+          {t("contracts.title")}
+        </h1>
+        <p className="text-muted-foreground">{t("contracts.description")}</p>
+      </header>
+
+      {error && (
+        <p
+          role="alert"
+          className="rounded-md border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+        >
+          {error}
+        </p>
+      )}
+      {refreshFailed && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+        >
+          <span>{t("contracts.refreshFailed")}</span>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => void refreshLists()}
+          >
+            {t("contracts.retryRefresh")}
+          </Button>
+        </div>
+      )}
+
+      <section className="rounded-xl border bg-card p-5 shadow-sm">
+        <div className="mb-5">
+          <h2 className="text-lg font-medium">{t("contracts.addTitle")}</h2>
+          <p className="text-sm text-muted-foreground">
+            {t("contracts.requiredHint")}
+          </p>
+        </div>
+        {employees.length === 0 && !loading ? (
+          <p className="rounded-md bg-muted px-4 py-3 text-sm">
+            {t("contracts.addEmployeeFirst")}
+          </p>
+        ) : (
+          <form
+            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            onSubmit={handleCreate}
+          >
+            <Field label={t("contracts.employee")} required>
+              <select
+                name="employeeId"
+                required
+                defaultValue=""
+                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+              >
+                <option value="" disabled>
+                  {t("contracts.selectEmployee")}
+                </option>
+                {employees.map((employee) => (
+                  <option key={employee.id} value={employee.id}>
+                    {employee.firstName} {employee.lastName}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={t("contracts.contractType")} required>
+              <select
+                name="contractTypeId"
+                required
+                value={selectedContractTypeId}
+                onChange={(event) =>
+                  setSelectedContractTypeId(event.target.value)
+                }
+                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+              >
+                <option value="" disabled>
+                  {t("contracts.selectContractType")}
+                </option>
+                {contractTypes.map((contractType) => (
+                  <option key={contractType.id} value={contractType.id}>
+                    {contractType.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={t("contracts.startsOn")} required>
+              <Input name="startsOn" type="date" required />
+            </Field>
+            <Field
+              label={t("contracts.endsOn")}
+              hint={
+                selectedContractType?.isFixedTerm
+                  ? t("contracts.endsOnRequired")
+                  : t("contracts.endsOnHint")
+              }
+            >
+              <Input
+                name="endsOn"
+                type="date"
+                required={selectedContractType?.isFixedTerm}
+              />
+            </Field>
+            <Field label={t("contracts.reference")}>
+              <Input name="contractReference" />
+            </Field>
+            <Field label={t("contracts.notes")}>
+              <Input name="notes" />
+            </Field>
+            <label className="flex items-center gap-2 text-sm sm:col-span-2 lg:col-span-3">
+              <input
+                name="saveAsDraft"
+                type="checkbox"
+                className="size-4 rounded border-input accent-primary"
+              />
+              {t("contracts.saveAsDraft")}
+            </label>
+            <div className="flex items-end sm:col-span-2 lg:col-span-3">
+              <Button
+                type="submit"
+                disabled={
+                  saving || employees.length === 0 || contractTypes.length === 0
+                }
+              >
+                {saving ? t("common.saving") : t("contracts.add")}
+              </Button>
+            </div>
+          </form>
+        )}
+
+        <form
+          className="mt-5 flex flex-wrap items-end gap-2 border-t pt-4"
+          onSubmit={handleCreateType}
+        >
+          <label className="grid min-w-56 gap-1.5 text-sm">
+            <span className="font-medium">{t("contracts.newType")}</span>
+            <Input
+              value={newTypeName}
+              onChange={(event) => setNewTypeName(event.target.value)}
+            />
+          </label>
+          <Button
+            type="submit"
+            variant="outline"
+            disabled={creatingType || !newTypeName.trim()}
+          >
+            {creatingType ? t("common.saving") : t("contracts.addType")}
+          </Button>
+          <label className="flex h-9 items-center gap-2 px-2 text-sm">
+            <input
+              type="checkbox"
+              checked={newTypeIsFixedTerm}
+              onChange={(event) => setNewTypeIsFixedTerm(event.target.checked)}
+              className="size-4 rounded border-input accent-primary"
+            />
+            {t("contracts.fixedTerm")}
+          </label>
+        </form>
+      </section>
+
+      <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
+          <h2 className="font-medium">{t("contracts.listTitle")}</h2>
+          <div className="flex flex-wrap gap-2">
+            <Input
+              aria-label={t("contracts.search")}
+              className="max-w-xs"
+              placeholder={t("contracts.search")}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <select
+              aria-label={t("contracts.filterStatus")}
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value)}
+              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            >
+              <option value="all">{t("contracts.allStatuses")}</option>
+              {(
+                [
+                  "draft",
+                  "scheduled",
+                  "active",
+                  "completed",
+                  "terminated_early",
+                ] as const
+              ).map((status) => (
+                <option key={status} value={status}>
+                  {t(`contracts.statuses.${status}`)}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        {loading ? (
+          <p className="px-5 py-8 text-center text-sm text-muted-foreground">
+            {t("common.loading")}
+          </p>
+        ) : (
+          <DataTable
+            columns={columns}
+            data={filteredContracts}
+            emptyMessage={
+              contracts.length === 0
+                ? t("contracts.empty")
+                : t("contracts.noMatches")
+            }
+          />
+        )}
+        {expandedHistoryId !== null && (
+          <div className="border-t bg-muted/20 px-5 py-4">
+            <p className="mb-2 text-sm font-medium">
+              {t("contracts.statusHistory")}
+            </p>
+            {(historyByContract[expandedHistoryId] ?? []).length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                {t("contracts.noStatusHistory")}
+              </p>
+            ) : (
+              <ol className="space-y-1 text-sm">
+                {historyByContract[expandedHistoryId]?.map((entry) => (
+                  <li
+                    key={entry.id}
+                    className="flex flex-wrap gap-x-3 text-muted-foreground"
+                  >
+                    <span>
+                      {entry.previousStatus
+                        ? t(`contracts.statuses.${entry.previousStatus}`)
+                        : "—"}
+                      {" → "}
+                      {t(`contracts.statuses.${entry.newStatus}`)}
+                    </span>
+                    <time>
+                      {new Intl.DateTimeFormat(i18n.language, {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      }).format(new Date(entry.occurredAt))}
+                    </time>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        )}
+      </section>
+    </main>
+  )
+}
+
+function Field({
+  label,
+  hint,
+  required,
+  children,
+}: {
+  label: string
+  hint?: string
+  required?: boolean
+  children: React.ReactNode
+}) {
+  return (
+    <label className="grid gap-1.5 text-sm">
+      <span className="font-medium">
+        {label}
+        {required && <span className="ml-1 text-destructive">*</span>}
+      </span>
+      {children}
+      {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
+    </label>
+  )
+}
+
+function optionalValue(data: FormData, key: string) {
+  const value = String(data.get(key) ?? "").trim()
+  return value || undefined
+}
+
+function parseContractStatus(value: string): ContractStatus {
+  switch (value) {
+    case "draft":
+    case "scheduled":
+    case "active":
+    case "completed":
+    case "terminated_early":
+      return value
+    default:
+      throw new Error(`Unknown contract status: ${value}`)
+  }
+}
+
+function parseStatusHistoryEntry(entry: {
+  id: number
+  previousStatus: string | null
+  newStatus: string
+  occurredAt: Date
+}): StatusHistoryEntry {
+  return {
+    ...entry,
+    previousStatus:
+      entry.previousStatus === null
+        ? null
+        : parseContractStatus(entry.previousStatus),
+    newStatus: parseContractStatus(entry.newStatus),
+  }
+}
+
+function dateInputValue(date: Date | string) {
+  return new Date(date).toISOString().slice(0, 10)
+}
+
+function laterDate(first: string, second: string) {
+  return first > second ? first : second
+}

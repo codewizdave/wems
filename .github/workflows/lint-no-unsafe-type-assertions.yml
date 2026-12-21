@@ -1,0 +1,37 @@
+name: Lint (Unsafe Type Assertions)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.13
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Reject unsafe type assertions in changed TypeScript
+        shell: bash
+        env:
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ -n "$GITHUB_BASE_REF" ]]; then
+            git fetch origin "$GITHUB_BASE_REF"
+            export TYPE_ASSERTION_BASE="$(git merge-base HEAD "origin/$GITHUB_BASE_REF")"
+          else
+            export TYPE_ASSERTION_BASE="$GITHUB_EVENT_BEFORE"
+          fi
+          node scripts/check-unsafe-type-assertions.mjs

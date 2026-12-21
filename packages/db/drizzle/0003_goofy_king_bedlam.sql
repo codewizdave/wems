@@ -1,0 +1,1 @@
+ALTER TABLE `contract_types` ADD `is_fixed_term` integer DEFAULT false NOT NULL;
