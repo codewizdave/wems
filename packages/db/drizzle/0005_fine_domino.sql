@@ -202,4 +202,7 @@ ALTER TABLE `employees` ADD `work_location_id` integer REFERENCES work_locations
 ALTER TABLE `employees` ADD `terminated_on` integer;--> statement-breakpoint
 ALTER TABLE `employees` ADD `updated_at` integer DEFAULT 0 NOT NULL;--> statement-breakpoint
 UPDATE `employees` SET `updated_at` = unixepoch() * 1000;--> statement-breakpoint
+CREATE TRIGGER contract_types_updated_at_default AFTER INSERT ON contract_types WHEN NEW.updated_at = 0 BEGIN UPDATE contract_types SET updated_at = unixepoch() * 1000 WHERE id = NEW.id; END;--> statement-breakpoint
+CREATE TRIGGER contracts_updated_at_default AFTER INSERT ON contracts WHEN NEW.updated_at = 0 BEGIN UPDATE contracts SET updated_at = unixepoch() * 1000 WHERE id = NEW.id; END;--> statement-breakpoint
+CREATE TRIGGER employees_updated_at_default AFTER INSERT ON employees WHEN NEW.updated_at = 0 BEGIN UPDATE employees SET updated_at = unixepoch() * 1000 WHERE id = NEW.id; END;--> statement-breakpoint
 ALTER TABLE `employees` ADD `archived_at` integer;
