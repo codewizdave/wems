@@ -1,0 +1,62 @@
+import { sql } from 'drizzle-orm'
+import { integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+
+const timestamps = () => ({
+  createdAt: integer('created_at', { mode: 'timestamp_ms' })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
+  updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
+  archivedAt: integer('archived_at', { mode: 'timestamp_ms' }),
+})
+
+function referenceTable(name: string) {
+  return sqliteTable(
+    name,
+    {
+      id: integer('id').primaryKey({ autoIncrement: true }),
+      code: text('code').notNull(),
+      name: text('name').notNull(),
+      isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+      ...timestamps(),
+    },
+    (table) => [
+      uniqueIndex(`${name}_code_uq`).on(table.code),
+      uniqueIndex(`${name}_name_uq`).on(table.name),
+    ],
+  )
+}
+
+export const contractTypes = sqliteTable(
+  'contract_types',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    code: text('code'),
+    name: text('name').notNull(),
+    isFixedTerm: integer('is_fixed_term', { mode: 'boolean' }).notNull().default(false),
+    isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+    ...timestamps(),
+  },
+  (table) => [
+    uniqueIndex('contract_types_name_uq').on(table.name),
+  ],
+)
+export const positions = referenceTable('positions')
+export const departments = referenceTable('departments')
+export const workLocations = referenceTable('work_locations')
+export const agencies = referenceTable('agencies')
+
+export const r489Categories = sqliteTable('r489_categories', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  code: text('code').notNull().unique(),
+  label: text('label').notNull(),
+  isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+  ...timestamps(),
+})
+
+export type ReferenceItem = typeof positions.$inferSelect
+export type NewReferenceItem = typeof positions.$inferInsert
+export type ContractType = typeof contractTypes.$inferSelect
+export type NewContractType = typeof contractTypes.$inferInsert
+export type R489Category = typeof r489Categories.$inferSelect

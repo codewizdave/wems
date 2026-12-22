@@ -9,6 +9,16 @@
     "projects": "Projects",
     "employees": "Employees",
     "contracts": "Contracts",
+    "medicalVisits": "Medical visits",
+    "caces": "CACES",
+    "authorizations": "Driving authorizations",
+    "trainings": "Online trainings",
+    "documents": "Documents",
+    "alerts": "Alerts",
+    "archives": "Archives",
+    "referenceData": "Reference data",
+    "alertSettings": "Alert thresholds",
+    "backup": "Backup and export",
     "settings": "Settings"
   },
   "common": {
@@ -24,7 +34,10 @@
     "confirm": "Confirm",
     "back": "Back",
     "test": "Test Ping",
-    "clickToTest": "click to test"
+    "clickToTest": "click to test",
+    "refreshFailed": "Saved, but the list could not be refreshed.",
+    "archive": "Archive",
+    "name": "Name"
   },
   "users": {
     "title": "Users",
@@ -59,6 +72,9 @@
     "empty": "No employees yet. Add an employee to start managing contracts.",
     "loadFailed": "Employees could not be loaded.",
     "saveFailed": "Employee could not be saved.",
+    "statusSaveFailed": "Employee status could not be changed.",
+    "actions": "Actions",
+    "archiveConfirm": "Archive this employee? The record can be restored later.",
     "statuses": {
       "active": "Active",
       "on_leave": "On leave",
@@ -118,6 +134,14 @@
       "active": "Active",
       "completed": "Completed",
       "terminated_early": "Terminated early"
+    },
+    "archived": "Archived",
+    "restored": "Restored",
+    "permanentlyDeleted": "Permanently deleted",
+    "historyEvents": {
+      "archived": "Archived",
+      "restored": "Restored",
+      "permanently_deleted": "Permanently deleted"
     }
   },
   "settings": {
@@ -140,8 +164,8 @@
     },
     "languageOptions": {
       "en": "English",
-      "fr": "Français",
-      "es": "Español"
+      "fr": "FranÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ais",
+      "es": "EspaÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±ol"
     },
     "themeOptions": {
       "light": "Light",
@@ -161,5 +185,210 @@
   "errors": {
     "required": "This field is required",
     "invalidEmail": "Invalid email address"
+  },
+  "ui": {
+    "alerts": {
+      "eyebrow": "Workforce - Overview",
+      "title": "Alerts",
+      "description": "Expiring or expired records within the configured {{yellow}}, {{orange}} and {{red}} day windows.",
+      "empty": "No expiring records within the configured window.",
+      "level": "Level",
+      "employee": "Employee",
+      "record": "Record",
+      "validUntil": "Valid until",
+      "days": "Days",
+      "export": "Export alerts CSV",
+      "loadFailed": "Alerts could not be loaded.",
+      "levels": {
+        "red": "Red",
+        "orange": "Orange",
+        "yellow": "Yellow"
+      },
+      "recordTypes": {
+        "caces": "CACES {{category}}",
+        "medical": "Medical visit: {{type}}",
+        "authorization": "Employer authorization {{category}}",
+        "training": "Online training {{category}}",
+        "contract": "Contract: {{type}}"
+      }
+    },
+    "archives": {
+      "eyebrow": "WEMS - Records",
+      "title": "Archives",
+      "description": "Archived items remain available here and can be restored at any time.",
+      "record": "Record",
+      "type": "Type",
+      "archived": "Archived",
+      "actions": "Actions",
+      "restore": "Restore",
+      "delete": "Delete permanently",
+      "empty": "Archive is empty.",
+      "loadFailed": "Archives could not be loaded.",
+      "restoreFailed": "Record could not be restored.",
+      "deleteFailed": "Record could not be permanently deleted.",
+      "confirm": "Permanently delete {{label}} {{detail}}? This cannot be undone.",
+      "types": {
+        "employee": "Employee",
+        "contract": "Contract",
+        "caces": "CACES",
+        "medicalVisit": "Medical visit",
+        "training": "Training",
+        "authorization": "Driving authorization",
+        "document": "Document"
+      }
+    },
+    "backup": {
+      "title": "Backup and export",
+      "description": "Create a local database backup or export all records and documents to a ZIP file.",
+      "manual": "Manual local backup",
+      "manualDescription": "Creates a SQLite snapshot and a copy of uploaded documents inside the application data directory.",
+      "create": "Create backup now",
+      "full": "Full project export",
+      "fullDescription": "Includes every record, status history, archived data and uploaded document.",
+      "export": "Export full project ZIP",
+      "ready": "Full export is ready. Archived records and documents are included.",
+      "exportFailed": "The full export could not be created.",
+      "created": "Local backup created successfully.",
+      "backupFailed": "Local backup could not be created."
+    },
+    "reference": {
+      "types": "Contract types",
+      "positions": "Positions",
+      "departments": "Departments",
+      "locations": "Work locations",
+      "agencies": "Agencies",
+      "fixed": "Fixed-term",
+      "open": "Open-ended",
+      "loadFailed": "Reference data could not be loaded.",
+      "createFailed": "Item could not be created. Check for duplicate names.",
+      "archiveFailed": "Item could not be archived.",
+      "empty": "No active items.",
+      "type": "Type"
+    },
+    "settings": {
+      "alertsTitle": "Alert thresholds",
+      "description": "Configure the yellow, orange and red expiry windows used by the alerts page.",
+      "yellow": "Yellow warning (days)",
+      "orange": "Orange warning (days)",
+      "red": "Red warning (days)",
+      "save": "Save thresholds",
+      "loadFailed": "Alert settings could not be loaded.",
+      "saved": "Alert thresholds saved.",
+      "invalid": "Use values ordered yellow > orange > red."
+    },
+    "records": {
+      "eyebrow": "WEMS - Records",
+      "selectEmployee": "Select employee",
+      "noSuspensions": "No active suspensions.",
+      "dialogDescription": "Enter the record details and validity dates.",
+      "archivedReference": "Archived reference",
+      "archived": "archived",
+      "archive": "Archive",
+      "download": "Download",
+      "sheetName": "Records",
+      "archiveConfirm": "Archive {{category}} for {{employee}}?",
+      "columns": {
+        "actions": "Actions",
+        "employee": "Employee",
+        "category": "Category",
+        "validUntil": "Valid until",
+        "reference": "Reference",
+        "eligibility": "Driving eligibility"
+      },
+      "titles": {
+        "caces": "CACES qualifications",
+        "medical": "Medical visits",
+        "authorizations": "Driving authorizations",
+        "trainings": "Online training",
+        "documents": "Documents"
+      },
+      "descriptions": {
+        "caces": "Track R489 CACES qualifications and expiry dates.",
+        "medical": "Track medical fitness and expiry dates.",
+        "authorizations": "Employer authorizations for each vehicle category.",
+        "trainings": "Internal training required for each CACES category.",
+        "documents": "Documents attached to employee files."
+      },
+      "add": {
+        "caces": "Add CACES qualification",
+        "medical": "Add medical visit",
+        "authorizations": "Add authorization",
+        "trainings": "Add training",
+        "documents": "Upload a document"
+      },
+      "search": "Search records",
+      "exportCsv": "Export CSV",
+      "exportExcel": "Export Excel",
+      "addRecord": "Add record",
+      "upload": "Upload document",
+      "empty": "No records found.",
+      "drivingEligibility": "Driving eligibility",
+      "eligible": "Eligible",
+      "incomplete": "Incomplete",
+      "suspensions": "Driving suspensions",
+      "suspensionDescription": "Suspend all categories or one category until manually reinstated. A reason is required.",
+      "allCategories": "All categories",
+      "reason": "Suspension reason",
+      "suspend": "Suspend driving",
+      "reinstate": "Reinstate",
+      "save": "Save",
+      "saving": "Saving...",
+      "record": "Record",
+      "file": "File",
+      "visitType": "Visit type",
+      "r489Category": "R489 category",
+      "validUntilLabel": "Valid until",
+      "notes": "Notes",
+      "outcome": "Outcome",
+      "provider": "Provider",
+      "certificate": "Certificate number",
+      "obtainedOn": "Obtained on",
+      "completedOn": "Training date",
+      "issuedOn": "Authorization date",
+      "reasonRequired": "A reason is required.",
+      "fileLimit": "Choose a document no larger than 25 MB.",
+      "fileTypes": "File (PDF, JPG, PNG, DOCX, XLSX; 25 MB maximum)"
+    },
+    "employee": {
+      "notFound": "Employee not found",
+      "eligible": "Authorized to drive",
+      "notEligible": "Not authorized to drive",
+      "loadFailed": "Employee file could not be loaded.",
+      "loading": "Loading employee...",
+      "exportFailed": "Employee file export could not be created.",
+      "record": "Employee file",
+      "noNumber": "No employee number",
+      "email": "Email",
+      "phone": "Phone",
+      "position": "Position",
+      "department": "Department",
+      "location": "Work location",
+      "created": "Created",
+      "statusHistory": "Status history",
+      "noHistory": "No status changes recorded.",
+      "contracts": "Contracts",
+      "openEnded": "Open-ended",
+      "noContracts": "No active contracts.",
+      "manageContracts": "Manage contracts",
+      "records": "Qualifications, visits and documents",
+      "open": "Open",
+      "empty": "No records yet.",
+      "createdStatus": "Created"
+    }
+  },
+  "updates": {
+    "installedVersion": "Installed version {{version}}",
+    "check": "Check for updates",
+    "checking": "Checking for updates...",
+    "available": "Version {{version}} is available",
+    "download": "Download",
+    "downloading": "Downloading update: {{percent}}%",
+    "ready": "Version {{version}} is ready",
+    "restart": "Restart to update",
+    "upToDate": "You are up to date",
+    "later": "Later"
+  },
+  "exports": {
+    "employeeFolder": "Export employee file as PDF + ZIP"
   }
 }

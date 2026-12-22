@@ -18,6 +18,16 @@ const subNavItems: Array<SettingsSubNavItem> = registry.groups().map((g) => ({
   to: `/settings/${g}` as `/settings/${string}`,
 }))
 
+subNavItems.push(
+  {
+    groupKey: "reference-data",
+    labelKey: "nav.referenceData",
+    to: "/settings/reference-data",
+  },
+  { groupKey: "alerts", labelKey: "nav.alertSettings", to: "/settings/alerts" },
+  { groupKey: "backup", labelKey: "nav.backup", to: "/settings/backup" }
+)
+
 export const Route = createFileRoute("/_app/settings")({
   component: SettingsLayout,
 })

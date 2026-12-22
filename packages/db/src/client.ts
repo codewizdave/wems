@@ -1,6 +1,6 @@
 import Database from 'better-sqlite3'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
-import { existsSync, mkdirSync, renameSync, unlinkSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import * as schema from './schema/index.js'
 
@@ -45,6 +45,32 @@ export async function backupDatabase(handle: DatabaseHandle, dataPath: string, v
     snapshot.close()
   }
   renameSync(temporaryPath, backupPath)
+}
+
+export async function createLocalBackup(handle: DatabaseHandle, dataPath: string, reason: 'weekly' | 'manual') {
+  const backupRoot = join(dataPath, 'backups')
+  mkdirSync(backupRoot, { recursive: true })
+  if (reason === 'weekly') {
+    const recent = readdirSync(backupRoot, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && entry.name.startsWith('weekly-'))
+      .map((entry) => join(backupRoot, entry.name))
+      .sort((left, right) => statSync(right).mtimeMs - statSync(left).mtimeMs)[0]
+    if (recent && Date.now() - statSync(recent).mtimeMs < 7 * 24 * 60 * 60 * 1000) return { created: false, location: recent }
+  }
+  const timestamp = new Date().toISOString().replaceAll(':', '-').replaceAll('.', '-')
+  const location = join(backupRoot, `${reason}-${timestamp}`)
+  const pending = join(backupRoot, `.pending-${reason}-${timestamp}`)
+  mkdirSync(pending, { recursive: false })
+  try {
+    await handle.sqlite.backup(join(pending, 'database.sqlite'))
+    const documentPath = join(dataPath, 'documents')
+    if (existsSync(documentPath)) cpSync(documentPath, join(pending, 'documents'), { recursive: true, errorOnExist: true })
+    renameSync(pending, location)
+    return { created: true, location }
+  } catch (error) {
+    rmSync(pending, { recursive: true, force: true })
+    throw error
+  }
 }
 
 export function closeSqlite(handle: DatabaseHandle): void {

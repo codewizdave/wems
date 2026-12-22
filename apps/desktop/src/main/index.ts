@@ -4,7 +4,7 @@ import { dirname, join } from 'path'
 import { RPCHandler } from '@orpc/server/message-port'
 import { onError } from '@orpc/server'
 import { createRouter } from '@electron-template/api'
-import { backupDatabase, initDatabase, closeSqlite, runMigrations } from '@electron-template/db'
+import { backupDatabase, createLocalBackup, initDatabase, closeSqlite, runMigrations } from '@electron-template/db'
 import { store as settingsStore } from './settings.js'
 import { closeProject } from './projects.js'
 import { autoUpdater } from 'electron-updater'
@@ -39,7 +39,7 @@ const mainDirectory = dirname(fileURLToPath(import.meta.url))
 const dataPath = join(app.getPath('userData'), 'data')
 const handle = initDatabase({ dataPath })
 
-const router = createRouter(handle.db, settingsStore)
+const router = createRouter(handle.db, settingsStore, join(dataPath, 'documents'), () => createLocalBackup(handle, dataPath, 'manual'))
 const handler = new RPCHandler(router, {
   interceptors: [
     onError((error) => {
@@ -206,6 +206,11 @@ app.whenReady().then(async () => {
   // Use SQLite's online backup API so WAL contents are included before schema changes.
   await backupDatabase(handle, dataPath, app.getVersion())
   runMigrations(handle.db)
+  try {
+    await createLocalBackup(handle, dataPath, 'weekly')
+  } catch (error) {
+    console.error('[startup] Weekly backup failed; continuing with the live database.', error)
+  }
   Menu.setApplicationMenu(null)
 
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {

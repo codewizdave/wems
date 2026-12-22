@@ -1,19 +1,9 @@
 import { sql } from 'drizzle-orm'
-import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { employees } from './employees.js'
+import { contractTypes } from './reference-data.js'
 
-export const contractTypes = sqliteTable(
-  'contract_types',
-  {
-    id: integer('id').primaryKey({ autoIncrement: true }),
-    name: text('name').notNull(),
-    isFixedTerm: integer('is_fixed_term', { mode: 'boolean' }).notNull().default(false),
-    createdAt: integer('created_at', { mode: 'timestamp_ms' })
-      .notNull()
-      .default(sql`(unixepoch() * 1000)`),
-  },
-  (table) => [uniqueIndex('contract_types_name_uq').on(table.name)],
-)
+export { contractTypes }
 
 export const contracts = sqliteTable(
   'contracts',
@@ -38,6 +28,10 @@ export const contracts = sqliteTable(
     createdAt: integer('created_at', { mode: 'timestamp_ms' })
       .notNull()
       .default(sql`(unixepoch() * 1000)`),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+    archivedAt: integer('archived_at', { mode: 'timestamp_ms' }),
   },
   (table) => [
     index('contracts_employee_idx').on(table.employeeId),

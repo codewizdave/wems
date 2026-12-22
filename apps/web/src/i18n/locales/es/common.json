@@ -9,6 +9,16 @@
     "projects": "Proyectos",
     "employees": "Empleados",
     "contracts": "Contratos",
+    "medicalVisits": "Visitas médicas",
+    "caces": "CACES",
+    "authorizations": "Autorizaciones de conducción",
+    "trainings": "Formaciones en línea",
+    "documents": "Documentos",
+    "alerts": "Alertas",
+    "archives": "Archivos",
+    "referenceData": "Datos de referencia",
+    "alertSettings": "Umbrales de alerta",
+    "backup": "Copias de seguridad y exportación",
     "settings": "Ajustes"
   },
   "common": {
@@ -24,7 +34,10 @@
     "confirm": "Confirmar",
     "back": "Volver",
     "test": "Probar Ping",
-    "clickToTest": "haz clic para probar"
+    "clickToTest": "haz clic para probar",
+    "refreshFailed": "Guardado, pero no se pudo actualizar la lista.",
+    "archive": "Archivar",
+    "name": "Nombre"
   },
   "users": {
     "title": "Usuarios",
@@ -59,6 +72,9 @@
     "empty": "Todavía no hay empleados. Añade uno para empezar a gestionar contratos.",
     "loadFailed": "No se pudieron cargar los empleados.",
     "saveFailed": "No se pudo guardar el empleado.",
+    "statusSaveFailed": "No se pudo cambiar el estado del empleado.",
+    "actions": "Acciones",
+    "archiveConfirm": "¿Archivar a este empleado? El registro se podrá restaurar más tarde.",
     "statuses": {
       "active": "Activo",
       "on_leave": "De permiso",
@@ -118,6 +134,14 @@
       "active": "Activo",
       "completed": "Finalizado",
       "terminated_early": "Finalizado antes de tiempo"
+    },
+    "archived": "Archivado",
+    "restored": "Restaurado",
+    "permanentlyDeleted": "Eliminado permanentemente",
+    "historyEvents": {
+      "archived": "Archivado",
+      "restored": "Restaurado",
+      "permanently_deleted": "Eliminado permanentemente"
     }
   },
   "settings": {
@@ -161,5 +185,210 @@
   "errors": {
     "required": "Este campo es obligatorio",
     "invalidEmail": "Dirección de correo inválida"
+  },
+  "ui": {
+    "alerts": {
+      "eyebrow": "Personal - Resumen",
+      "title": "Alertas",
+      "description": "Registros vencidos o próximos a vencer en los periodos configurados: {{yellow}}, {{orange}} y {{red}} días.",
+      "empty": "No hay vencimientos en el periodo configurado.",
+      "level": "Nivel",
+      "employee": "Empleado",
+      "record": "Registro",
+      "validUntil": "Válido hasta",
+      "days": "Días",
+      "export": "Exportar alertas CSV",
+      "loadFailed": "No se pudieron cargar las alertas.",
+      "levels": {
+        "red": "Rojo",
+        "orange": "Naranja",
+        "yellow": "Amarillo"
+      },
+      "recordTypes": {
+        "caces": "CACES {{category}}",
+        "medical": "Visita médica: {{type}}",
+        "authorization": "Autorización del empleador {{category}}",
+        "training": "Formación en línea {{category}}",
+        "contract": "Contrato: {{type}}"
+      }
+    },
+    "archives": {
+      "eyebrow": "WEMS - Registros",
+      "title": "Archivos",
+      "description": "Los elementos archivados están disponibles aquí y se pueden restaurar.",
+      "record": "Registro",
+      "type": "Tipo",
+      "archived": "Archivado",
+      "actions": "Acciones",
+      "restore": "Restaurar",
+      "delete": "Eliminar permanentemente",
+      "empty": "El archivo está vacío.",
+      "loadFailed": "No se pudo cargar el archivo.",
+      "restoreFailed": "No se pudo restaurar el registro.",
+      "deleteFailed": "No se pudo eliminar permanentemente.",
+      "confirm": "¿Eliminar permanentemente {{label}} {{detail}}? Esta acción no se puede deshacer.",
+      "types": {
+        "employee": "Empleado",
+        "contract": "Contrato",
+        "caces": "CACES",
+        "medicalVisit": "Visita medica",
+        "training": "Formacion",
+        "authorization": "Autorizacion de conduccion",
+        "document": "Documento"
+      }
+    },
+    "backup": {
+      "title": "Copias de seguridad y exportación",
+      "description": "Crear una copia local o exportar registros y documentos a un archivo ZIP.",
+      "manual": "Copia de seguridad local manual",
+      "manualDescription": "Crea una copia SQLite y copia los documentos cargados al directorio de datos de la aplicación.",
+      "create": "Crear copia ahora",
+      "full": "Exportación completa",
+      "fullDescription": "Incluye todos los registros, el historial, los archivos y los documentos cargados.",
+      "export": "Exportar proyecto completo ZIP",
+      "ready": "Exportación lista. Se incluyen archivos y documentos.",
+      "exportFailed": "No se pudo crear la exportación.",
+      "created": "Copia local creada correctamente.",
+      "backupFailed": "No se pudo crear la copia local."
+    },
+    "reference": {
+      "types": "Tipos de contrato",
+      "positions": "Puestos",
+      "departments": "Departamentos",
+      "locations": "Lugares de trabajo",
+      "agencies": "Agencias",
+      "fixed": "Temporal",
+      "open": "Indefinido",
+      "loadFailed": "No se pudieron cargar los datos de referencia.",
+      "createFailed": "No se pudo crear. Comprueba si el nombre ya existe.",
+      "archiveFailed": "No se pudo archivar.",
+      "empty": "No hay elementos activos.",
+      "type": "Tipo"
+    },
+    "settings": {
+      "alertsTitle": "Umbrales de alerta",
+      "description": "Configura los periodos amarillo, naranja y rojo de la página de alertas.",
+      "yellow": "Aviso amarillo (días)",
+      "orange": "Aviso naranja (días)",
+      "red": "Aviso rojo (días)",
+      "save": "Guardar umbrales",
+      "loadFailed": "No se pudieron cargar los umbrales.",
+      "saved": "Umbrales guardados.",
+      "invalid": "El orden debe ser amarillo > naranja > rojo."
+    },
+    "records": {
+      "eyebrow": "WEMS - Registros",
+      "selectEmployee": "Seleccionar empleado",
+      "noSuspensions": "No hay suspensiones activas.",
+      "dialogDescription": "Introduce los datos del registro y sus fechas de validez.",
+      "archivedReference": "Referencia archivada",
+      "archived": "archivado",
+      "archive": "Archivar",
+      "download": "Descargar",
+      "sheetName": "Registros",
+      "archiveConfirm": "¿Archivar {{category}} para {{employee}}?",
+      "columns": {
+        "actions": "Acciones",
+        "employee": "Empleado",
+        "category": "Categoría",
+        "validUntil": "Válido hasta",
+        "reference": "Referencia",
+        "eligibility": "Aptitud para conducir"
+      },
+      "titles": {
+        "caces": "Cualificaciones CACES",
+        "medical": "Visitas médicas",
+        "authorizations": "Autorizaciones de conducción",
+        "trainings": "Formación en línea",
+        "documents": "Documentos"
+      },
+      "descriptions": {
+        "caces": "Seguimiento de cualificaciones CACES R489 y sus vencimientos.",
+        "medical": "Seguimiento de aptitud médica y vencimientos.",
+        "authorizations": "Autorizaciones del empleador para cada categoría de vehículo.",
+        "trainings": "Formación interna requerida para cada categoría CACES.",
+        "documents": "Documentos adjuntos a los expedientes de empleados."
+      },
+      "add": {
+        "caces": "Añadir cualificación CACES",
+        "medical": "Añadir visita médica",
+        "authorizations": "Añadir autorización",
+        "trainings": "Añadir formación",
+        "documents": "Subir un documento"
+      },
+      "search": "Buscar registros",
+      "exportCsv": "Exportar CSV",
+      "exportExcel": "Exportar Excel",
+      "addRecord": "Añadir registro",
+      "upload": "Subir documento",
+      "empty": "No se encontraron registros.",
+      "drivingEligibility": "Aptitud para conducir",
+      "eligible": "Apto",
+      "incomplete": "Incompleto",
+      "suspensions": "Suspensiones de conducción",
+      "suspensionDescription": "Suspender todas las categorías o una hasta su reactivación manual. El motivo es obligatorio.",
+      "allCategories": "Todas las categorías",
+      "reason": "Motivo de la suspensión",
+      "suspend": "Suspender conducción",
+      "reinstate": "Reactivar",
+      "save": "Guardar",
+      "saving": "Guardando...",
+      "record": "Registro",
+      "file": "Archivo",
+      "visitType": "Tipo de visita",
+      "r489Category": "Categoría R489",
+      "validUntilLabel": "Válido hasta",
+      "notes": "Notas",
+      "outcome": "Resultado",
+      "provider": "Proveedor",
+      "certificate": "Número de certificado",
+      "obtainedOn": "Fecha de obtención",
+      "completedOn": "Fecha de formación",
+      "issuedOn": "Fecha de autorización",
+      "reasonRequired": "El motivo es obligatorio.",
+      "fileLimit": "Elige un documento de hasta 25 MB.",
+      "fileTypes": "Archivo (PDF, JPG, PNG, DOCX, XLSX; máximo 25 MB)"
+    },
+    "employee": {
+      "notFound": "Empleado no encontrado",
+      "eligible": "Autorizado para conducir",
+      "notEligible": "No autorizado para conducir",
+      "loadFailed": "No se pudo cargar el expediente del empleado.",
+      "loading": "Cargando empleado...",
+      "exportFailed": "No se pudo exportar el expediente del empleado.",
+      "record": "Expediente del empleado",
+      "noNumber": "Sin número de empleado",
+      "email": "Correo electrónico",
+      "phone": "Teléfono",
+      "position": "Puesto",
+      "department": "Departamento",
+      "location": "Lugar de trabajo",
+      "created": "Creado",
+      "statusHistory": "Historial de estados",
+      "noHistory": "No hay cambios de estado registrados.",
+      "contracts": "Contratos",
+      "openEnded": "Indefinido",
+      "noContracts": "No hay contratos activos.",
+      "manageContracts": "Gestionar contratos",
+      "records": "Cualificaciones, visitas y documentos",
+      "open": "Abrir",
+      "empty": "No hay registros.",
+      "createdStatus": "Creado"
+    }
+  },
+  "updates": {
+    "installedVersion": "Versión instalada {{version}}",
+    "check": "Buscar actualizaciones",
+    "checking": "Buscando actualizaciones...",
+    "available": "La versión {{version}} está disponible",
+    "download": "Descargar",
+    "downloading": "Descargando actualización: {{percent}}%",
+    "ready": "La versión {{version}} está lista",
+    "restart": "Reiniciar para actualizar",
+    "upToDate": "La aplicación está actualizada",
+    "later": "Más tarde"
+  },
+  "exports": {
+    "employeeFolder": "Exportar expediente del empleado como PDF + ZIP"
   }
 }

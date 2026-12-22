@@ -12,10 +12,21 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIndexRouteImport } from './routes/_app.index'
 import { Route as AppSettingsRouteImport } from './routes/_app.settings'
+import { Route as AppOnlineTrainingsRouteImport } from './routes/_app.online-trainings'
+import { Route as AppMedicalVisitsRouteImport } from './routes/_app.medical-visits'
 import { Route as AppEmployeesRouteImport } from './routes/_app.employees'
+import { Route as AppDrivingAuthorizationsRouteImport } from './routes/_app.driving-authorizations'
+import { Route as AppDocumentsRouteImport } from './routes/_app.documents'
 import { Route as AppContractsRouteImport } from './routes/_app.contracts'
+import { Route as AppCacesRouteImport } from './routes/_app.caces'
+import { Route as AppArchivesRouteImport } from './routes/_app.archives'
+import { Route as AppAlertsRouteImport } from './routes/_app.alerts'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app.settings.index'
+import { Route as AppSettingsReferenceDataRouteImport } from './routes/_app.settings.reference-data'
+import { Route as AppSettingsBackupRouteImport } from './routes/_app.settings.backup'
+import { Route as AppSettingsAlertsRouteImport } from './routes/_app.settings.alerts'
 import { Route as AppSettingsSectionRouteImport } from './routes/_app.settings.$section'
+import { Route as AppEmployeesEmployeeIdRouteImport } from './routes/_app.employees.$employeeId'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -31,9 +42,30 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
+const AppOnlineTrainingsRoute = AppOnlineTrainingsRouteImport.update({
+  id: '/online-trainings',
+  path: '/online-trainings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMedicalVisitsRoute = AppMedicalVisitsRouteImport.update({
+  id: '/medical-visits',
+  path: '/medical-visits',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppEmployeesRoute = AppEmployeesRouteImport.update({
   id: '/employees',
   path: '/employees',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDrivingAuthorizationsRoute =
+  AppDrivingAuthorizationsRouteImport.update({
+    id: '/driving-authorizations',
+    path: '/driving-authorizations',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppDocumentsRoute = AppDocumentsRouteImport.update({
+  id: '/documents',
+  path: '/documents',
   getParentRoute: () => AppRoute,
 } as any)
 const AppContractsRoute = AppContractsRouteImport.update({
@@ -41,9 +73,40 @@ const AppContractsRoute = AppContractsRouteImport.update({
   path: '/contracts',
   getParentRoute: () => AppRoute,
 } as any)
+const AppCacesRoute = AppCacesRouteImport.update({
+  id: '/caces',
+  path: '/caces',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppArchivesRoute = AppArchivesRouteImport.update({
+  id: '/archives',
+  path: '/archives',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAlertsRoute = AppAlertsRouteImport.update({
+  id: '/alerts',
+  path: '/alerts',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsReferenceDataRoute =
+  AppSettingsReferenceDataRouteImport.update({
+    id: '/reference-data',
+    path: '/reference-data',
+    getParentRoute: () => AppSettingsRoute,
+  } as any)
+const AppSettingsBackupRoute = AppSettingsBackupRouteImport.update({
+  id: '/backup',
+  path: '/backup',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsAlertsRoute = AppSettingsAlertsRouteImport.update({
+  id: '/alerts',
+  path: '/alerts',
   getParentRoute: () => AppSettingsRoute,
 } as any)
 const AppSettingsSectionRoute = AppSettingsSectionRouteImport.update({
@@ -51,51 +114,127 @@ const AppSettingsSectionRoute = AppSettingsSectionRouteImport.update({
   path: '/$section',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppEmployeesEmployeeIdRoute = AppEmployeesEmployeeIdRouteImport.update({
+  id: '/$employeeId',
+  path: '/$employeeId',
+  getParentRoute: () => AppEmployeesRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/alerts': typeof AppAlertsRoute
+  '/archives': typeof AppArchivesRoute
+  '/caces': typeof AppCacesRoute
   '/contracts': typeof AppContractsRoute
-  '/employees': typeof AppEmployeesRoute
+  '/documents': typeof AppDocumentsRoute
+  '/driving-authorizations': typeof AppDrivingAuthorizationsRoute
+  '/employees': typeof AppEmployeesRouteWithChildren
+  '/medical-visits': typeof AppMedicalVisitsRoute
+  '/online-trainings': typeof AppOnlineTrainingsRoute
   '/settings': typeof AppSettingsRouteWithChildren
+  '/employees/$employeeId': typeof AppEmployeesEmployeeIdRoute
   '/settings/$section': typeof AppSettingsSectionRoute
+  '/settings/alerts': typeof AppSettingsAlertsRoute
+  '/settings/backup': typeof AppSettingsBackupRoute
+  '/settings/reference-data': typeof AppSettingsReferenceDataRoute
   '/settings/': typeof AppSettingsIndexRoute
 }
 export interface FileRoutesByTo {
+  '/alerts': typeof AppAlertsRoute
+  '/archives': typeof AppArchivesRoute
+  '/caces': typeof AppCacesRoute
   '/contracts': typeof AppContractsRoute
-  '/employees': typeof AppEmployeesRoute
+  '/documents': typeof AppDocumentsRoute
+  '/driving-authorizations': typeof AppDrivingAuthorizationsRoute
+  '/employees': typeof AppEmployeesRouteWithChildren
+  '/medical-visits': typeof AppMedicalVisitsRoute
+  '/online-trainings': typeof AppOnlineTrainingsRoute
   '/': typeof AppIndexRoute
+  '/employees/$employeeId': typeof AppEmployeesEmployeeIdRoute
   '/settings/$section': typeof AppSettingsSectionRoute
+  '/settings/alerts': typeof AppSettingsAlertsRoute
+  '/settings/backup': typeof AppSettingsBackupRoute
+  '/settings/reference-data': typeof AppSettingsReferenceDataRoute
   '/settings': typeof AppSettingsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/_app/alerts': typeof AppAlertsRoute
+  '/_app/archives': typeof AppArchivesRoute
+  '/_app/caces': typeof AppCacesRoute
   '/_app/contracts': typeof AppContractsRoute
-  '/_app/employees': typeof AppEmployeesRoute
+  '/_app/documents': typeof AppDocumentsRoute
+  '/_app/driving-authorizations': typeof AppDrivingAuthorizationsRoute
+  '/_app/employees': typeof AppEmployeesRouteWithChildren
+  '/_app/medical-visits': typeof AppMedicalVisitsRoute
+  '/_app/online-trainings': typeof AppOnlineTrainingsRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
   '/_app/': typeof AppIndexRoute
+  '/_app/employees/$employeeId': typeof AppEmployeesEmployeeIdRoute
   '/_app/settings/$section': typeof AppSettingsSectionRoute
+  '/_app/settings/alerts': typeof AppSettingsAlertsRoute
+  '/_app/settings/backup': typeof AppSettingsBackupRoute
+  '/_app/settings/reference-data': typeof AppSettingsReferenceDataRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/alerts'
+    | '/archives'
+    | '/caces'
     | '/contracts'
+    | '/documents'
+    | '/driving-authorizations'
     | '/employees'
+    | '/medical-visits'
+    | '/online-trainings'
     | '/settings'
+    | '/employees/$employeeId'
     | '/settings/$section'
+    | '/settings/alerts'
+    | '/settings/backup'
+    | '/settings/reference-data'
     | '/settings/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/contracts' | '/employees' | '/' | '/settings/$section' | '/settings'
+  to:
+    | '/alerts'
+    | '/archives'
+    | '/caces'
+    | '/contracts'
+    | '/documents'
+    | '/driving-authorizations'
+    | '/employees'
+    | '/medical-visits'
+    | '/online-trainings'
+    | '/'
+    | '/employees/$employeeId'
+    | '/settings/$section'
+    | '/settings/alerts'
+    | '/settings/backup'
+    | '/settings/reference-data'
+    | '/settings'
   id:
     | '__root__'
     | '/_app'
+    | '/_app/alerts'
+    | '/_app/archives'
+    | '/_app/caces'
     | '/_app/contracts'
+    | '/_app/documents'
+    | '/_app/driving-authorizations'
     | '/_app/employees'
+    | '/_app/medical-visits'
+    | '/_app/online-trainings'
     | '/_app/settings'
     | '/_app/'
+    | '/_app/employees/$employeeId'
     | '/_app/settings/$section'
+    | '/_app/settings/alerts'
+    | '/_app/settings/backup'
+    | '/_app/settings/reference-data'
     | '/_app/settings/'
   fileRoutesById: FileRoutesById
 }
@@ -126,11 +265,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/online-trainings': {
+      id: '/_app/online-trainings'
+      path: '/online-trainings'
+      fullPath: '/online-trainings'
+      preLoaderRoute: typeof AppOnlineTrainingsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/medical-visits': {
+      id: '/_app/medical-visits'
+      path: '/medical-visits'
+      fullPath: '/medical-visits'
+      preLoaderRoute: typeof AppMedicalVisitsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/employees': {
       id: '/_app/employees'
       path: '/employees'
       fullPath: '/employees'
       preLoaderRoute: typeof AppEmployeesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/driving-authorizations': {
+      id: '/_app/driving-authorizations'
+      path: '/driving-authorizations'
+      fullPath: '/driving-authorizations'
+      preLoaderRoute: typeof AppDrivingAuthorizationsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/documents': {
+      id: '/_app/documents'
+      path: '/documents'
+      fullPath: '/documents'
+      preLoaderRoute: typeof AppDocumentsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/contracts': {
@@ -140,11 +307,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppContractsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/caces': {
+      id: '/_app/caces'
+      path: '/caces'
+      fullPath: '/caces'
+      preLoaderRoute: typeof AppCacesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/archives': {
+      id: '/_app/archives'
+      path: '/archives'
+      fullPath: '/archives'
+      preLoaderRoute: typeof AppArchivesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/alerts': {
+      id: '/_app/alerts'
+      path: '/alerts'
+      fullPath: '/alerts'
+      preLoaderRoute: typeof AppAlertsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/': {
       id: '/_app/settings/'
       path: '/'
       fullPath: '/settings/'
       preLoaderRoute: typeof AppSettingsIndexRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/reference-data': {
+      id: '/_app/settings/reference-data'
+      path: '/reference-data'
+      fullPath: '/settings/reference-data'
+      preLoaderRoute: typeof AppSettingsReferenceDataRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/backup': {
+      id: '/_app/settings/backup'
+      path: '/backup'
+      fullPath: '/settings/backup'
+      preLoaderRoute: typeof AppSettingsBackupRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/alerts': {
+      id: '/_app/settings/alerts'
+      path: '/alerts'
+      fullPath: '/settings/alerts'
+      preLoaderRoute: typeof AppSettingsAlertsRouteImport
       parentRoute: typeof AppSettingsRoute
     }
     '/_app/settings/$section': {
@@ -154,16 +363,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsSectionRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/employees/$employeeId': {
+      id: '/_app/employees/$employeeId'
+      path: '/$employeeId'
+      fullPath: '/employees/$employeeId'
+      preLoaderRoute: typeof AppEmployeesEmployeeIdRouteImport
+      parentRoute: typeof AppEmployeesRoute
+    }
   }
 }
 
+interface AppEmployeesRouteChildren {
+  AppEmployeesEmployeeIdRoute: typeof AppEmployeesEmployeeIdRoute
+}
+
+const AppEmployeesRouteChildren: AppEmployeesRouteChildren = {
+  AppEmployeesEmployeeIdRoute: AppEmployeesEmployeeIdRoute,
+}
+
+const AppEmployeesRouteWithChildren = AppEmployeesRoute._addFileChildren(
+  AppEmployeesRouteChildren,
+)
+
 interface AppSettingsRouteChildren {
   AppSettingsSectionRoute: typeof AppSettingsSectionRoute
+  AppSettingsAlertsRoute: typeof AppSettingsAlertsRoute
+  AppSettingsBackupRoute: typeof AppSettingsBackupRoute
+  AppSettingsReferenceDataRoute: typeof AppSettingsReferenceDataRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
 }
 
 const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsSectionRoute: AppSettingsSectionRoute,
+  AppSettingsAlertsRoute: AppSettingsAlertsRoute,
+  AppSettingsBackupRoute: AppSettingsBackupRoute,
+  AppSettingsReferenceDataRoute: AppSettingsReferenceDataRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
 }
 
@@ -172,15 +406,29 @@ const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(
 )
 
 interface AppRouteChildren {
+  AppAlertsRoute: typeof AppAlertsRoute
+  AppArchivesRoute: typeof AppArchivesRoute
+  AppCacesRoute: typeof AppCacesRoute
   AppContractsRoute: typeof AppContractsRoute
-  AppEmployeesRoute: typeof AppEmployeesRoute
+  AppDocumentsRoute: typeof AppDocumentsRoute
+  AppDrivingAuthorizationsRoute: typeof AppDrivingAuthorizationsRoute
+  AppEmployeesRoute: typeof AppEmployeesRouteWithChildren
+  AppMedicalVisitsRoute: typeof AppMedicalVisitsRoute
+  AppOnlineTrainingsRoute: typeof AppOnlineTrainingsRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAlertsRoute: AppAlertsRoute,
+  AppArchivesRoute: AppArchivesRoute,
+  AppCacesRoute: AppCacesRoute,
   AppContractsRoute: AppContractsRoute,
-  AppEmployeesRoute: AppEmployeesRoute,
+  AppDocumentsRoute: AppDocumentsRoute,
+  AppDrivingAuthorizationsRoute: AppDrivingAuthorizationsRoute,
+  AppEmployeesRoute: AppEmployeesRouteWithChildren,
+  AppMedicalVisitsRoute: AppMedicalVisitsRoute,
+  AppOnlineTrainingsRoute: AppOnlineTrainingsRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
 }

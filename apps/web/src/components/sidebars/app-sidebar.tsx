@@ -1,6 +1,18 @@
 import { useTranslation } from "react-i18next"
 import { Link, useMatch } from "@tanstack/react-router"
-import { FileText, Settings, UserRound, Zap } from "lucide-react"
+import {
+  Archive,
+  BellRing,
+  FileText,
+  Files,
+  Forklift,
+  GraduationCap,
+  HeartPulse,
+  Settings,
+  ShieldCheck,
+  UserRound,
+  Zap,
+} from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
@@ -16,12 +28,32 @@ import {
 import type { LucideIcon } from "lucide-react"
 
 type NavItem = {
-  to: "/employees" | "/contracts" | "/settings"
-  routeId: "/_app/employees" | "/_app/contracts" | "/_app/settings"
+  to:
+    | "/employees"
+    | "/contracts"
+    | "/caces"
+    | "/medical-visits"
+    | "/driving-authorizations"
+    | "/online-trainings"
+    | "/documents"
+    | "/alerts"
+    | "/archives"
+    | "/settings"
+  routeId:
+    | "/_app/employees"
+    | "/_app/contracts"
+    | "/_app/caces"
+    | "/_app/medical-visits"
+    | "/_app/driving-authorizations"
+    | "/_app/online-trainings"
+    | "/_app/documents"
+    | "/_app/alerts"
+    | "/_app/archives"
+    | "/_app/settings"
   icon: LucideIcon
-  labelKey: "nav.employees" | "nav.contracts" | "nav.settings"
-  tooltipKey: "nav.employees" | "nav.contracts" | "nav.settings"
-  section: "main" | "settings"
+  labelKey: string
+  tooltipKey: string
+  section: "people" | "records" | "system"
 }
 
 export const navItems: Array<NavItem> = [
@@ -31,7 +63,7 @@ export const navItems: Array<NavItem> = [
     icon: UserRound,
     labelKey: "nav.employees",
     tooltipKey: "nav.employees",
-    section: "main",
+    section: "people",
   },
   {
     to: "/contracts",
@@ -39,7 +71,63 @@ export const navItems: Array<NavItem> = [
     icon: FileText,
     labelKey: "nav.contracts",
     tooltipKey: "nav.contracts",
-    section: "main",
+    section: "people",
+  },
+  {
+    to: "/medical-visits",
+    routeId: "/_app/medical-visits",
+    icon: HeartPulse,
+    labelKey: "nav.medicalVisits",
+    tooltipKey: "nav.medicalVisits",
+    section: "records",
+  },
+  {
+    to: "/caces",
+    routeId: "/_app/caces",
+    icon: Forklift,
+    labelKey: "nav.caces",
+    tooltipKey: "nav.caces",
+    section: "records",
+  },
+  {
+    to: "/driving-authorizations",
+    routeId: "/_app/driving-authorizations",
+    icon: ShieldCheck,
+    labelKey: "nav.authorizations",
+    tooltipKey: "nav.authorizations",
+    section: "records",
+  },
+  {
+    to: "/online-trainings",
+    routeId: "/_app/online-trainings",
+    icon: GraduationCap,
+    labelKey: "nav.trainings",
+    tooltipKey: "nav.trainings",
+    section: "records",
+  },
+  {
+    to: "/documents",
+    routeId: "/_app/documents",
+    icon: Files,
+    labelKey: "nav.documents",
+    tooltipKey: "nav.documents",
+    section: "records",
+  },
+  {
+    to: "/alerts",
+    routeId: "/_app/alerts",
+    icon: BellRing,
+    labelKey: "nav.alerts",
+    tooltipKey: "nav.alerts",
+    section: "records",
+  },
+  {
+    to: "/archives",
+    routeId: "/_app/archives",
+    icon: Archive,
+    labelKey: "nav.archives",
+    tooltipKey: "nav.archives",
+    section: "system",
   },
   {
     to: "/settings",
@@ -47,7 +135,7 @@ export const navItems: Array<NavItem> = [
     icon: Settings,
     labelKey: "nav.settings",
     tooltipKey: "nav.settings",
-    section: "settings",
+    section: "system",
   },
 ]
 
@@ -85,7 +173,16 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarMenu>
             {navItems
-              .filter((item) => item.section === "main")
+              .filter((item) => item.section === "people")
+              .map((item) => (
+                <NavItem key={item.to} {...item} />
+              ))}
+          </SidebarMenu>
+        </SidebarGroup>
+        <SidebarGroup>
+          <SidebarMenu>
+            {navItems
+              .filter((item) => item.section === "records")
               .map((item) => (
                 <NavItem key={item.to} {...item} />
               ))}
@@ -94,7 +191,7 @@ export function AppSidebar() {
         <SidebarGroup className="mt-auto">
           <SidebarMenu>
             {navItems
-              .filter((item) => item.section === "settings")
+              .filter((item) => item.section === "system")
               .map((item) => (
                 <NavItem key={item.to} {...item} />
               ))}
