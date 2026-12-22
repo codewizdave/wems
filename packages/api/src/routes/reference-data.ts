@@ -62,6 +62,13 @@ export function createReferenceDataRoutes(db: AppDatabase) {
     return db.insert(table).values({ name: input.name, code, color: input.color }).returning().get()
   })
 
+  const updateReferenceItem = os.input(z.object({ kind: z.enum(['contractType', 'position', 'department', 'workLocation', 'agency']), id: z.number().int().positive(), name: z.string().trim().min(1).max(100), color: z.string().regex(/^#[0-9A-Fa-f]{6}$/), isFixedTerm: z.boolean().optional() })).handler(({ input }) => {
+    const now = new Date()
+    if (input.kind === 'contractType') return db.update(contractTypes).set({ name: input.name, color: input.color, isFixedTerm: input.isFixedTerm ?? false, updatedAt: now }).where(eq(contractTypes.id, input.id)).returning().get() ?? null
+    const table = input.kind === 'position' ? positions : input.kind === 'department' ? departments : input.kind === 'workLocation' ? workLocations : agencies
+    return db.update(table).set({ name: input.name, color: input.color, updatedAt: now }).where(eq(table.id, input.id)).returning().get() ?? null
+  })
+
   const archiveReferenceItem = os.input(z.object({ kind: z.enum(['contractType', 'position', 'department', 'workLocation', 'agency']), id: z.number().int().positive() })).handler(({ input }) => {
     const now = new Date()
     if (input.kind === 'contractType') return db.update(contractTypes).set({ isActive: false, archivedAt: now, updatedAt: now }).where(eq(contractTypes.id, input.id)).returning().get() ?? null
@@ -69,5 +76,5 @@ export function createReferenceDataRoutes(db: AppDatabase) {
     return db.update(table).set({ isActive: false, archivedAt: now, updatedAt: now }).where(eq(table.id, input.id)).returning().get() ?? null
   })
 
-  return { listReferenceData, createReferenceItem, archiveReferenceItem }
+  return { listReferenceData, createReferenceItem, updateReferenceItem, archiveReferenceItem }
 }

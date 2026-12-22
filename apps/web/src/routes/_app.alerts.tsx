@@ -267,7 +267,20 @@ function AlertsPage() {
       <DataTableCard>
         <DataTable
           columns={columns}
-          data={filteredAlerts}
+          data={alerts}
+          searchValue={query}
+          searchLocale={i18n.language}
+          getSearchText={(alert) =>
+            [
+              alert.employee,
+              formatRecord(alert.record),
+              alert.date.toLocaleDateString(i18n.language, {
+                timeZone: "UTC",
+              }),
+              String(alert.days),
+              t(`ui.alerts.levels.${alert.level}`),
+            ].join(" ")
+          }
           emptyMessage={t("ui.alerts.empty")}
         />
       </DataTableCard>

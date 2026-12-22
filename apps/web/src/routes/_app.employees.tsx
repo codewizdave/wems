@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
 import { useTranslation } from "react-i18next"
+import { Pencil } from "lucide-react"
 import { Button } from "@electron-template/ui/components/button"
 import { Input } from "@electron-template/ui/components/input"
 import {
@@ -21,6 +22,7 @@ import { DropdownMenuItem } from "@electron-template/ui/components/dropdown-menu
 import {
   DataTable,
   DataTableCard,
+  DataTableDestructiveAction,
   DataTableRowActions,
   DataTableToolbar,
 } from "@/components/data-table"
@@ -153,7 +155,6 @@ function EmployeesPage() {
     }
   }
   const archiveEmployee = async (employeeId: number) => {
-    if (!window.confirm(t("employees.archiveConfirm"))) return
     try {
       await initORPC()
       await getORPCClient().archiveRecord({ type: "employee", id: employeeId })
@@ -244,36 +245,25 @@ function EmployeesPage() {
             })}
           >
             <DropdownMenuItem onSelect={() => editEmployee(row.original)}>
+              <Pencil aria-hidden="true" />
               {t("common.edit")}
             </DropdownMenuItem>
-            <DropdownMenuItem
-              onSelect={() => void archiveEmployee(row.original.id)}
-            >
-              {t("common.archive")}
-            </DropdownMenuItem>
+            <DataTableDestructiveAction
+              label={t("common.delete")}
+              title={t("common.moveToArchivesTitle", {
+                item: `${row.original.firstName} ${row.original.lastName}`,
+              })}
+              description={t("common.moveToArchivesDescription")}
+              cancelLabel={t("common.cancel")}
+              confirmLabel={t("common.delete")}
+              onConfirm={() => archiveEmployee(row.original.id)}
+            />
           </DataTableRowActions>
         ),
       },
     ],
     [changeStatus, i18n.language, t]
   )
-  const filteredEmployees = employees.filter((employee) =>
-    [
-      employee.firstName,
-      employee.lastName,
-      employee.employeeNumber,
-      employee.email,
-      employee.phone,
-      employee.status,
-      employee.position,
-      employee.department,
-      employee.workLocation,
-    ]
-      .join(" ")
-      .toLocaleLowerCase(i18n.language)
-      .includes(query.toLocaleLowerCase(i18n.language))
-  )
-
   if (isEmployeeDetailRoute) return <Outlet />
 
   return (
@@ -465,7 +455,22 @@ function EmployeesPage() {
           ) : (
             <DataTable
               columns={columns}
-              data={filteredEmployees}
+              data={employees}
+              searchValue={query}
+              searchLocale={i18n.language}
+              getSearchText={(employee) =>
+                [
+                  employee.firstName,
+                  employee.lastName,
+                  employee.employeeNumber,
+                  employee.email,
+                  employee.phone,
+                  t(`employees.statuses.${employee.status}`),
+                  employee.position,
+                  employee.department,
+                  employee.workLocation,
+                ].join(" ")
+              }
               emptyMessage={t("employees.empty")}
             />
           )}

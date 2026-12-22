@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import type { ColumnDef } from "@tanstack/react-table"
+import { Pencil } from "lucide-react"
 import { Button } from "@electron-template/ui/components/button"
 import { Input } from "@electron-template/ui/components/input"
 import {
@@ -13,6 +14,7 @@ import { DropdownMenuItem } from "@electron-template/ui/components/dropdown-menu
 import {
   DataTable,
   DataTableCard,
+  DataTableDestructiveAction,
   DataTableRowActions,
   DataTableToolbar,
 } from "@/components/data-table"
@@ -27,7 +29,13 @@ export type ReferenceKind =
   | "workLocation"
   | "agency"
 
-type ReferenceItem = { id: number; name: string; detail: string; color: string }
+type ReferenceItem = {
+  id: number
+  name: string
+  detail: string
+  color: string
+  isFixedTerm?: boolean
+}
 
 const titleKeys: Record<ReferenceKind, string> = {
   contractType: "ui.reference.contractTypes",
@@ -44,6 +52,7 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
   const [name, setName] = useState("")
   const [color, setColor] = useState("#ef4444")
   const [fixedTerm, setFixedTerm] = useState(false)
+  const [editingItem, setEditingItem] = useState<ReferenceItem | null>(null)
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
@@ -56,6 +65,7 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
         id: row.id,
         name: row.name,
         color: row.color,
+        isFixedTerm: row.isFixedTerm,
         detail: row.isFixedTerm
           ? t("ui.reference.fixed")
           : t("ui.reference.open"),
@@ -70,6 +80,7 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
         id: row.id,
         name: row.name,
         color: row.color,
+        isFixedTerm: "isFixedTerm" in row ? row.isFixedTerm : undefined,
         detail: "detail" in row ? row.detail : row.code,
       }))
     )
@@ -85,12 +96,20 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
     setError("")
     try {
       await initORPC()
-      await getORPCClient().createReferenceItem({
+      const input = {
         kind,
         name: name.trim(),
         color,
         isFixedTerm: kind === "contractType" ? fixedTerm : undefined,
-      })
+      }
+      if (editingItem) {
+        await getORPCClient().updateReferenceItem({
+          ...input,
+          id: editingItem.id,
+        })
+      } else {
+        await getORPCClient().createReferenceItem(input)
+      }
     } catch {
       setError(t("ui.reference.createFailed"))
       setSaving(false)
@@ -99,6 +118,8 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
 
     setName("")
     setColor("#ef4444")
+    setFixedTerm(false)
+    setEditingItem(null)
     setOpen(false)
     try {
       await load()
@@ -126,11 +147,6 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
   }
 
   const title = t(titleKeys[kind])
-  const filteredItems = items.filter((item) =>
-    `${item.name} ${item.detail}`
-      .toLocaleLowerCase(i18n.language)
-      .includes(query.trim().toLocaleLowerCase(i18n.language))
-  )
   const columns: Array<ColumnDef<DataTableFeatures, ReferenceItem>> = [
     {
       accessorKey: "name",
@@ -155,9 +171,27 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
         <DataTableRowActions
           label={t("common.actionsFor", { item: row.original.name })}
         >
-          <DropdownMenuItem onSelect={() => void archive(row.original)}>
-            {t("common.archive")}
+          <DropdownMenuItem
+            onSelect={() => {
+              setEditingItem(row.original)
+              setName(row.original.name)
+              setColor(row.original.color)
+              setFixedTerm(row.original.isFixedTerm ?? false)
+              setError("")
+              setOpen(true)
+            }}
+          >
+            <Pencil aria-hidden="true" />
+            {t("common.edit")}
           </DropdownMenuItem>
+          <DataTableDestructiveAction
+            label={t("common.delete")}
+            title={t("common.moveToArchivesTitle", { item: row.original.name })}
+            description={t("common.moveToArchivesDescription")}
+            cancelLabel={t("common.cancel")}
+            confirmLabel={t("common.delete")}
+            onConfirm={() => archive(row.original)}
+          />
         </DataTableRowActions>
       ),
     },
@@ -198,6 +232,10 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
         <Button
           onClick={() => {
             setError("")
+            setEditingItem(null)
+            setName("")
+            setColor("#ef4444")
+            setFixedTerm(false)
             setOpen(true)
           }}
         >
@@ -207,7 +245,10 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
       <DataTableCard>
         <DataTable
           columns={columns}
-          data={filteredItems}
+          data={items}
+          searchValue={query}
+          searchLocale={i18n.language}
+          getSearchText={(item) => `${item.name} ${item.detail}`}
           emptyMessage={t("ui.reference.empty")}
         />
       </DataTableCard>
@@ -215,7 +256,13 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {t("ui.reference.addType", { type: title.toLocaleLowerCase() })}
+              {editingItem
+                ? t("ui.reference.editType", {
+                    type: title.toLocaleLowerCase(),
+                  })
+                : t("ui.reference.addType", {
+                    type: title.toLocaleLowerCase(),
+                  })}
             </DialogTitle>
           </DialogHeader>
           {error && (

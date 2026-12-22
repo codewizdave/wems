@@ -232,6 +232,83 @@ export function createContractsRoutes(db: AppDatabase) {
       return contract
     })
 
+  const updateContract = os
+    .input(
+      z
+        .object({
+          id: z.number().int().positive(),
+          employeeId: z.number().int().positive(),
+          contractTypeId: z.number().int().positive(),
+          startsOn: dateOnly,
+          endsOn: dateOnly.optional(),
+          contractReference: z.string().trim().max(100).optional(),
+          notes: z.string().trim().max(2000).optional(),
+        })
+        .superRefine((input, ctx) => {
+          if (input.endsOn && input.endsOn < input.startsOn) {
+            ctx.addIssue({
+              code: "custom",
+              path: ["endsOn"],
+              message: "End date must be on or after the start date",
+            })
+          }
+        })
+    )
+    .handler(({ input }) => {
+      const current = db
+        .select({ status: contracts.status })
+        .from(contracts)
+        .where(and(eq(contracts.id, input.id), isNull(contracts.archivedAt)))
+        .get()
+      if (!current) throw new Error("Contract not found")
+      const contractType = db
+        .select({ isFixedTerm: contractTypes.isFixedTerm })
+        .from(contractTypes)
+        .where(eq(contractTypes.id, input.contractTypeId))
+        .get()
+      if (!contractType) throw new Error("Contract type not found")
+      if (contractType.isFixedTerm && !input.endsOn) {
+        throw new Error("An end date is required for fixed-term contracts")
+      }
+
+      const startsOn = parseDate(input.startsOn)
+      const endsOn = input.endsOn ? parseDate(input.endsOn) : null
+      const status =
+        current.status === "draft" || current.status === "terminated_early"
+          ? current.status
+          : statusFromDates("active", startsOn, endsOn)
+      return db.transaction((tx) => {
+        const [updated] = tx
+          .update(contracts)
+          .set({
+            employeeId: input.employeeId,
+            contractTypeId: input.contractTypeId,
+            startsOn,
+            endsOn,
+            contractReference: input.contractReference || null,
+            notes: input.notes || null,
+            status,
+            updatedAt: new Date(),
+          })
+          .where(eq(contracts.id, input.id))
+          .returning()
+          .all()
+        if (!updated) throw new Error("Failed to update contract")
+        if (status !== current.status) {
+          tx.insert(recordHistory)
+            .values({
+              recordType: "contract",
+              recordId: input.id,
+              previousStatus: current.status,
+              newStatus: status,
+              details: "Contract details were edited",
+            })
+            .run()
+        }
+        return updated
+      })
+    })
+
   const terminateContractEarly = os
     .input(
       z.object({ id: z.number().int().positive(), terminatedOn: dateOnly })
@@ -381,6 +458,7 @@ export function createContractsRoutes(db: AppDatabase) {
     listContracts,
     listContractStatusHistory,
     createContract,
+    updateContract,
     activateDraftContract,
     terminateContractEarly,
   }

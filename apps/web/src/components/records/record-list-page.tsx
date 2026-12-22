@@ -1,7 +1,7 @@
 import type { FormEvent } from "react"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Download, Plus } from "lucide-react"
+import { Download, Pencil, Plus } from "lucide-react"
 import { Button } from "@electron-template/ui/components/button"
 import { Input } from "@electron-template/ui/components/input"
 import {
@@ -16,6 +16,7 @@ import { DropdownMenuItem } from "@electron-template/ui/components/dropdown-menu
 import {
   DataTable,
   DataTableCard,
+  DataTableDestructiveAction,
   DataTableRowActions,
   DataTableToolbar,
 } from "@/components/data-table"
@@ -39,10 +40,20 @@ type Row = {
     | "training"
     | "document"
   employee: string
+  employeeId: number | null
   category: string
+  categoryId?: number
   validUntil: Date | null
   reference: string
   eligibility?: string
+  certificateNumber?: string | null
+  obtainedOn?: Date | null
+  visitedOn?: Date | null
+  outcome?: string | null
+  notes?: string | null
+  issuedOn?: Date | null
+  completedOn?: Date | null
+  provider?: string | null
 }
 type Restriction = {
   id: number
@@ -100,6 +111,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
   >([])
   const [query, setQuery] = useState("")
   const [open, setOpen] = useState(false)
+  const [editingRow, setEditingRow] = useState<Row | null>(null)
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -138,9 +150,14 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
         qualifications.map((item) => ({
           id: item.id,
           archiveType: "caces",
+          employeeId: item.employeeId,
+          categoryId: item.categoryId,
           employee: `${item.employeeFirstName} ${item.employeeLastName}`,
           category: item.category,
           validUntil: item.validUntil,
+          certificateNumber: item.certificateNumber,
+          obtainedOn: item.obtainedOn,
+          notes: item.notes,
           reference: item.certificateNumber ?? "—",
           eligibility: eligibility.find(
             (entry) =>
@@ -162,9 +179,13 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
         (await client.listMedicalVisits()).map((item) => ({
           id: item.id,
           archiveType: "medicalVisit",
+          employeeId: item.employeeId,
           employee: `${item.employeeFirstName} ${item.employeeLastName}`,
           category: item.visitType,
           validUntil: item.validUntil,
+          visitedOn: item.visitedOn,
+          outcome: item.outcome,
+          notes: item.notes,
           reference: item.outcome ?? "—",
         }))
       )
@@ -173,9 +194,12 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
         (await client.listAuthorizations()).map((item) => ({
           id: item.id,
           archiveType: "authorization",
+          employeeId: item.employeeId,
+          categoryId: item.categoryId,
           employee: `${item.employeeFirstName} ${item.employeeLastName}`,
           category: item.category,
           validUntil: item.validUntil,
+          issuedOn: item.issuedOn,
           reference: item.issuedOn
             ? new Date(item.issuedOn).toLocaleDateString()
             : "—",
@@ -186,9 +210,13 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
         (await client.listTrainings()).map((item) => ({
           id: item.id,
           archiveType: "training",
+          employeeId: item.employeeId,
+          categoryId: item.categoryId,
           employee: `${item.employeeFirstName} ${item.employeeLastName}`,
           category: item.category,
           validUntil: item.validUntil,
+          completedOn: item.completedOn,
+          provider: item.provider,
           reference: item.provider ?? "—",
         }))
       )
@@ -197,6 +225,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
         (await client.listDocuments()).map((item) => ({
           id: item.id,
           archiveType: "document",
+          employeeId: item.employeeId,
           employee:
             [item.employeeFirstName, item.employeeLastName]
               .filter(Boolean)
@@ -215,15 +244,6 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
     })
   }, [resource])
 
-  const filtered = useMemo(
-    () =>
-      rows.filter((row) =>
-        `${row.employee} ${row.category} ${row.reference}`
-          .toLocaleLowerCase()
-          .includes(query.toLocaleLowerCase())
-      ),
-    [rows, query]
-  )
   const columns: Array<ColumnDef<DataTableFeatures, Row>> = [
     { accessorKey: "employee", header: t("ui.records.columns.employee") },
     { accessorKey: "category", header: t("ui.records.columns.category") },
@@ -257,14 +277,32 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
             item: `${row.original.employee} ${row.original.category}`,
           })}
         >
+          <DropdownMenuItem
+            onSelect={() => {
+              setEditingRow(row.original)
+              setError("")
+              setOpen(true)
+            }}
+          >
+            <Pencil aria-hidden="true" />
+            {t("common.edit")}
+          </DropdownMenuItem>
           {resource === "documents" && (
             <DropdownMenuItem onSelect={() => void download(row.original.id)}>
+              <Download aria-hidden="true" />
               {t("ui.records.download")}
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem onSelect={() => void archive(row.original)}>
-            {t("ui.records.archive")}
-          </DropdownMenuItem>
+          <DataTableDestructiveAction
+            label={t("common.delete")}
+            title={t("common.moveToArchivesTitle", {
+              item: `${row.original.category} — ${row.original.employee}`,
+            })}
+            description={t("common.moveToArchivesDescription")}
+            cancelLabel={t("common.cancel")}
+            confirmLabel={t("common.delete")}
+            onConfirm={() => archive(row.original)}
+          />
         </DataTableRowActions>
       ),
     },
@@ -285,40 +323,58 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
       const validUntil = String(data.get("validUntil"))
       const optional = (key: string) =>
         String(data.get(key) ?? "").trim() || undefined
-      if (resource === "caces")
-        await client.createCaces({
+      if (resource === "caces") {
+        const input = {
           employeeId,
           categoryId,
           validUntil,
           certificateNumber: optional("certificateNumber"),
           obtainedOn: optional("obtainedOn"),
           notes: optional("notes"),
-        })
-      else if (resource === "medical-visits")
-        await client.createMedicalVisit({
+        }
+        if (editingRow)
+          await client.updateCaces({ ...input, id: editingRow.id })
+        else await client.createCaces(input)
+      } else if (resource === "medical-visits") {
+        const input = {
           employeeId,
           visitType: String(data.get("category")),
           validUntil,
           visitedOn: optional("visitedOn"),
           outcome: optional("outcome"),
           notes: optional("notes"),
-        })
-      else if (resource === "driving-authorizations")
-        await client.createAuthorization({
+        }
+        if (editingRow)
+          await client.updateMedicalVisit({ ...input, id: editingRow.id })
+        else await client.createMedicalVisit(input)
+      } else if (resource === "driving-authorizations") {
+        const input = {
           employeeId,
           categoryId,
           validUntil,
           issuedOn: optional("issuedOn"),
-        })
-      else if (resource === "online-trainings")
-        await client.createTraining({
+        }
+        if (editingRow)
+          await client.updateAuthorization({ ...input, id: editingRow.id })
+        else await client.createAuthorization(input)
+      } else if (resource === "online-trainings") {
+        const input = {
           employeeId,
           categoryId,
           validUntil,
           completedOn: optional("completedOn"),
           provider: optional("provider"),
+        }
+        if (editingRow)
+          await client.updateTraining({ ...input, id: editingRow.id })
+        else await client.createTraining(input)
+      } else if (editingRow) {
+        await client.updateDocument({
+          id: editingRow.id,
+          employeeId,
+          originalName: String(data.get("originalName") ?? "").trim(),
         })
-      else {
+      } else {
         const file = data.get("file")
         if (
           !(file instanceof File) ||
@@ -333,6 +389,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
           contentBase64: await encodeFile(file),
         })
       }
+      setEditingRow(null)
       setOpen(false)
       setError("")
       try {
@@ -350,15 +407,6 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
   }
 
   const archive = async (row: Row) => {
-    if (
-      !window.confirm(
-        t("ui.records.archiveConfirm", {
-          category: row.category,
-          employee: row.employee,
-        })
-      )
-    )
-      return
     try {
       await initORPC()
       await getORPCClient().archiveRecord({ type: row.archiveType, id: row.id })
@@ -412,6 +460,12 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
       setError(t("common.error"))
     }
   }
+
+  const filtered = rows.filter((row) =>
+    `${row.employee} ${row.category} ${row.reference} ${row.eligibility ?? ""}`
+      .toLocaleLowerCase(i18n.language)
+      .includes(query.trim().toLocaleLowerCase(i18n.language))
+  )
 
   const exportCsv = () => {
     const exportColumns = [
@@ -542,7 +596,13 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
         <Button variant="outline" onClick={exportExcel}>
           <Download /> {t("ui.records.exportExcel")}
         </Button>
-        <Button onClick={() => setOpen(true)}>
+        <Button
+          onClick={() => {
+            setEditingRow(null)
+            setError("")
+            setOpen(true)
+          }}
+        >
           <Plus />{" "}
           {resource === "documents"
             ? t("ui.records.upload")
@@ -579,7 +639,12 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
         ) : (
           <DataTable
             columns={columns}
-            data={filtered}
+            data={rows}
+            searchValue={query}
+            searchLocale={i18n.language}
+            getSearchText={(row) =>
+              `${row.employee} ${row.category} ${row.reference} ${row.eligibility ?? ""}`
+            }
             emptyMessage={t("ui.records.empty")}
           />
         )}
@@ -668,11 +733,14 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
         onOpenChange={(nextOpen) => {
           setOpen(nextOpen)
           if (nextOpen) setError("")
+          else setEditingRow(null)
         }}
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t(page.createTitle)}</DialogTitle>
+            <DialogTitle>
+              {editingRow ? t("common.edit") : t(page.createTitle)}
+            </DialogTitle>
             <DialogDescription>
               {t("ui.records.dialogDescription")}
             </DialogDescription>
@@ -682,13 +750,19 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
               {error}
             </p>
           )}
-          <form className="grid gap-4" onSubmit={(event) => void create(event)}>
+          <form
+            key={
+              editingRow ? `${resource}-${editingRow.id}` : `${resource}-new`
+            }
+            className="grid gap-4"
+            onSubmit={(event) => void create(event)}
+          >
             <label className="grid gap-1 text-sm font-medium">
               {t("ui.records.columns.employee")}
               <select
                 required
                 name="employeeId"
-                defaultValue=""
+                defaultValue={String(editingRow?.employeeId ?? "")}
                 className="h-9 rounded-md border bg-background px-3 font-normal"
               >
                 <option value="" disabled>
@@ -704,7 +778,11 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
             {resource === "medical-visits" ? (
               <label className="grid gap-1 text-sm font-medium">
                 {t("ui.records.visitType")}
-                <Input name="category" required />
+                <Input
+                  name="category"
+                  defaultValue={editingRow?.category ?? ""}
+                  required
+                />
               </label>
             ) : (
               resource !== "documents" && (
@@ -713,7 +791,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
                   <select
                     required
                     name="categoryId"
-                    defaultValue=""
+                    defaultValue={String(editingRow?.categoryId ?? "")}
                     className="h-9 rounded-md border bg-background px-3 font-normal"
                   >
                     <option value="" disabled>
@@ -728,39 +806,115 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
                 </label>
               )
             )}
-            {resource === "documents" && (
+            {resource === "documents" &&
+              (editingRow ? (
+                <label className="grid gap-1 text-sm font-medium">
+                  {t("ui.records.documentName")}
+                  <Input
+                    name="originalName"
+                    defaultValue={editingRow.category}
+                    required
+                  />
+                </label>
+              ) : (
+                <label className="grid gap-1 text-sm font-medium">
+                  {t("ui.records.fileTypes")}
+                  <Input
+                    name="file"
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx"
+                    required
+                  />
+                </label>
+              ))}
+            {resource === "caces" && (
+              <>
+                <label className="grid gap-1 text-sm font-medium">
+                  {t("ui.records.certificate")}
+                  <Input
+                    name="certificateNumber"
+                    defaultValue={editingRow?.certificateNumber ?? ""}
+                  />
+                </label>
+                <label className="grid gap-1 text-sm font-medium">
+                  {t("ui.records.obtainedOn")}
+                  <Input
+                    name="obtainedOn"
+                    type="date"
+                    defaultValue={toDateInputValue(editingRow?.obtainedOn)}
+                  />
+                </label>
+                <label className="grid gap-1 text-sm font-medium">
+                  {t("ui.records.notes")}
+                  <Input name="notes" defaultValue={editingRow?.notes ?? ""} />
+                </label>
+              </>
+            )}
+            {resource === "medical-visits" && (
+              <>
+                <label className="grid gap-1 text-sm font-medium">
+                  {t("ui.records.visitedOn")}
+                  <Input
+                    name="visitedOn"
+                    type="date"
+                    defaultValue={toDateInputValue(editingRow?.visitedOn)}
+                  />
+                </label>
+                <label className="grid gap-1 text-sm font-medium">
+                  {t("ui.records.outcome")}
+                  <Input
+                    name="outcome"
+                    defaultValue={editingRow?.outcome ?? ""}
+                  />
+                </label>
+                <label className="grid gap-1 text-sm font-medium">
+                  {t("ui.records.notes")}
+                  <Input name="notes" defaultValue={editingRow?.notes ?? ""} />
+                </label>
+              </>
+            )}
+            {resource === "driving-authorizations" && (
               <label className="grid gap-1 text-sm font-medium">
-                {t("ui.records.fileTypes")}
+                {t("ui.records.issuedOn")}
                 <Input
-                  name="file"
-                  type="file"
-                  accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx"
-                  required
+                  name="issuedOn"
+                  type="date"
+                  defaultValue={toDateInputValue(editingRow?.issuedOn)}
                 />
               </label>
             )}
-            {resource === "caces" && (
-              <label className="grid gap-1 text-sm font-medium">
-                {t("ui.records.certificate")}
-                <Input name="certificateNumber" />
-              </label>
-            )}
-            {resource === "medical-visits" && (
-              <label className="grid gap-1 text-sm font-medium">
-                {t("ui.records.outcome")}
-                <Input name="outcome" />
-              </label>
-            )}
             {resource === "online-trainings" && (
-              <label className="grid gap-1 text-sm font-medium">
-                {t("ui.records.provider")}
-                <Input name="provider" />
-              </label>
+              <>
+                <label className="grid gap-1 text-sm font-medium">
+                  {t("ui.records.completedOn")}
+                  <Input
+                    name="completedOn"
+                    type="date"
+                    defaultValue={toDateInputValue(editingRow?.completedOn)}
+                  />
+                </label>
+                <label className="grid gap-1 text-sm font-medium">
+                  {t("ui.records.provider")}
+                  <Input
+                    name="provider"
+                    defaultValue={editingRow?.provider ?? ""}
+                  />
+                </label>
+              </>
             )}
             {resource !== "documents" && (
               <label className="grid gap-1 text-sm font-medium">
                 {t("ui.records.validUntilLabel")}
-                <Input name="validUntil" type="date" required />
+                <Input
+                  name="validUntil"
+                  type="date"
+                  defaultValue={
+                    editingRow?.validUntil
+                      ? dateInputValue(editingRow.validUntil)
+                      : ""
+                  }
+                  required
+                />
               </label>
             )}
             <DialogFooter>
@@ -789,6 +943,14 @@ async function encodeFile(file: File) {
     binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000))
   }
   return btoa(binary)
+}
+
+function dateInputValue(date: Date) {
+  return date.toISOString().slice(0, 10)
+}
+
+function toDateInputValue(date: Date | null | undefined) {
+  return date ? dateInputValue(date) : ""
 }
 
 function columnName(index: number) {

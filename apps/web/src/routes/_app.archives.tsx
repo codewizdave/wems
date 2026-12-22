@@ -2,11 +2,13 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { createFileRoute } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
+import { RotateCcw } from "lucide-react"
 import { DropdownMenuItem } from "@electron-template/ui/components/dropdown-menu"
 import { Input } from "@electron-template/ui/components/input"
 import {
   DataTable,
   DataTableCard,
+  DataTableDestructiveAction,
   DataTableRowActions,
   DataTableToolbar,
 } from "@/components/data-table"
@@ -85,12 +87,6 @@ function ArchivesPage() {
     }
   }
   const permanentlyDelete = async (row: ArchiveRow) => {
-    if (
-      !window.confirm(
-        t("ui.archives.confirm", { label: row.label, detail: row.detail })
-      )
-    )
-      return
     try {
       await initORPC()
       await getORPCClient().permanentlyDeleteRecord({
@@ -102,17 +98,6 @@ function ArchivesPage() {
       setError(t("ui.archives.deleteFailed"))
     }
   }
-  const filteredRows = rows.filter((row) =>
-    [
-      row.label,
-      row.detail,
-      t(`ui.archives.types.${row.type}`),
-      row.archivedAt.toLocaleDateString(i18n.language),
-    ]
-      .join(" ")
-      .toLocaleLowerCase(i18n.language)
-      .includes(query.trim().toLocaleLowerCase(i18n.language))
-  )
   const columns: Array<ColumnDef<DataTableFeatures, ArchiveRow>> = [
     {
       accessorFn: (row) => `${row.label} ${row.detail}`,
@@ -138,14 +123,20 @@ function ArchivesPage() {
           label={t("common.actionsFor", { item: row.original.label })}
         >
           <DropdownMenuItem onSelect={() => void restore(row.original)}>
+            <RotateCcw aria-hidden="true" />
             {t("ui.archives.restore")}
           </DropdownMenuItem>
-          <DropdownMenuItem
-            variant="destructive"
-            onSelect={() => void permanentlyDelete(row.original)}
-          >
-            {t("ui.archives.delete")}
-          </DropdownMenuItem>
+          <DataTableDestructiveAction
+            label={t("ui.archives.delete")}
+            title={t("ui.archives.confirm", {
+              label: row.original.label,
+              detail: row.original.detail,
+            })}
+            description={t("common.permanentDeleteDescription")}
+            cancelLabel={t("common.cancel")}
+            confirmLabel={t("ui.archives.delete")}
+            onConfirm={() => permanentlyDelete(row.original)}
+          />
         </DataTableRowActions>
       ),
     },
@@ -180,7 +171,17 @@ function ArchivesPage() {
       <DataTableCard>
         <DataTable
           columns={columns}
-          data={filteredRows}
+          data={rows}
+          searchValue={query}
+          searchLocale={i18n.language}
+          getSearchText={(row) =>
+            [
+              row.label,
+              row.detail,
+              t(`ui.archives.types.${row.type}`),
+              row.archivedAt.toLocaleDateString(i18n.language),
+            ].join(" ")
+          }
           emptyMessage={t("ui.archives.empty")}
         />
       </DataTableCard>

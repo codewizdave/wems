@@ -3,6 +3,7 @@ import { useEffect, useState } from "react"
 import { createFileRoute } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
 import { useTranslation } from "react-i18next"
+import { CalendarClock, CircleCheck, History, Pencil } from "lucide-react"
 import { Button } from "@electron-template/ui/components/button"
 import { Input } from "@electron-template/ui/components/input"
 import {
@@ -16,6 +17,7 @@ import { DropdownMenuItem } from "@electron-template/ui/components/dropdown-menu
 import {
   DataTable,
   DataTableCard,
+  DataTableDestructiveAction,
   DataTableRowActions,
   DataTableToolbar,
 } from "@/components/data-table"
@@ -66,6 +68,7 @@ function ContractsPage() {
   const [employees, setEmployees] = useState<Array<Employee>>([])
   const [contractTypes, setContractTypes] = useState<Array<ContractType>>([])
   const [contracts, setContracts] = useState<Array<Contract>>([])
+  const [editingContract, setEditingContract] = useState<Contract | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [newTypeName, setNewTypeName] = useState("")
@@ -148,7 +151,7 @@ function ContractsPage() {
     void loadData()
   }, [])
 
-  const handleCreate = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSaveContract = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const form = event.currentTarget
     const data = new FormData(form)
@@ -157,29 +160,36 @@ function ContractsPage() {
     try {
       await initORPC()
       const client = getORPCClient()
-      const created = await client.createContract({
+      const input = {
         employeeId: Number(data.get("employeeId")),
         contractTypeId: Number(data.get("contractTypeId")),
         startsOn: String(data.get("startsOn") ?? ""),
         endsOn: optionalValue(data, "endsOn"),
         contractReference: optionalValue(data, "contractReference"),
         notes: optionalValue(data, "notes"),
-        saveAsDraft: data.get("saveAsDraft") === "on",
-      })
-      const employee = employees.find((row) => row.id === created.employeeId)
-      const contractType = contractTypes.find(
-        (row) => row.id === created.contractTypeId
-      )
-      if (employee && contractType) {
-        setContracts((current) => [
-          {
-            ...created,
-            employeeFirstName: employee.firstName,
-            employeeLastName: employee.lastName,
-            contractTypeName: contractType.name,
-          },
-          ...current,
-        ])
+      }
+      if (editingContract) {
+        await client.updateContract({ ...input, id: editingContract.id })
+      } else {
+        const created = await client.createContract({
+          ...input,
+          saveAsDraft: data.get("saveAsDraft") === "on",
+        })
+        const employee = employees.find((row) => row.id === created.employeeId)
+        const contractType = contractTypes.find(
+          (row) => row.id === created.contractTypeId
+        )
+        if (employee && contractType) {
+          setContracts((current) => [
+            {
+              ...created,
+              employeeFirstName: employee.firstName,
+              employeeLastName: employee.lastName,
+              contractTypeName: contractType.name,
+            },
+            ...current,
+          ])
+        }
       }
     } catch {
       setError(t("contracts.saveFailed"))
@@ -188,6 +198,7 @@ function ContractsPage() {
     }
     form.reset()
     setDialogOpen(false)
+    setEditingContract(null)
     setSelectedContractTypeId("")
     setSaving(false)
     await refreshLists()
@@ -273,8 +284,6 @@ function ContractsPage() {
   }
 
   const archiveContract = async (contractId: number) => {
-    if (!window.confirm("Archive this contract? You can restore it later."))
-      return
     try {
       await initORPC()
       await getORPCClient().archiveRecord({ type: "contract", id: contractId })
@@ -318,22 +327,7 @@ function ContractsPage() {
     (type) => String(type.id) === selectedContractTypeId
   )
   const filteredContracts = contracts.filter((contract) => {
-    const matchesStatus =
-      statusFilter === "all" || contract.status === statusFilter
-    const searchable = [
-      contract.employeeFirstName,
-      contract.employeeLastName,
-      contract.contractTypeName,
-      contract.status,
-      contract.contractReference,
-      contract.notes,
-    ]
-      .join(" ")
-      .toLocaleLowerCase(i18n.language)
-    return (
-      matchesStatus &&
-      searchable.includes(query.toLocaleLowerCase(i18n.language))
-    )
+    return statusFilter === "all" || contract.status === statusFilter
   })
   const columns: Array<ColumnDef<DataTableFeatures, Contract>> = [
     {
@@ -402,21 +396,39 @@ function ContractsPage() {
               item: `${contract.employeeFirstName} ${contract.employeeLastName}`,
             })}
           >
+            <DropdownMenuItem
+              onSelect={() => {
+                setError("")
+                setEditingContract(contract)
+                setSelectedContractTypeId(String(contract.contractTypeId))
+                setDialogOpen(true)
+              }}
+            >
+              <Pencil aria-hidden="true" />
+              {t("common.edit")}
+            </DropdownMenuItem>
             {contract.status === "draft" && (
               <DropdownMenuItem
                 onSelect={() => void handleActivate(contract.id)}
               >
+                <CircleCheck aria-hidden="true" />
                 {t("contracts.activate")}
               </DropdownMenuItem>
             )}
             <DropdownMenuItem onSelect={() => void toggleHistory(contract.id)}>
+              <History aria-hidden="true" />
               {t("contracts.history")}
             </DropdownMenuItem>
-            <DropdownMenuItem
-              onSelect={() => void archiveContract(contract.id)}
-            >
-              {t("common.archive")}
-            </DropdownMenuItem>
+            <DataTableDestructiveAction
+              label={t("common.delete")}
+              title={t("common.moveToArchivesTitle", {
+                item: `${contract.contractTypeName} — ${contract.employeeFirstName} ${contract.employeeLastName}`,
+              })}
+              description={t("common.moveToArchivesDescription")}
+              cancelLabel={t("common.cancel")}
+              confirmLabel={t("common.delete")}
+              onConfirm={() => archiveContract(contract.id)}
+            />
             {contract.status === "active" && (
               <DropdownMenuItem
                 onSelect={() => {
@@ -429,6 +441,7 @@ function ContractsPage() {
                   )
                 }}
               >
+                <CalendarClock aria-hidden="true" />
                 {t("contracts.terminateEarly")}
               </DropdownMenuItem>
             )}
@@ -509,14 +522,33 @@ function ContractsPage() {
           </>
         }
       >
-        <Button onClick={() => setDialogOpen(true)}>
+        <Button
+          onClick={() => {
+            setEditingContract(null)
+            setSelectedContractTypeId("")
+            setDialogOpen(true)
+          }}
+        >
           {t("contracts.add")}
         </Button>
       </DataTableToolbar>
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <Dialog
+        open={dialogOpen}
+        onOpenChange={(nextOpen) => {
+          setDialogOpen(nextOpen)
+          if (!nextOpen) {
+            setEditingContract(null)
+            setSelectedContractTypeId("")
+          }
+        }}
+      >
         <DialogContent className="max-w-4xl">
           <DialogHeader>
-            <DialogTitle>{t("contracts.addTitle")}</DialogTitle>
+            <DialogTitle>
+              {editingContract
+                ? t("contracts.editTitle")
+                : t("contracts.addTitle")}
+            </DialogTitle>
             <DialogDescription>{t("contracts.requiredHint")}</DialogDescription>
           </DialogHeader>
           {error && (
@@ -526,7 +558,11 @@ function ContractsPage() {
           )}
           <section className="rounded-xl border bg-card p-5 shadow-sm">
             <div className="mb-5">
-              <h2 className="text-lg font-medium">{t("contracts.addTitle")}</h2>
+              <h2 className="text-lg font-medium">
+                {editingContract
+                  ? t("contracts.editTitle")
+                  : t("contracts.addTitle")}
+              </h2>
               <p className="text-sm text-muted-foreground">
                 {t("contracts.requiredHint")}
               </p>
@@ -537,14 +573,17 @@ function ContractsPage() {
               </p>
             ) : (
               <form
+                key={editingContract?.id ?? "new-contract"}
                 className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                onSubmit={handleCreate}
+                onSubmit={handleSaveContract}
               >
                 <Field label={t("contracts.employee")} required>
                   <select
                     name="employeeId"
                     required
-                    defaultValue=""
+                    defaultValue={
+                      editingContract ? String(editingContract.employeeId) : ""
+                    }
                     className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                   >
                     <option value="" disabled>
@@ -578,7 +617,16 @@ function ContractsPage() {
                   </select>
                 </Field>
                 <Field label={t("contracts.startsOn")} required>
-                  <Input name="startsOn" type="date" required />
+                  <Input
+                    name="startsOn"
+                    type="date"
+                    defaultValue={
+                      editingContract
+                        ? dateInputValue(editingContract.startsOn)
+                        : ""
+                    }
+                    required
+                  />
                 </Field>
                 <Field
                   label={t("contracts.endsOn")}
@@ -591,23 +639,36 @@ function ContractsPage() {
                   <Input
                     name="endsOn"
                     type="date"
+                    defaultValue={
+                      editingContract?.endsOn
+                        ? dateInputValue(editingContract.endsOn)
+                        : ""
+                    }
                     required={selectedContractType?.isFixedTerm}
                   />
                 </Field>
                 <Field label={t("contracts.reference")}>
-                  <Input name="contractReference" />
+                  <Input
+                    name="contractReference"
+                    defaultValue={editingContract?.contractReference ?? ""}
+                  />
                 </Field>
                 <Field label={t("contracts.notes")}>
-                  <Input name="notes" />
-                </Field>
-                <label className="flex items-center gap-2 text-sm sm:col-span-2 lg:col-span-3">
-                  <input
-                    name="saveAsDraft"
-                    type="checkbox"
-                    className="size-4 rounded border-input accent-primary"
+                  <Input
+                    name="notes"
+                    defaultValue={editingContract?.notes ?? ""}
                   />
-                  {t("contracts.saveAsDraft")}
-                </label>
+                </Field>
+                {!editingContract && (
+                  <label className="flex items-center gap-2 text-sm sm:col-span-2 lg:col-span-3">
+                    <input
+                      name="saveAsDraft"
+                      type="checkbox"
+                      className="size-4 rounded border-input accent-primary"
+                    />
+                    {t("contracts.saveAsDraft")}
+                  </label>
+                )}
                 <div className="flex items-end sm:col-span-2 lg:col-span-3">
                   <Button
                     type="submit"
@@ -617,42 +678,48 @@ function ContractsPage() {
                       contractTypes.length === 0
                     }
                   >
-                    {saving ? t("common.saving") : t("contracts.add")}
+                    {saving
+                      ? t("common.saving")
+                      : editingContract
+                        ? t("common.save")
+                        : t("contracts.add")}
                   </Button>
                 </div>
               </form>
             )}
 
-            <form
-              className="mt-5 flex flex-wrap items-end gap-2 border-t pt-4"
-              onSubmit={handleCreateType}
-            >
-              <label className="grid min-w-56 gap-1.5 text-sm">
-                <span className="font-medium">{t("contracts.newType")}</span>
-                <Input
-                  value={newTypeName}
-                  onChange={(event) => setNewTypeName(event.target.value)}
-                />
-              </label>
-              <Button
-                type="submit"
-                variant="outline"
-                disabled={creatingType || !newTypeName.trim()}
+            {!editingContract && (
+              <form
+                className="mt-5 flex flex-wrap items-end gap-2 border-t pt-4"
+                onSubmit={handleCreateType}
               >
-                {creatingType ? t("common.saving") : t("contracts.addType")}
-              </Button>
-              <label className="flex h-9 items-center gap-2 px-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={newTypeIsFixedTerm}
-                  onChange={(event) =>
-                    setNewTypeIsFixedTerm(event.target.checked)
-                  }
-                  className="size-4 rounded border-input accent-primary"
-                />
-                {t("contracts.fixedTerm")}
-              </label>
-            </form>
+                <label className="grid min-w-56 gap-1.5 text-sm">
+                  <span className="font-medium">{t("contracts.newType")}</span>
+                  <Input
+                    value={newTypeName}
+                    onChange={(event) => setNewTypeName(event.target.value)}
+                  />
+                </label>
+                <Button
+                  type="submit"
+                  variant="outline"
+                  disabled={creatingType || !newTypeName.trim()}
+                >
+                  {creatingType ? t("common.saving") : t("contracts.addType")}
+                </Button>
+                <label className="flex h-9 items-center gap-2 px-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={newTypeIsFixedTerm}
+                    onChange={(event) =>
+                      setNewTypeIsFixedTerm(event.target.checked)
+                    }
+                    className="size-4 rounded border-input accent-primary"
+                  />
+                  {t("contracts.fixedTerm")}
+                </label>
+              </form>
+            )}
           </section>
         </DialogContent>
       </Dialog>
@@ -666,6 +733,18 @@ function ContractsPage() {
           <DataTable
             columns={columns}
             data={filteredContracts}
+            searchValue={query}
+            searchLocale={i18n.language}
+            getSearchText={(contract) =>
+              [
+                contract.employeeFirstName,
+                contract.employeeLastName,
+                contract.contractTypeName,
+                t(`contracts.statuses.${contract.status}`),
+                contract.contractReference,
+                contract.notes,
+              ].join(" ")
+            }
             emptyMessage={
               contracts.length === 0
                 ? t("contracts.empty")
