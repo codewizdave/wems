@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { asc, eq, isNotNull, isNull } from 'drizzle-orm'
+import { and, asc, eq, isNotNull, isNull } from 'drizzle-orm'
 import { os } from '@orpc/server'
 import {
   agencies,
@@ -17,21 +17,21 @@ const R489_CODES = ['1A', '1B', '2A', '2B', '3', '4', '5', '6', '7'] as const
 
 export function createReferenceDataRoutes(db: AppDatabase) {
   const listReferenceData = os.handler(() => {
-    for (const employee of db.select({ id: employees.id, value: employees.position }).from(employees).where(isNotNull(employees.position)).all()) {
+    for (const employee of db.select({ id: employees.id, value: employees.position }).from(employees).where(and(isNotNull(employees.position), isNull(employees.positionId))).all()) {
       const name = employee.value
       if (!name) continue
       const existing = db.select({ id: positions.id }).from(positions).where(eq(positions.name, name)).get()
       const [reference] = existing ? [existing] : db.insert(positions).values({ code: `LEGACY-POS-${employee.id}`, name }).returning().all()
       if (reference) db.update(employees).set({ positionId: reference.id }).where(eq(employees.id, employee.id)).run()
     }
-    for (const employee of db.select({ id: employees.id, value: employees.department }).from(employees).where(isNotNull(employees.department)).all()) {
+    for (const employee of db.select({ id: employees.id, value: employees.department }).from(employees).where(and(isNotNull(employees.department), isNull(employees.departmentId))).all()) {
       const name = employee.value
       if (!name) continue
       const existing = db.select({ id: departments.id }).from(departments).where(eq(departments.name, name)).get()
       const [reference] = existing ? [existing] : db.insert(departments).values({ code: `LEGACY-DEP-${employee.id}`, name }).returning().all()
       if (reference) db.update(employees).set({ departmentId: reference.id }).where(eq(employees.id, employee.id)).run()
     }
-    for (const employee of db.select({ id: employees.id, value: employees.workLocation }).from(employees).where(isNotNull(employees.workLocation)).all()) {
+    for (const employee of db.select({ id: employees.id, value: employees.workLocation }).from(employees).where(and(isNotNull(employees.workLocation), isNull(employees.workLocationId))).all()) {
       const name = employee.value
       if (!name) continue
       const existing = db.select({ id: workLocations.id }).from(workLocations).where(eq(workLocations.name, name)).get()

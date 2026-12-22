@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState } from "react"
+import { createContext, useContext, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { MoreVertical, Trash2 } from "lucide-react"
 import {
@@ -84,12 +84,14 @@ export function DataTableRowActions({
 }) {
   const [confirmation, setConfirmation] =
     useState<DestructiveConfirmation | null>(null)
+  const actionButtonRef = useRef<HTMLButtonElement>(null)
 
   return (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
+            ref={actionButtonRef}
             type="button"
             variant="ghost"
             size="icon-sm"
@@ -111,7 +113,12 @@ export function DataTableRowActions({
           if (!open) setConfirmation(null)
         }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            actionButtonRef.current?.focus()
+          }}
+        >
           <AlertDialogHeader>
             <AlertDialogTitle>{confirmation?.title}</AlertDialogTitle>
             <AlertDialogDescription>

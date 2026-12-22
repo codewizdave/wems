@@ -288,6 +288,7 @@
       "open": "Indefinido",
       "loadFailed": "No se pudieron cargar los datos de referencia.",
       "createFailed": "No se pudo crear. Comprueba si el nombre ya existe.",
+      "updateFailed": "No se pudo guardar. Comprueba si el nombre ya existe.",
       "archiveFailed": "No se pudo archivar.",
       "empty": "No hay elementos activos.",
       "type": "Tipo",

@@ -111,7 +111,13 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
         await getORPCClient().createReferenceItem(input)
       }
     } catch {
-      setError(t("ui.reference.createFailed"))
+      setError(
+        t(
+          editingItem
+            ? "ui.reference.updateFailed"
+            : "ui.reference.createFailed"
+        )
+      )
       setSaving(false)
       return
     }

@@ -256,7 +256,7 @@ export function createContractsRoutes(db: AppDatabase) {
     )
     .handler(({ input }) => {
       const current = db
-        .select({ status: contracts.status })
+        .select({ status: contracts.status, terminatedOn: contracts.terminatedOn })
         .from(contracts)
         .where(and(eq(contracts.id, input.id), isNull(contracts.archivedAt)))
         .get()
@@ -273,6 +273,15 @@ export function createContractsRoutes(db: AppDatabase) {
 
       const startsOn = parseDate(input.startsOn)
       const endsOn = input.endsOn ? parseDate(input.endsOn) : null
+      if (current.terminatedOn) {
+        const terminatedOn = current.terminatedOn.toISOString().slice(0, 10)
+        if (input.startsOn > terminatedOn) {
+          throw new Error("Contract start date cannot be after termination")
+        }
+        if (input.endsOn && input.endsOn <= terminatedOn) {
+          throw new Error("Contract end date must be after termination")
+        }
+      }
       const status =
         current.status === "draft" || current.status === "terminated_early"
           ? current.status

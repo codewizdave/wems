@@ -567,7 +567,7 @@ function ContractsPage() {
                 {t("contracts.requiredHint")}
               </p>
             </div>
-            {employees.length === 0 && !loading ? (
+            {employees.length === 0 && !editingContract && !loading ? (
               <p className="rounded-md bg-muted px-4 py-3 text-sm">
                 {t("contracts.addEmployeeFirst")}
               </p>
@@ -589,6 +589,15 @@ function ContractsPage() {
                     <option value="" disabled>
                       {t("contracts.selectEmployee")}
                     </option>
+                    {editingContract &&
+                      !employees.some(
+                        (employee) => employee.id === editingContract.employeeId
+                      ) && (
+                        <option value={editingContract.employeeId}>
+                          {editingContract.employeeFirstName}{" "}
+                          {editingContract.employeeLastName}
+                        </option>
+                      )}
                     {employees.map((employee) => (
                       <option key={employee.id} value={employee.id}>
                         {employee.firstName} {employee.lastName}
@@ -609,6 +618,15 @@ function ContractsPage() {
                     <option value="" disabled>
                       {t("contracts.selectContractType")}
                     </option>
+                    {editingContract &&
+                      !contractTypes.some(
+                        (contractType) =>
+                          contractType.id === editingContract.contractTypeId
+                      ) && (
+                        <option value={editingContract.contractTypeId}>
+                          {editingContract.contractTypeName}
+                        </option>
+                      )}
                     {contractTypes.map((contractType) => (
                       <option key={contractType.id} value={contractType.id}>
                         {contractType.name}

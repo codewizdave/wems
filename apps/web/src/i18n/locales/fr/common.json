@@ -289,6 +289,7 @@
       "open": "CDI",
       "loadFailed": "Impossible de charger les données de référence.",
       "createFailed": "Impossible de créer cet élément. Vérifiez le nom.",
+      "updateFailed": "Impossible d’enregistrer cet élément. Vérifiez le nom.",
       "archiveFailed": "Impossible d’archiver cet élément, car il est utilisé.",
       "empty": "Aucun élément actif.",
       "type": "Type",

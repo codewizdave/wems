@@ -273,7 +273,7 @@ export async function seedDevelopmentData(db: AppDatabase, dataPath: string): Pr
             contractTypeId,
             status: fixture.status === 'departed' ? 'completed' : 'active',
             startsOn,
-            endsOn: fixture.status === 'departed' ? dateOffset(-10) : null,
+            endsOn: fixture.status === 'departed' ? dateOffset(-10) : fixture.contract === 'DEV-CDD' ? dateOffset(60) : null,
             contractReference: `DEV-CON-${fixture.number.slice(-3)}`,
           })
           .run()

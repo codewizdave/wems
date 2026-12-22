@@ -332,9 +332,12 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
           obtainedOn: optional("obtainedOn"),
           notes: optional("notes"),
         }
-        if (editingRow)
-          await client.updateCaces({ ...input, id: editingRow.id })
-        else await client.createCaces(input)
+        if (editingRow) {
+          await client.updateCaces({
+            ...input,
+            id: editingRow.id,
+          })
+        } else await client.createCaces(input)
       } else if (resource === "medical-visits") {
         const input = {
           employeeId,
@@ -344,9 +347,12 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
           outcome: optional("outcome"),
           notes: optional("notes"),
         }
-        if (editingRow)
-          await client.updateMedicalVisit({ ...input, id: editingRow.id })
-        else await client.createMedicalVisit(input)
+        if (editingRow) {
+          await client.updateMedicalVisit({
+            ...input,
+            id: editingRow.id,
+          })
+        } else await client.createMedicalVisit(input)
       } else if (resource === "driving-authorizations") {
         const input = {
           employeeId,
@@ -354,9 +360,12 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
           validUntil,
           issuedOn: optional("issuedOn"),
         }
-        if (editingRow)
-          await client.updateAuthorization({ ...input, id: editingRow.id })
-        else await client.createAuthorization(input)
+        if (editingRow) {
+          await client.updateAuthorization({
+            ...input,
+            id: editingRow.id,
+          })
+        } else await client.createAuthorization(input)
       } else if (resource === "online-trainings") {
         const input = {
           employeeId,
@@ -365,9 +374,12 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
           completedOn: optional("completedOn"),
           provider: optional("provider"),
         }
-        if (editingRow)
-          await client.updateTraining({ ...input, id: editingRow.id })
-        else await client.createTraining(input)
+        if (editingRow) {
+          await client.updateTraining({
+            ...input,
+            id: editingRow.id,
+          })
+        } else await client.createTraining(input)
       } else if (editingRow) {
         await client.updateDocument({
           id: editingRow.id,
@@ -773,6 +785,15 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
                     {employee.firstName} {employee.lastName}
                   </option>
                 ))}
+                {editingRow &&
+                  editingRow.employeeId !== null &&
+                  !employees.some(
+                    (employee) => employee.id === editingRow.employeeId
+                  ) && (
+                    <option value={editingRow.employeeId}>
+                      {editingRow.employee}
+                    </option>
+                  )}
               </select>
             </label>
             {resource === "medical-visits" ? (

@@ -165,7 +165,7 @@ function AlertsPage() {
         <span
           className={`rounded-full px-2 py-1 text-xs ${row.original.level === "red" ? "bg-destructive/10 text-destructive" : row.original.level === "orange" ? "bg-orange-500/10 text-orange-700" : "bg-yellow-500/10 text-yellow-700"}`}
         >
-          {row.original.level}
+          {t(`ui.alerts.levels.${row.original.level}`)}
         </span>
       ),
     },

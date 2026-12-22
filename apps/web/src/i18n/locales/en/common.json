@@ -288,6 +288,7 @@
       "open": "Open-ended",
       "loadFailed": "Reference data could not be loaded.",
       "createFailed": "Item could not be created. Check for duplicate names.",
+      "updateFailed": "Item could not be saved. Check for duplicate names.",
       "archiveFailed": "Item could not be archived.",
       "empty": "No active items.",
       "type": "Type",
