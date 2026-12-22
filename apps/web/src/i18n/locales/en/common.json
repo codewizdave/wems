@@ -282,6 +282,8 @@
       "type": "Type",
       "eyebrow": "Reference data",
       "pageDescription": "Manage {{type}} used in employee and contract records.",
+      "search": "Search {{type}}",
+      "detail": "Details",
       "addType": "Add {{type}}",
       "fixedTerm": "Fixed-term contract",
       "color": "Color",

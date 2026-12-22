@@ -283,6 +283,8 @@
       "type": "Type",
       "eyebrow": "Données de référence",
       "pageDescription": "Gérez les {{type}} utilisés dans les dossiers des salariés et des contrats.",
+      "search": "Rechercher {{type}}",
+      "detail": "Détail",
       "addType": "Ajouter : {{type}}",
       "fixedTerm": "Contrat à durée déterminée",
       "color": "Couleur",

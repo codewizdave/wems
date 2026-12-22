@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
+import type { ColumnDef } from "@tanstack/react-table"
 import { Button } from "@electron-template/ui/components/button"
 import { Input } from "@electron-template/ui/components/input"
 import {
@@ -8,6 +9,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@electron-template/ui/components/dialog"
+import {
+  DataTable,
+  DataTableCard,
+  DataTableToolbar,
+} from "@/components/data-table"
+import type { DataTableFeatures } from "@/components/data-table"
 import { getORPCClient, initORPC } from "@/lib/orpc"
 import { ColorPicker } from "./color-picker"
 
@@ -29,8 +36,9 @@ const titleKeys: Record<ReferenceKind, string> = {
 }
 
 export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
-  const { t } = useTranslation()
+  const { i18n, t } = useTranslation()
   const [items, setItems] = useState<Array<ReferenceItem>>([])
+  const [query, setQuery] = useState("")
   const [name, setName] = useState("")
   const [color, setColor] = useState("#ef4444")
   const [fixedTerm, setFixedTerm] = useState(false)
@@ -116,6 +124,42 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
   }
 
   const title = t(titleKeys[kind])
+  const filteredItems = items.filter((item) =>
+    `${item.name} ${item.detail}`
+      .toLocaleLowerCase(i18n.language)
+      .includes(query.trim().toLocaleLowerCase(i18n.language))
+  )
+  const columns: Array<ColumnDef<DataTableFeatures, ReferenceItem>> = [
+    {
+      accessorKey: "name",
+      header: t("common.name"),
+      cell: ({ row }) => (
+        <div className="flex items-center gap-3">
+          <span
+            aria-hidden="true"
+            className="size-3 shrink-0 rounded-full"
+            style={{ backgroundColor: row.original.color }}
+          />
+          <span className="font-medium">{row.original.name}</span>
+        </div>
+      ),
+    },
+    { accessorKey: "detail", header: t("ui.reference.detail") },
+    {
+      id: "actions",
+      header: t("ui.records.columns.actions"),
+      enableSorting: false,
+      cell: ({ row }) => (
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => void archive(row.original)}
+        >
+          {t("common.archive")}
+        </Button>
+      ),
+    },
+  ]
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6 lg:p-8">
       <header>
@@ -134,51 +178,37 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
           {error}
         </p>
       )}
-      <section className="overflow-hidden rounded-xl border bg-card">
-        <header className="flex items-center justify-between gap-3 border-b px-5 py-4">
-          <h2 className="font-medium">{title}</h2>
-          <Button
-            onClick={() => {
-              setError("")
-              setOpen(true)
-            }}
-          >
-            {t("ui.reference.add")}
-          </Button>
-        </header>
-        <div className="divide-y">
-          {items.map((item) => (
-            <div
-              key={item.id}
-              className="flex items-center justify-between gap-3 px-5 py-3 text-sm"
-            >
-              <div className="flex items-center gap-3">
-                <span
-                  aria-hidden="true"
-                  className="size-3 rounded-full"
-                  style={{ backgroundColor: item.color }}
-                />
-                <div>
-                  <p className="font-medium">{item.name}</p>
-                  <p className="text-muted-foreground">{item.detail}</p>
-                </div>
-              </div>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => void archive(item)}
-              >
-                {t("common.archive")}
-              </Button>
-            </div>
-          ))}
-          {items.length === 0 && (
-            <p className="px-5 py-4 text-sm text-muted-foreground">
-              {t("ui.reference.empty")}
-            </p>
-          )}
-        </div>
-      </section>
+      <DataTableToolbar
+        search={
+          <Input
+            aria-label={t("ui.reference.search", {
+              type: title.toLocaleLowerCase(),
+            })}
+            className="w-full max-w-xs"
+            placeholder={t("ui.reference.search", {
+              type: title.toLocaleLowerCase(),
+            })}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        }
+      >
+        <Button
+          onClick={() => {
+            setError("")
+            setOpen(true)
+          }}
+        >
+          {t("ui.reference.add")}
+        </Button>
+      </DataTableToolbar>
+      <DataTableCard>
+        <DataTable
+          columns={columns}
+          data={filteredItems}
+          emptyMessage={t("ui.reference.empty")}
+        />
+      </DataTableCard>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>

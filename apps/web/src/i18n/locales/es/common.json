@@ -282,6 +282,8 @@
       "type": "Tipo",
       "eyebrow": "Datos de referencia",
       "pageDescription": "Gestiona {{type}} usados en los expedientes de empleados y contratos.",
+      "search": "Buscar {{type}}",
+      "detail": "Detalles",
       "addType": "Añadir {{type}}",
       "fixedTerm": "Contrato temporal",
       "color": "Color",
