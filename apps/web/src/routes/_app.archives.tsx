@@ -2,11 +2,12 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { createFileRoute } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
-import { Button } from "@electron-template/ui/components/button"
+import { DropdownMenuItem } from "@electron-template/ui/components/dropdown-menu"
 import { Input } from "@electron-template/ui/components/input"
 import {
   DataTable,
   DataTableCard,
+  DataTableRowActions,
   DataTableToolbar,
 } from "@/components/data-table"
 import type { DataTableFeatures } from "@/components/data-table"
@@ -133,22 +134,19 @@ function ArchivesPage() {
       header: t("ui.archives.actions"),
       enableSorting: false,
       cell: ({ row }) => (
-        <div className="flex gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => void restore(row.original)}
-          >
+        <DataTableRowActions
+          label={t("common.actionsFor", { item: row.original.label })}
+        >
+          <DropdownMenuItem onSelect={() => void restore(row.original)}>
             {t("ui.archives.restore")}
-          </Button>
-          <Button
-            size="sm"
+          </DropdownMenuItem>
+          <DropdownMenuItem
             variant="destructive"
-            onClick={() => void permanentlyDelete(row.original)}
+            onSelect={() => void permanentlyDelete(row.original)}
           >
             {t("ui.archives.delete")}
-          </Button>
-        </div>
+          </DropdownMenuItem>
+        </DataTableRowActions>
       ),
     },
   ]

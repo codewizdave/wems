@@ -49,6 +49,8 @@
     "clickToTest": "haz clic para probar",
     "refreshFailed": "Guardado, pero no se pudo actualizar la lista.",
     "archive": "Archivar",
+    "actions": "Acciones de la fila",
+    "actionsFor": "Acciones de {{item}}",
     "name": "Nombre"
   },
   "users": {

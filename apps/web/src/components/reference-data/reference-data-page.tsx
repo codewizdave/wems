@@ -9,9 +9,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@electron-template/ui/components/dialog"
+import { DropdownMenuItem } from "@electron-template/ui/components/dropdown-menu"
 import {
   DataTable,
   DataTableCard,
+  DataTableRowActions,
   DataTableToolbar,
 } from "@/components/data-table"
 import type { DataTableFeatures } from "@/components/data-table"
@@ -150,13 +152,13 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
       header: t("ui.records.columns.actions"),
       enableSorting: false,
       cell: ({ row }) => (
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => void archive(row.original)}
+        <DataTableRowActions
+          label={t("common.actionsFor", { item: row.original.name })}
         >
-          {t("common.archive")}
-        </Button>
+          <DropdownMenuItem onSelect={() => void archive(row.original)}>
+            {t("common.archive")}
+          </DropdownMenuItem>
+        </DataTableRowActions>
       ),
     },
   ]

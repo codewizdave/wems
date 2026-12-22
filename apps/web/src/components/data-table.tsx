@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import { MoreVertical } from "lucide-react"
 import {
   createSortedRowModel,
   rowSortingFeature,
@@ -8,6 +9,12 @@ import {
   useTable,
 } from "@tanstack/react-table"
 import type { ColumnDef, RowData } from "@tanstack/react-table"
+import { Button } from "@electron-template/ui/components/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@electron-template/ui/components/dropdown-menu"
 
 export const dataTableFeatures = tableFeatures({
   rowSortingFeature,
@@ -41,6 +48,31 @@ export function DataTableCard({ children }: { children: ReactNode }) {
     <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
       {children}
     </section>
+  )
+}
+
+export function DataTableRowActions({
+  label,
+  children,
+}: {
+  label: string
+  children: ReactNode
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={label}
+          title={label}
+        >
+          <MoreVertical aria-hidden="true" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">{children}</DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

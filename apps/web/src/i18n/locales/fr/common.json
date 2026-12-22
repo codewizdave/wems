@@ -49,6 +49,8 @@
     "clickToTest": "cliquez pour tester",
     "refreshFailed": "Enregistré, mais la liste n’a pas pu être actualisée.",
     "archive": "Archiver",
+    "actions": "Actions de la ligne",
+    "actionsFor": "Actions pour {{item}}",
     "name": "Nom"
   },
   "users": {

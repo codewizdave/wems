@@ -12,9 +12,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@electron-template/ui/components/dialog"
+import { DropdownMenuItem } from "@electron-template/ui/components/dropdown-menu"
 import {
   DataTable,
   DataTableCard,
+  DataTableRowActions,
   DataTableToolbar,
 } from "@/components/data-table"
 import type { DataTableFeatures } from "@/components/data-table"
@@ -377,71 +379,60 @@ function ContractsPage() {
       enableSorting: false,
       cell: ({ row }) => {
         const contract = row.original
-        return (
-          <div className="flex min-w-48 flex-wrap items-center justify-end gap-1">
+        return terminatingId === contract.id ? (
+          <form
+            className="flex items-center gap-2"
+            onSubmit={(event) => void handleTerminate(event, contract.id)}
+          >
+            <Input
+              aria-label={t("contracts.terminationDate")}
+              type="date"
+              min={dateInputValue(contract.startsOn)}
+              value={terminationDate}
+              onChange={(event) => setTerminationDate(event.target.value)}
+              required
+            />
+            <Button type="submit" size="sm" disabled={!terminationDate}>
+              {t("contracts.confirmTermination")}
+            </Button>
+          </form>
+        ) : (
+          <DataTableRowActions
+            label={t("common.actionsFor", {
+              item: `${contract.employeeFirstName} ${contract.employeeLastName}`,
+            })}
+          >
             {contract.status === "draft" && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => void handleActivate(contract.id)}
+              <DropdownMenuItem
+                onSelect={() => void handleActivate(contract.id)}
               >
                 {t("contracts.activate")}
-              </Button>
+              </DropdownMenuItem>
             )}
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => void toggleHistory(contract.id)}
-            >
+            <DropdownMenuItem onSelect={() => void toggleHistory(contract.id)}>
               {t("contracts.history")}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => void archiveContract(contract.id)}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => void archiveContract(contract.id)}
             >
-              Archive
-            </Button>
-            {contract.status === "active" &&
-              (terminatingId === contract.id ? (
-                <form
-                  className="flex items-center gap-2"
-                  onSubmit={(event) => void handleTerminate(event, contract.id)}
-                >
-                  <Input
-                    aria-label={t("contracts.terminationDate")}
-                    type="date"
-                    min={dateInputValue(contract.startsOn)}
-                    value={terminationDate}
-                    onChange={(event) => setTerminationDate(event.target.value)}
-                    required
-                  />
-                  <Button type="submit" size="sm" disabled={!terminationDate}>
-                    {t("contracts.confirmTermination")}
-                  </Button>
-                </form>
-              ) : (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    setTerminatingId(contract.id)
-                    setTerminationDate(
-                      laterDate(
-                        dateInputValue(contract.startsOn),
-                        new Date().toISOString().slice(0, 10)
-                      )
+              {t("common.archive")}
+            </DropdownMenuItem>
+            {contract.status === "active" && (
+              <DropdownMenuItem
+                onSelect={() => {
+                  setTerminatingId(contract.id)
+                  setTerminationDate(
+                    laterDate(
+                      dateInputValue(contract.startsOn),
+                      new Date().toISOString().slice(0, 10)
                     )
-                  }}
-                >
-                  {t("contracts.terminateEarly")}
-                </Button>
-              ))}
-          </div>
+                  )
+                }}
+              >
+                {t("contracts.terminateEarly")}
+              </DropdownMenuItem>
+            )}
+          </DataTableRowActions>
         )
       },
     },

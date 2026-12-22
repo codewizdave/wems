@@ -17,9 +17,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@electron-template/ui/components/dialog"
+import { DropdownMenuItem } from "@electron-template/ui/components/dropdown-menu"
 import {
   DataTable,
   DataTableCard,
+  DataTableRowActions,
   DataTableToolbar,
 } from "@/components/data-table"
 import type { DataTableFeatures } from "@/components/data-table"
@@ -236,22 +238,20 @@ function EmployeesPage() {
         header: t("employees.actions"),
         enableSorting: false,
         cell: ({ row }) => (
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => editEmployee(row.original)}
-            >
+          <DataTableRowActions
+            label={t("common.actionsFor", {
+              item: `${row.original.firstName} ${row.original.lastName}`,
+            })}
+          >
+            <DropdownMenuItem onSelect={() => editEmployee(row.original)}>
               {t("common.edit")}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => void archiveEmployee(row.original.id)}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => void archiveEmployee(row.original.id)}
             >
-              Archive
-            </Button>
-          </div>
+              {t("common.archive")}
+            </DropdownMenuItem>
+          </DataTableRowActions>
         ),
       },
     ],

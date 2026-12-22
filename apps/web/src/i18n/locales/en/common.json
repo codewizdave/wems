@@ -49,6 +49,8 @@
     "clickToTest": "click to test",
     "refreshFailed": "Saved, but the list could not be refreshed.",
     "archive": "Archive",
+    "actions": "Row actions",
+    "actionsFor": "Actions for {{item}}",
     "name": "Name"
   },
   "users": {

@@ -12,9 +12,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@electron-template/ui/components/dialog"
+import { DropdownMenuItem } from "@electron-template/ui/components/dropdown-menu"
 import {
   DataTable,
   DataTableCard,
+  DataTableRowActions,
   DataTableToolbar,
 } from "@/components/data-table"
 import type { DataTableFeatures } from "@/components/data-table"
@@ -250,24 +252,20 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
       header: t("ui.records.columns.actions"),
       enableSorting: false,
       cell: ({ row }) => (
-        <div className="flex gap-2">
+        <DataTableRowActions
+          label={t("common.actionsFor", {
+            item: `${row.original.employee} ${row.original.category}`,
+          })}
+        >
           {resource === "documents" && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => void download(row.original.id)}
-            >
+            <DropdownMenuItem onSelect={() => void download(row.original.id)}>
               {t("ui.records.download")}
-            </Button>
+            </DropdownMenuItem>
           )}
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => void archive(row.original)}
-          >
+          <DropdownMenuItem onSelect={() => void archive(row.original)}>
             {t("ui.records.archive")}
-          </Button>
-        </div>
+          </DropdownMenuItem>
+        </DataTableRowActions>
       ),
     },
   ]
