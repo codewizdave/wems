@@ -68,6 +68,14 @@ type NavItem = {
 
 export const navItems: Array<NavItem> = [
   {
+    to: "/alerts",
+    routeId: "/_app/alerts",
+    icon: BellRing,
+    labelKey: "nav.alerts",
+    tooltipKey: "nav.alerts",
+    section: "people",
+  },
+  {
     to: "/employees",
     routeId: "/_app/employees",
     icon: UserRound,
@@ -121,14 +129,6 @@ export const navItems: Array<NavItem> = [
     icon: Files,
     labelKey: "nav.documents",
     tooltipKey: "nav.documents",
-    section: "records",
-  },
-  {
-    to: "/alerts",
-    routeId: "/_app/alerts",
-    icon: BellRing,
-    labelKey: "nav.alerts",
-    tooltipKey: "nav.alerts",
     section: "records",
   },
   {
