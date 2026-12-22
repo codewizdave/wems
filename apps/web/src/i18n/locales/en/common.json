@@ -274,7 +274,28 @@
       "eyebrow": "Reference data",
       "pageDescription": "Manage {{type}} used in employee and contract records.",
       "addType": "Add {{type}}",
-      "fixedTerm": "Fixed-term contract"
+      "fixedTerm": "Fixed-term contract",
+      "color": "Color",
+      "customColor": "Custom color",
+      "colors": {
+        "0": "Red",
+        "1": "Orange",
+        "2": "Amber",
+        "3": "Yellow",
+        "4": "Lime",
+        "5": "Green",
+        "6": "Emerald",
+        "7": "Teal",
+        "8": "Cyan",
+        "9": "Sky",
+        "10": "Blue",
+        "11": "Indigo",
+        "12": "Violet",
+        "13": "Purple",
+        "14": "Fuchsia",
+        "15": "Pink",
+        "16": "Rose"
+      }
     },
     "settings": {
       "alertsTitle": "Alert thresholds",

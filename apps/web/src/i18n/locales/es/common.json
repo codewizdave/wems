@@ -274,7 +274,28 @@
       "eyebrow": "Datos de referencia",
       "pageDescription": "Gestiona {{type}} usados en los expedientes de empleados y contratos.",
       "addType": "Añadir {{type}}",
-      "fixedTerm": "Contrato temporal"
+      "fixedTerm": "Contrato temporal",
+      "color": "Color",
+      "customColor": "Color personalizado",
+      "colors": {
+        "0": "Rojo",
+        "1": "Naranja",
+        "2": "Ámbar",
+        "3": "Amarillo",
+        "4": "Lima",
+        "5": "Verde",
+        "6": "Esmeralda",
+        "7": "Verde azulado",
+        "8": "Cian",
+        "9": "Celeste",
+        "10": "Azul",
+        "11": "Índigo",
+        "12": "Violeta",
+        "13": "Púrpura",
+        "14": "Fucsia",
+        "15": "Rosa",
+        "16": "Rosa intenso"
+      }
     },
     "settings": {
       "alertsTitle": "Umbrales de alerta",

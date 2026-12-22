@@ -54,12 +54,12 @@ export function createReferenceDataRoutes(db: AppDatabase) {
     }
   })
 
-  const createReferenceItem = os.input(z.object({ kind: z.enum(['contractType', 'position', 'department', 'workLocation', 'agency']), name: z.string().trim().min(1).max(100), code: z.string().trim().min(1).max(32).optional(), isFixedTerm: z.boolean().optional() })).handler(({ input }) => {
-    if (input.kind === 'contractType') return db.insert(contractTypes).values({ name: input.name, code: input.code ?? null, isFixedTerm: input.isFixedTerm ?? false }).returning().get()
+  const createReferenceItem = os.input(z.object({ kind: z.enum(['contractType', 'position', 'department', 'workLocation', 'agency']), name: z.string().trim().min(1).max(100), code: z.string().trim().min(1).max(32).optional(), color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default('#ef4444'), isFixedTerm: z.boolean().optional() })).handler(({ input }) => {
+    if (input.kind === 'contractType') return db.insert(contractTypes).values({ name: input.name, code: input.code ?? null, color: input.color, isFixedTerm: input.isFixedTerm ?? false }).returning().get()
     const table = input.kind === 'position' ? positions : input.kind === 'department' ? departments : input.kind === 'workLocation' ? workLocations : agencies
     const slug = input.name.toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '') || 'REF'
     const code = input.code ?? `${slug.slice(0, 20)}-${randomUUID().slice(0, 8).toUpperCase()}`
-    return db.insert(table).values({ name: input.name, code }).returning().get()
+    return db.insert(table).values({ name: input.name, code, color: input.color }).returning().get()
   })
 
   const archiveReferenceItem = os.input(z.object({ kind: z.enum(['contractType', 'position', 'department', 'workLocation', 'agency']), id: z.number().int().positive() })).handler(({ input }) => {

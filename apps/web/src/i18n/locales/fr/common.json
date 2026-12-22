@@ -277,7 +277,28 @@
       "eyebrow": "Données de référence",
       "pageDescription": "Gérez les {{type}} utilisés dans les dossiers des salariés et des contrats.",
       "addType": "Ajouter : {{type}}",
-      "fixedTerm": "Contrat à durée déterminée"
+      "fixedTerm": "Contrat à durée déterminée",
+      "color": "Couleur",
+      "customColor": "Couleur personnalisée",
+      "colors": {
+        "0": "Rouge",
+        "1": "Orange",
+        "2": "Ambre",
+        "3": "Jaune",
+        "4": "Citron vert",
+        "5": "Vert",
+        "6": "Émeraude",
+        "7": "Sarcelle",
+        "8": "Cyan",
+        "9": "Bleu ciel",
+        "10": "Bleu",
+        "11": "Indigo",
+        "12": "Violet",
+        "13": "Pourpre",
+        "14": "Fuchsia",
+        "15": "Rose",
+        "16": "Rose soutenu"
+      }
     },
     "settings": {
       "alertsTitle": "Seuils d’alerte",

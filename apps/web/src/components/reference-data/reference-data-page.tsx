@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "@electron-template/ui/components/dialog"
 import { getORPCClient, initORPC } from "@/lib/orpc"
+import { ColorPicker } from "./color-picker"
 
 export type ReferenceKind =
   | "contractType"
@@ -17,7 +18,7 @@ export type ReferenceKind =
   | "workLocation"
   | "agency"
 
-type ReferenceItem = { id: number; name: string; detail: string }
+type ReferenceItem = { id: number; name: string; detail: string; color: string }
 
 const titleKeys: Record<ReferenceKind, string> = {
   contractType: "ui.reference.contractTypes",
@@ -31,6 +32,7 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
   const { t } = useTranslation()
   const [items, setItems] = useState<Array<ReferenceItem>>([])
   const [name, setName] = useState("")
+  const [color, setColor] = useState("#ef4444")
   const [fixedTerm, setFixedTerm] = useState(false)
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -43,6 +45,7 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
       contractType: data.contractTypes.map((row) => ({
         id: row.id,
         name: row.name,
+        color: row.color,
         detail: row.isFixedTerm
           ? t("ui.reference.fixed")
           : t("ui.reference.open"),
@@ -56,6 +59,7 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
       rows.map((row) => ({
         id: row.id,
         name: row.name,
+        color: row.color,
         detail: "detail" in row ? row.detail : row.code,
       }))
     )
@@ -74,9 +78,11 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
       await getORPCClient().createReferenceItem({
         kind,
         name: name.trim(),
+        color,
         isFixedTerm: kind === "contractType" ? fixedTerm : undefined,
       })
       setName("")
+      setColor("#ef4444")
       setOpen(false)
       await load()
     } catch {
@@ -133,9 +139,16 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
               key={item.id}
               className="flex items-center justify-between gap-3 px-5 py-3 text-sm"
             >
-              <div>
-                <p className="font-medium">{item.name}</p>
-                <p className="text-muted-foreground">{item.detail}</p>
+              <div className="flex items-center gap-3">
+                <span
+                  aria-hidden="true"
+                  className="size-3 rounded-full"
+                  style={{ backgroundColor: item.color }}
+                />
+                <div>
+                  <p className="font-medium">{item.name}</p>
+                  <p className="text-muted-foreground">{item.detail}</p>
+                </div>
               </div>
               <Button
                 size="sm"
@@ -173,6 +186,17 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
                 onChange={(event) => setName(event.target.value)}
               />
             </label>
+            <fieldset className="grid gap-2">
+              <legend className="text-sm font-medium">
+                {t("ui.reference.color")}
+              </legend>
+              <ColorPicker
+                value={color}
+                onChange={setColor}
+                colorLabel={(index) => t(`ui.reference.colors.${index}`)}
+                customLabel={t("ui.reference.customColor")}
+              />
+            </fieldset>
             {kind === "contractType" && (
               <label className="flex items-center gap-2 text-sm">
                 <input
