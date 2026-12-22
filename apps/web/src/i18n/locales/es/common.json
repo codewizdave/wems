@@ -264,6 +264,8 @@
       "backupFailed": "No se pudo crear la copia local."
     },
     "reference": {
+      "add": "Añadir dato de referencia",
+      "contractTypes": "Tipos de contrato",
       "types": "Tipos de contrato",
       "positions": "Puestos",
       "departments": "Departamentos",

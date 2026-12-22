@@ -222,7 +222,7 @@ export function AppSidebar() {
           </div>
         </div>
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent className="group-data-[collapsible=icon]:overflow-auto">
         <SidebarGroup>
           <SidebarGroupLabel>{t("nav.sections.management")}</SidebarGroupLabel>
           <SidebarMenu>

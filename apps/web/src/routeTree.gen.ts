@@ -22,6 +22,7 @@ import { Route as AppCacesRouteImport } from './routes/_app.caces'
 import { Route as AppArchivesRouteImport } from './routes/_app.archives'
 import { Route as AppAlertsRouteImport } from './routes/_app.alerts'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app.settings.index'
+import { Route as AppSettingsReferenceDataRouteImport } from './routes/_app.settings.reference-data'
 import { Route as AppSettingsBackupRouteImport } from './routes/_app.settings.backup'
 import { Route as AppSettingsAlertsRouteImport } from './routes/_app.settings.alerts'
 import { Route as AppSettingsSectionRouteImport } from './routes/_app.settings.$section'
@@ -97,6 +98,12 @@ const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppSettingsReferenceDataRoute =
+  AppSettingsReferenceDataRouteImport.update({
+    id: '/reference-data',
+    path: '/reference-data',
+    getParentRoute: () => AppSettingsRoute,
+  } as any)
 const AppSettingsBackupRoute = AppSettingsBackupRouteImport.update({
   id: '/backup',
   path: '/backup',
@@ -169,6 +176,7 @@ export interface FileRoutesByFullPath {
   '/settings/$section': typeof AppSettingsSectionRoute
   '/settings/alerts': typeof AppSettingsAlertsRoute
   '/settings/backup': typeof AppSettingsBackupRoute
+  '/settings/reference-data': typeof AppSettingsReferenceDataRoute
   '/settings/': typeof AppSettingsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -191,6 +199,7 @@ export interface FileRoutesByTo {
   '/settings/$section': typeof AppSettingsSectionRoute
   '/settings/alerts': typeof AppSettingsAlertsRoute
   '/settings/backup': typeof AppSettingsBackupRoute
+  '/settings/reference-data': typeof AppSettingsReferenceDataRoute
   '/settings': typeof AppSettingsIndexRoute
 }
 export interface FileRoutesById {
@@ -216,6 +225,7 @@ export interface FileRoutesById {
   '/_app/settings/$section': typeof AppSettingsSectionRoute
   '/_app/settings/alerts': typeof AppSettingsAlertsRoute
   '/_app/settings/backup': typeof AppSettingsBackupRoute
+  '/_app/settings/reference-data': typeof AppSettingsReferenceDataRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
 }
 export interface FileRouteTypes {
@@ -241,6 +251,7 @@ export interface FileRouteTypes {
     | '/settings/$section'
     | '/settings/alerts'
     | '/settings/backup'
+    | '/settings/reference-data'
     | '/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -263,6 +274,7 @@ export interface FileRouteTypes {
     | '/settings/$section'
     | '/settings/alerts'
     | '/settings/backup'
+    | '/settings/reference-data'
     | '/settings'
   id:
     | '__root__'
@@ -287,6 +299,7 @@ export interface FileRouteTypes {
     | '/_app/settings/$section'
     | '/_app/settings/alerts'
     | '/_app/settings/backup'
+    | '/_app/settings/reference-data'
     | '/_app/settings/'
   fileRoutesById: FileRoutesById
 }
@@ -387,6 +400,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsIndexRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/settings/reference-data': {
+      id: '/_app/settings/reference-data'
+      path: '/reference-data'
+      fullPath: '/settings/reference-data'
+      preLoaderRoute: typeof AppSettingsReferenceDataRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/settings/backup': {
       id: '/_app/settings/backup'
       path: '/backup'
@@ -469,6 +489,7 @@ interface AppSettingsRouteChildren {
   AppSettingsSectionRoute: typeof AppSettingsSectionRoute
   AppSettingsAlertsRoute: typeof AppSettingsAlertsRoute
   AppSettingsBackupRoute: typeof AppSettingsBackupRoute
+  AppSettingsReferenceDataRoute: typeof AppSettingsReferenceDataRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
 }
 
@@ -476,6 +497,7 @@ const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsSectionRoute: AppSettingsSectionRoute,
   AppSettingsAlertsRoute: AppSettingsAlertsRoute,
   AppSettingsBackupRoute: AppSettingsBackupRoute,
+  AppSettingsReferenceDataRoute: AppSettingsReferenceDataRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
 }
 

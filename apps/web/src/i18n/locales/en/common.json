@@ -264,6 +264,8 @@
       "backupFailed": "Local backup could not be created."
     },
     "reference": {
+      "add": "Add reference data",
+      "contractTypes": "Contract types",
       "types": "Contract types",
       "positions": "Positions",
       "departments": "Departments",

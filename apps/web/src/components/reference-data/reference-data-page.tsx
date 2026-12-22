@@ -81,12 +81,19 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
         color,
         isFixedTerm: kind === "contractType" ? fixedTerm : undefined,
       })
-      setName("")
-      setColor("#ef4444")
-      setOpen(false)
-      await load()
     } catch {
       setError(t("ui.reference.createFailed"))
+      setSaving(false)
+      return
+    }
+
+    setName("")
+    setColor("#ef4444")
+    setOpen(false)
+    try {
+      await load()
+    } catch {
+      setError(t("ui.reference.loadFailed"))
     } finally {
       setSaving(false)
     }
@@ -96,9 +103,15 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
     try {
       await initORPC()
       await getORPCClient().archiveReferenceItem({ kind, id: item.id })
-      await load()
     } catch {
       setError(t("ui.reference.archiveFailed"))
+      return
+    }
+
+    try {
+      await load()
+    } catch {
+      setError(t("ui.reference.loadFailed"))
     }
   }
 
