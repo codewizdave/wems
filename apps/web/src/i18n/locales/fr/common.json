@@ -19,7 +19,14 @@
     "referenceData": "Données de référence",
     "alertSettings": "Seuils d’alerte",
     "backup": "Sauvegarde et export",
-    "settings": "Paramètres"
+    "settings": "Paramètres",
+    "reference": {
+      "contractTypes": "Types de contrat",
+      "positions": "Postes",
+      "departments": "Services",
+      "locations": "Lieux de travail",
+      "agencies": "Agences"
+    }
   },
   "common": {
     "save": "Enregistrer",
@@ -266,7 +273,11 @@
       "createFailed": "Impossible de créer cet élément. Vérifiez le nom.",
       "archiveFailed": "Impossible d’archiver cet élément, car il est utilisé.",
       "empty": "Aucun élément actif.",
-      "type": "Type"
+      "type": "Type",
+      "eyebrow": "Données de référence",
+      "pageDescription": "Gérez les {{type}} utilisés dans les dossiers des salariés et des contrats.",
+      "addType": "Ajouter : {{type}}",
+      "fixedTerm": "Contrat à durée déterminée"
     },
     "settings": {
       "alertsTitle": "Seuils d’alerte",

@@ -1,0 +1,197 @@
+import { useEffect, useState } from "react"
+import { useTranslation } from "react-i18next"
+import { Button } from "@electron-template/ui/components/button"
+import { Input } from "@electron-template/ui/components/input"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@electron-template/ui/components/dialog"
+import { getORPCClient, initORPC } from "@/lib/orpc"
+
+export type ReferenceKind =
+  | "contractType"
+  | "position"
+  | "department"
+  | "workLocation"
+  | "agency"
+
+type ReferenceItem = { id: number; name: string; detail: string }
+
+const titleKeys: Record<ReferenceKind, string> = {
+  contractType: "ui.reference.contractTypes",
+  position: "ui.reference.positions",
+  department: "ui.reference.departments",
+  workLocation: "ui.reference.locations",
+  agency: "ui.reference.agencies",
+}
+
+export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
+  const { t } = useTranslation()
+  const [items, setItems] = useState<Array<ReferenceItem>>([])
+  const [name, setName] = useState("")
+  const [fixedTerm, setFixedTerm] = useState(false)
+  const [open, setOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState("")
+
+  const load = async () => {
+    await initORPC()
+    const data = await getORPCClient().listReferenceData()
+    const rows = {
+      contractType: data.contractTypes.map((row) => ({
+        id: row.id,
+        name: row.name,
+        detail: row.isFixedTerm
+          ? t("ui.reference.fixed")
+          : t("ui.reference.open"),
+      })),
+      position: data.positions,
+      department: data.departments,
+      workLocation: data.workLocations,
+      agency: data.agencies,
+    }[kind]
+    setItems(
+      rows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        detail: "detail" in row ? row.detail : row.code,
+      }))
+    )
+  }
+
+  useEffect(() => {
+    void load().catch(() => setError(t("ui.reference.loadFailed")))
+  }, [kind])
+
+  const create = async () => {
+    if (saving || !name.trim()) return
+    setSaving(true)
+    setError("")
+    try {
+      await initORPC()
+      await getORPCClient().createReferenceItem({
+        kind,
+        name: name.trim(),
+        isFixedTerm: kind === "contractType" ? fixedTerm : undefined,
+      })
+      setName("")
+      setOpen(false)
+      await load()
+    } catch {
+      setError(t("ui.reference.createFailed"))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const archive = async (item: ReferenceItem) => {
+    try {
+      await initORPC()
+      await getORPCClient().archiveReferenceItem({ kind, id: item.id })
+      await load()
+    } catch {
+      setError(t("ui.reference.archiveFailed"))
+    }
+  }
+
+  const title = t(titleKeys[kind])
+  return (
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6 lg:p-8">
+      <header>
+        <p className="text-sm text-muted-foreground">
+          {t("ui.reference.eyebrow")}
+        </p>
+        <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+        <p className="text-muted-foreground">
+          {t("ui.reference.pageDescription", {
+            type: title.toLocaleLowerCase(),
+          })}
+        </p>
+      </header>
+      {error && (
+        <p role="alert" className="text-destructive">
+          {error}
+        </p>
+      )}
+      <section className="overflow-hidden rounded-xl border bg-card">
+        <header className="flex items-center justify-between gap-3 border-b px-5 py-4">
+          <h2 className="font-medium">{title}</h2>
+          <Button
+            onClick={() => {
+              setError("")
+              setOpen(true)
+            }}
+          >
+            {t("ui.reference.add")}
+          </Button>
+        </header>
+        <div className="divide-y">
+          {items.map((item) => (
+            <div
+              key={item.id}
+              className="flex items-center justify-between gap-3 px-5 py-3 text-sm"
+            >
+              <div>
+                <p className="font-medium">{item.name}</p>
+                <p className="text-muted-foreground">{item.detail}</p>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void archive(item)}
+              >
+                {t("common.archive")}
+              </Button>
+            </div>
+          ))}
+          {items.length === 0 && (
+            <p className="px-5 py-4 text-sm text-muted-foreground">
+              {t("ui.reference.empty")}
+            </p>
+          )}
+        </div>
+      </section>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {t("ui.reference.addType", { type: title.toLocaleLowerCase() })}
+            </DialogTitle>
+          </DialogHeader>
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          <div className="grid gap-4">
+            <label className="grid gap-1 text-sm font-medium">
+              {t("common.name")}
+              <Input
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </label>
+            {kind === "contractType" && (
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={fixedTerm}
+                  onChange={(event) => setFixedTerm(event.target.checked)}
+                />
+                {t("ui.reference.fixedTerm")}
+              </label>
+            )}
+            <Button
+              disabled={!name.trim() || saving}
+              onClick={() => void create()}
+            >
+              {saving ? t("common.saving") : t("common.save")}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </main>
+  )
+}

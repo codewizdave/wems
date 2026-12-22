@@ -19,7 +19,14 @@
     "referenceData": "Reference data",
     "alertSettings": "Alert thresholds",
     "backup": "Backup and export",
-    "settings": "Settings"
+    "settings": "Settings",
+    "reference": {
+      "contractTypes": "Contract types",
+      "positions": "Positions",
+      "departments": "Departments",
+      "locations": "Work locations",
+      "agencies": "Agencies"
+    }
   },
   "common": {
     "save": "Save",
@@ -263,7 +270,11 @@
       "createFailed": "Item could not be created. Check for duplicate names.",
       "archiveFailed": "Item could not be archived.",
       "empty": "No active items.",
-      "type": "Type"
+      "type": "Type",
+      "eyebrow": "Reference data",
+      "pageDescription": "Manage {{type}} used in employee and contract records.",
+      "addType": "Add {{type}}",
+      "fixedTerm": "Fixed-term contract"
     },
     "settings": {
       "alertsTitle": "Alert thresholds",

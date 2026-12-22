@@ -19,7 +19,14 @@
     "referenceData": "Datos de referencia",
     "alertSettings": "Umbrales de alerta",
     "backup": "Copias de seguridad y exportación",
-    "settings": "Ajustes"
+    "settings": "Ajustes",
+    "reference": {
+      "contractTypes": "Tipos de contrato",
+      "positions": "Puestos",
+      "departments": "Departamentos",
+      "locations": "Lugares de trabajo",
+      "agencies": "Agencias"
+    }
   },
   "common": {
     "save": "Guardar",
@@ -263,7 +270,11 @@
       "createFailed": "No se pudo crear. Comprueba si el nombre ya existe.",
       "archiveFailed": "No se pudo archivar.",
       "empty": "No hay elementos activos.",
-      "type": "Tipo"
+      "type": "Tipo",
+      "eyebrow": "Datos de referencia",
+      "pageDescription": "Gestiona {{type}} usados en los expedientes de empleados y contratos.",
+      "addType": "Añadir {{type}}",
+      "fixedTerm": "Contrato temporal"
     },
     "settings": {
       "alertsTitle": "Umbrales de alerta",

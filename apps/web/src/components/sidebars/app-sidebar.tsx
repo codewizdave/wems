@@ -38,6 +38,11 @@ type NavItem = {
     | "/documents"
     | "/alerts"
     | "/archives"
+    | "/reference-data/contract-types"
+    | "/reference-data/positions"
+    | "/reference-data/departments"
+    | "/reference-data/work-locations"
+    | "/reference-data/agencies"
     | "/settings"
   routeId:
     | "/_app/employees"
@@ -49,11 +54,16 @@ type NavItem = {
     | "/_app/documents"
     | "/_app/alerts"
     | "/_app/archives"
+    | "/_app/reference-data/contract-types"
+    | "/_app/reference-data/positions"
+    | "/_app/reference-data/departments"
+    | "/_app/reference-data/work-locations"
+    | "/_app/reference-data/agencies"
     | "/_app/settings"
   icon: LucideIcon
   labelKey: string
   tooltipKey: string
-  section: "people" | "records" | "system"
+  section: "people" | "records" | "reference" | "system"
 }
 
 export const navItems: Array<NavItem> = [
@@ -137,6 +147,46 @@ export const navItems: Array<NavItem> = [
     tooltipKey: "nav.settings",
     section: "system",
   },
+  {
+    to: "/reference-data/contract-types",
+    routeId: "/_app/reference-data/contract-types",
+    icon: FileText,
+    labelKey: "nav.reference.contractTypes",
+    tooltipKey: "nav.reference.contractTypes",
+    section: "reference",
+  },
+  {
+    to: "/reference-data/positions",
+    routeId: "/_app/reference-data/positions",
+    icon: UserRound,
+    labelKey: "nav.reference.positions",
+    tooltipKey: "nav.reference.positions",
+    section: "reference",
+  },
+  {
+    to: "/reference-data/departments",
+    routeId: "/_app/reference-data/departments",
+    icon: Files,
+    labelKey: "nav.reference.departments",
+    tooltipKey: "nav.reference.departments",
+    section: "reference",
+  },
+  {
+    to: "/reference-data/work-locations",
+    routeId: "/_app/reference-data/work-locations",
+    icon: Files,
+    labelKey: "nav.reference.locations",
+    tooltipKey: "nav.reference.locations",
+    section: "reference",
+  },
+  {
+    to: "/reference-data/agencies",
+    routeId: "/_app/reference-data/agencies",
+    icon: Files,
+    labelKey: "nav.reference.agencies",
+    tooltipKey: "nav.reference.agencies",
+    section: "reference",
+  },
 ]
 
 function NavItem({ to, routeId, icon: Icon, labelKey, tooltipKey }: NavItem) {
@@ -183,6 +233,15 @@ export function AppSidebar() {
           <SidebarMenu>
             {navItems
               .filter((item) => item.section === "records")
+              .map((item) => (
+                <NavItem key={item.to} {...item} />
+              ))}
+          </SidebarMenu>
+        </SidebarGroup>
+        <SidebarGroup>
+          <SidebarMenu>
+            {navItems
+              .filter((item) => item.section === "reference")
               .map((item) => (
                 <NavItem key={item.to} {...item} />
               ))}

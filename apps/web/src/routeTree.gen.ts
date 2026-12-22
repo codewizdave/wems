@@ -22,10 +22,14 @@ import { Route as AppCacesRouteImport } from './routes/_app.caces'
 import { Route as AppArchivesRouteImport } from './routes/_app.archives'
 import { Route as AppAlertsRouteImport } from './routes/_app.alerts'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app.settings.index'
-import { Route as AppSettingsReferenceDataRouteImport } from './routes/_app.settings.reference-data'
 import { Route as AppSettingsBackupRouteImport } from './routes/_app.settings.backup'
 import { Route as AppSettingsAlertsRouteImport } from './routes/_app.settings.alerts'
 import { Route as AppSettingsSectionRouteImport } from './routes/_app.settings.$section'
+import { Route as AppReferenceDataWorkLocationsRouteImport } from './routes/_app.reference-data.work-locations'
+import { Route as AppReferenceDataPositionsRouteImport } from './routes/_app.reference-data.positions'
+import { Route as AppReferenceDataDepartmentsRouteImport } from './routes/_app.reference-data.departments'
+import { Route as AppReferenceDataContractTypesRouteImport } from './routes/_app.reference-data.contract-types'
+import { Route as AppReferenceDataAgenciesRouteImport } from './routes/_app.reference-data.agencies'
 import { Route as AppEmployeesEmployeeIdRouteImport } from './routes/_app.employees.$employeeId'
 
 const AppRoute = AppRouteImport.update({
@@ -93,12 +97,6 @@ const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppSettingsRoute,
 } as any)
-const AppSettingsReferenceDataRoute =
-  AppSettingsReferenceDataRouteImport.update({
-    id: '/reference-data',
-    path: '/reference-data',
-    getParentRoute: () => AppSettingsRoute,
-  } as any)
 const AppSettingsBackupRoute = AppSettingsBackupRouteImport.update({
   id: '/backup',
   path: '/backup',
@@ -114,6 +112,36 @@ const AppSettingsSectionRoute = AppSettingsSectionRouteImport.update({
   path: '/$section',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppReferenceDataWorkLocationsRoute =
+  AppReferenceDataWorkLocationsRouteImport.update({
+    id: '/reference-data/work-locations',
+    path: '/reference-data/work-locations',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppReferenceDataPositionsRoute =
+  AppReferenceDataPositionsRouteImport.update({
+    id: '/reference-data/positions',
+    path: '/reference-data/positions',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppReferenceDataDepartmentsRoute =
+  AppReferenceDataDepartmentsRouteImport.update({
+    id: '/reference-data/departments',
+    path: '/reference-data/departments',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppReferenceDataContractTypesRoute =
+  AppReferenceDataContractTypesRouteImport.update({
+    id: '/reference-data/contract-types',
+    path: '/reference-data/contract-types',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppReferenceDataAgenciesRoute =
+  AppReferenceDataAgenciesRouteImport.update({
+    id: '/reference-data/agencies',
+    path: '/reference-data/agencies',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppEmployeesEmployeeIdRoute = AppEmployeesEmployeeIdRouteImport.update({
   id: '/$employeeId',
   path: '/$employeeId',
@@ -133,10 +161,14 @@ export interface FileRoutesByFullPath {
   '/online-trainings': typeof AppOnlineTrainingsRoute
   '/settings': typeof AppSettingsRouteWithChildren
   '/employees/$employeeId': typeof AppEmployeesEmployeeIdRoute
+  '/reference-data/agencies': typeof AppReferenceDataAgenciesRoute
+  '/reference-data/contract-types': typeof AppReferenceDataContractTypesRoute
+  '/reference-data/departments': typeof AppReferenceDataDepartmentsRoute
+  '/reference-data/positions': typeof AppReferenceDataPositionsRoute
+  '/reference-data/work-locations': typeof AppReferenceDataWorkLocationsRoute
   '/settings/$section': typeof AppSettingsSectionRoute
   '/settings/alerts': typeof AppSettingsAlertsRoute
   '/settings/backup': typeof AppSettingsBackupRoute
-  '/settings/reference-data': typeof AppSettingsReferenceDataRoute
   '/settings/': typeof AppSettingsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -151,10 +183,14 @@ export interface FileRoutesByTo {
   '/online-trainings': typeof AppOnlineTrainingsRoute
   '/': typeof AppIndexRoute
   '/employees/$employeeId': typeof AppEmployeesEmployeeIdRoute
+  '/reference-data/agencies': typeof AppReferenceDataAgenciesRoute
+  '/reference-data/contract-types': typeof AppReferenceDataContractTypesRoute
+  '/reference-data/departments': typeof AppReferenceDataDepartmentsRoute
+  '/reference-data/positions': typeof AppReferenceDataPositionsRoute
+  '/reference-data/work-locations': typeof AppReferenceDataWorkLocationsRoute
   '/settings/$section': typeof AppSettingsSectionRoute
   '/settings/alerts': typeof AppSettingsAlertsRoute
   '/settings/backup': typeof AppSettingsBackupRoute
-  '/settings/reference-data': typeof AppSettingsReferenceDataRoute
   '/settings': typeof AppSettingsIndexRoute
 }
 export interface FileRoutesById {
@@ -172,10 +208,14 @@ export interface FileRoutesById {
   '/_app/settings': typeof AppSettingsRouteWithChildren
   '/_app/': typeof AppIndexRoute
   '/_app/employees/$employeeId': typeof AppEmployeesEmployeeIdRoute
+  '/_app/reference-data/agencies': typeof AppReferenceDataAgenciesRoute
+  '/_app/reference-data/contract-types': typeof AppReferenceDataContractTypesRoute
+  '/_app/reference-data/departments': typeof AppReferenceDataDepartmentsRoute
+  '/_app/reference-data/positions': typeof AppReferenceDataPositionsRoute
+  '/_app/reference-data/work-locations': typeof AppReferenceDataWorkLocationsRoute
   '/_app/settings/$section': typeof AppSettingsSectionRoute
   '/_app/settings/alerts': typeof AppSettingsAlertsRoute
   '/_app/settings/backup': typeof AppSettingsBackupRoute
-  '/_app/settings/reference-data': typeof AppSettingsReferenceDataRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
 }
 export interface FileRouteTypes {
@@ -193,10 +233,14 @@ export interface FileRouteTypes {
     | '/online-trainings'
     | '/settings'
     | '/employees/$employeeId'
+    | '/reference-data/agencies'
+    | '/reference-data/contract-types'
+    | '/reference-data/departments'
+    | '/reference-data/positions'
+    | '/reference-data/work-locations'
     | '/settings/$section'
     | '/settings/alerts'
     | '/settings/backup'
-    | '/settings/reference-data'
     | '/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -211,10 +255,14 @@ export interface FileRouteTypes {
     | '/online-trainings'
     | '/'
     | '/employees/$employeeId'
+    | '/reference-data/agencies'
+    | '/reference-data/contract-types'
+    | '/reference-data/departments'
+    | '/reference-data/positions'
+    | '/reference-data/work-locations'
     | '/settings/$section'
     | '/settings/alerts'
     | '/settings/backup'
-    | '/settings/reference-data'
     | '/settings'
   id:
     | '__root__'
@@ -231,10 +279,14 @@ export interface FileRouteTypes {
     | '/_app/settings'
     | '/_app/'
     | '/_app/employees/$employeeId'
+    | '/_app/reference-data/agencies'
+    | '/_app/reference-data/contract-types'
+    | '/_app/reference-data/departments'
+    | '/_app/reference-data/positions'
+    | '/_app/reference-data/work-locations'
     | '/_app/settings/$section'
     | '/_app/settings/alerts'
     | '/_app/settings/backup'
-    | '/_app/settings/reference-data'
     | '/_app/settings/'
   fileRoutesById: FileRoutesById
 }
@@ -335,13 +387,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsIndexRouteImport
       parentRoute: typeof AppSettingsRoute
     }
-    '/_app/settings/reference-data': {
-      id: '/_app/settings/reference-data'
-      path: '/reference-data'
-      fullPath: '/settings/reference-data'
-      preLoaderRoute: typeof AppSettingsReferenceDataRouteImport
-      parentRoute: typeof AppSettingsRoute
-    }
     '/_app/settings/backup': {
       id: '/_app/settings/backup'
       path: '/backup'
@@ -362,6 +407,41 @@ declare module '@tanstack/react-router' {
       fullPath: '/settings/$section'
       preLoaderRoute: typeof AppSettingsSectionRouteImport
       parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/reference-data/work-locations': {
+      id: '/_app/reference-data/work-locations'
+      path: '/reference-data/work-locations'
+      fullPath: '/reference-data/work-locations'
+      preLoaderRoute: typeof AppReferenceDataWorkLocationsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/reference-data/positions': {
+      id: '/_app/reference-data/positions'
+      path: '/reference-data/positions'
+      fullPath: '/reference-data/positions'
+      preLoaderRoute: typeof AppReferenceDataPositionsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/reference-data/departments': {
+      id: '/_app/reference-data/departments'
+      path: '/reference-data/departments'
+      fullPath: '/reference-data/departments'
+      preLoaderRoute: typeof AppReferenceDataDepartmentsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/reference-data/contract-types': {
+      id: '/_app/reference-data/contract-types'
+      path: '/reference-data/contract-types'
+      fullPath: '/reference-data/contract-types'
+      preLoaderRoute: typeof AppReferenceDataContractTypesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/reference-data/agencies': {
+      id: '/_app/reference-data/agencies'
+      path: '/reference-data/agencies'
+      fullPath: '/reference-data/agencies'
+      preLoaderRoute: typeof AppReferenceDataAgenciesRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/employees/$employeeId': {
       id: '/_app/employees/$employeeId'
@@ -389,7 +469,6 @@ interface AppSettingsRouteChildren {
   AppSettingsSectionRoute: typeof AppSettingsSectionRoute
   AppSettingsAlertsRoute: typeof AppSettingsAlertsRoute
   AppSettingsBackupRoute: typeof AppSettingsBackupRoute
-  AppSettingsReferenceDataRoute: typeof AppSettingsReferenceDataRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
 }
 
@@ -397,7 +476,6 @@ const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsSectionRoute: AppSettingsSectionRoute,
   AppSettingsAlertsRoute: AppSettingsAlertsRoute,
   AppSettingsBackupRoute: AppSettingsBackupRoute,
-  AppSettingsReferenceDataRoute: AppSettingsReferenceDataRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
 }
 
@@ -417,6 +495,11 @@ interface AppRouteChildren {
   AppOnlineTrainingsRoute: typeof AppOnlineTrainingsRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
+  AppReferenceDataAgenciesRoute: typeof AppReferenceDataAgenciesRoute
+  AppReferenceDataContractTypesRoute: typeof AppReferenceDataContractTypesRoute
+  AppReferenceDataDepartmentsRoute: typeof AppReferenceDataDepartmentsRoute
+  AppReferenceDataPositionsRoute: typeof AppReferenceDataPositionsRoute
+  AppReferenceDataWorkLocationsRoute: typeof AppReferenceDataWorkLocationsRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -431,6 +514,11 @@ const AppRouteChildren: AppRouteChildren = {
   AppOnlineTrainingsRoute: AppOnlineTrainingsRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
+  AppReferenceDataAgenciesRoute: AppReferenceDataAgenciesRoute,
+  AppReferenceDataContractTypesRoute: AppReferenceDataContractTypesRoute,
+  AppReferenceDataDepartmentsRoute: AppReferenceDataDepartmentsRoute,
+  AppReferenceDataPositionsRoute: AppReferenceDataPositionsRoute,
+  AppReferenceDataWorkLocationsRoute: AppReferenceDataWorkLocationsRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
