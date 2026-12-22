@@ -254,7 +254,12 @@
         "medicalVisit": "Visita medica",
         "training": "Formacion",
         "authorization": "Autorizacion de conduccion",
-        "document": "Documento"
+        "document": "Documento",
+        "contractType": "Tipo de contrato",
+        "position": "Puesto",
+        "department": "Departamento",
+        "workLocation": "Lugar de trabajo",
+        "agency": "Agencia"
       }
     },
     "backup": {

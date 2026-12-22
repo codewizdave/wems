@@ -133,7 +133,7 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
   const archive = async (item: ReferenceItem) => {
     try {
       await initORPC()
-      await getORPCClient().archiveReferenceItem({ kind, id: item.id })
+      await getORPCClient().archiveRecord({ type: kind, id: item.id })
     } catch {
       setError(t("ui.reference.archiveFailed"))
       return

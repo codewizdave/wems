@@ -6,7 +6,7 @@ export const recordHistory = sqliteTable(
   {
     id: integer('id').primaryKey({ autoIncrement: true }),
     recordType: text('record_type', {
-      enum: ['employee', 'contract', 'caces_qualification', 'medical_visit', 'training_record', 'driving_authorization', 'driving_restriction', 'document'],
+      enum: ['employee', 'contract', 'caces_qualification', 'medical_visit', 'training_record', 'driving_authorization', 'driving_restriction', 'document', 'contractType', 'position', 'department', 'workLocation', 'agency'],
     }).notNull(),
     recordId: integer('record_id').notNull(),
     eventType: text('event_type', {

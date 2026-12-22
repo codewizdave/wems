@@ -35,7 +35,7 @@ function day(value: string) {
 
 const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024
 const ALLOWED_DOCUMENT_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])
-const archiveType = z.enum(['employee', 'contract', 'caces', 'medicalVisit', 'training', 'authorization', 'document'])
+const archiveType = z.enum(['employee', 'contract', 'caces', 'medicalVisit', 'training', 'authorization', 'document', 'contractType', 'position', 'department', 'workLocation', 'agency'])
 type ArchiveType = z.infer<typeof archiveType>
 
 function historyType(type: ArchiveType) {
@@ -44,6 +44,11 @@ function historyType(type: ArchiveType) {
     case 'medicalVisit': return 'medical_visit'
     case 'training': return 'training_record'
     case 'authorization': return 'driving_authorization'
+    case 'contractType': return 'contractType'
+    case 'position': return 'position'
+    case 'department': return 'department'
+    case 'workLocation': return 'workLocation'
+    case 'agency': return 'agency'
     default: return type
   }
 }
@@ -174,6 +179,11 @@ export function createRecordsRoutes(db: AppDatabase, documentDirectory?: string,
     else if (input.type === 'medicalVisit') updated = db.update(medicalVisits).set({ archivedAt: now, updatedAt: now }).where(eq(medicalVisits.id, input.id)).run().changes > 0
     else if (input.type === 'training') updated = db.update(trainingRecords).set({ archivedAt: now, updatedAt: now }).where(eq(trainingRecords.id, input.id)).run().changes > 0
     else if (input.type === 'authorization') updated = db.update(drivingAuthorizations).set({ archivedAt: now, updatedAt: now }).where(eq(drivingAuthorizations.id, input.id)).run().changes > 0
+    else if (input.type === 'contractType') updated = db.update(contractTypes).set({ isActive: false, archivedAt: now, updatedAt: now }).where(eq(contractTypes.id, input.id)).run().changes > 0
+    else if (input.type === 'position') updated = db.update(positions).set({ isActive: false, archivedAt: now, updatedAt: now }).where(eq(positions.id, input.id)).run().changes > 0
+    else if (input.type === 'department') updated = db.update(departments).set({ isActive: false, archivedAt: now, updatedAt: now }).where(eq(departments.id, input.id)).run().changes > 0
+    else if (input.type === 'workLocation') updated = db.update(workLocations).set({ isActive: false, archivedAt: now, updatedAt: now }).where(eq(workLocations.id, input.id)).run().changes > 0
+    else if (input.type === 'agency') updated = db.update(agencies).set({ isActive: false, archivedAt: now, updatedAt: now }).where(eq(agencies.id, input.id)).run().changes > 0
     else updated = db.update(documents).set({ archivedAt: now }).where(eq(documents.id, input.id)).run().changes > 0
     if (updated) db.insert(recordHistory).values({ recordType: historyType(input.type), recordId: input.id, eventType: 'archived', details: 'Archived from the application' }).run()
     return updated ? { type: input.type, id: input.id, archivedAt: now } : null
@@ -187,6 +197,11 @@ export function createRecordsRoutes(db: AppDatabase, documentDirectory?: string,
     trainings: db.select({ id: trainingRecords.id, label: employees.firstName, detail: r489Categories.label, archivedAt: trainingRecords.archivedAt }).from(trainingRecords).innerJoin(employees, eq(trainingRecords.employeeId, employees.id)).innerJoin(r489Categories, eq(trainingRecords.categoryId, r489Categories.id)).where(isNotNull(trainingRecords.archivedAt)).all(),
     authorizations: db.select({ id: drivingAuthorizations.id, label: employees.firstName, detail: r489Categories.label, archivedAt: drivingAuthorizations.archivedAt }).from(drivingAuthorizations).innerJoin(employees, eq(drivingAuthorizations.employeeId, employees.id)).innerJoin(r489Categories, eq(drivingAuthorizations.categoryId, r489Categories.id)).where(isNotNull(drivingAuthorizations.archivedAt)).all(),
     documents: db.select({ id: documents.id, label: documents.originalName, detail: documents.mimeType, archivedAt: documents.archivedAt }).from(documents).where(isNotNull(documents.archivedAt)).all(),
+    contractTypes: db.select({ id: contractTypes.id, label: contractTypes.name, detail: contractTypes.code, archivedAt: contractTypes.archivedAt }).from(contractTypes).where(isNotNull(contractTypes.archivedAt)).all(),
+    positions: db.select({ id: positions.id, label: positions.name, detail: positions.code, archivedAt: positions.archivedAt }).from(positions).where(isNotNull(positions.archivedAt)).all(),
+    departments: db.select({ id: departments.id, label: departments.name, detail: departments.code, archivedAt: departments.archivedAt }).from(departments).where(isNotNull(departments.archivedAt)).all(),
+    workLocations: db.select({ id: workLocations.id, label: workLocations.name, detail: workLocations.code, archivedAt: workLocations.archivedAt }).from(workLocations).where(isNotNull(workLocations.archivedAt)).all(),
+    agencies: db.select({ id: agencies.id, label: agencies.name, detail: agencies.code, archivedAt: agencies.archivedAt }).from(agencies).where(isNotNull(agencies.archivedAt)).all(),
   }))
 
   const restoreRecord = os.input(z.object({ type: archiveType, id })).handler(({ input }) => {
@@ -198,6 +213,11 @@ export function createRecordsRoutes(db: AppDatabase, documentDirectory?: string,
     else if (input.type === 'medicalVisit') restored = db.update(medicalVisits).set({ archivedAt: null, updatedAt: now }).where(eq(medicalVisits.id, input.id)).run().changes > 0
     else if (input.type === 'training') restored = db.update(trainingRecords).set({ archivedAt: null, updatedAt: now }).where(eq(trainingRecords.id, input.id)).run().changes > 0
     else if (input.type === 'authorization') restored = db.update(drivingAuthorizations).set({ archivedAt: null, updatedAt: now }).where(eq(drivingAuthorizations.id, input.id)).run().changes > 0
+    else if (input.type === 'contractType') restored = db.update(contractTypes).set({ isActive: true, archivedAt: null, updatedAt: now }).where(eq(contractTypes.id, input.id)).run().changes > 0
+    else if (input.type === 'position') restored = db.update(positions).set({ isActive: true, archivedAt: null, updatedAt: now }).where(eq(positions.id, input.id)).run().changes > 0
+    else if (input.type === 'department') restored = db.update(departments).set({ isActive: true, archivedAt: null, updatedAt: now }).where(eq(departments.id, input.id)).run().changes > 0
+    else if (input.type === 'workLocation') restored = db.update(workLocations).set({ isActive: true, archivedAt: null, updatedAt: now }).where(eq(workLocations.id, input.id)).run().changes > 0
+    else if (input.type === 'agency') restored = db.update(agencies).set({ isActive: true, archivedAt: null, updatedAt: now }).where(eq(agencies.id, input.id)).run().changes > 0
     else restored = db.update(documents).set({ archivedAt: null }).where(eq(documents.id, input.id)).run().changes > 0
     if (restored) db.insert(recordHistory).values({ recordType: historyType(input.type), recordId: input.id, eventType: 'restored', details: 'Restored from archives' }).run()
     return restored ? { type: input.type, id: input.id, archivedAt: null } : null
@@ -214,7 +234,7 @@ export function createRecordsRoutes(db: AppDatabase, documentDirectory?: string,
         return deleted.changes > 0
       })
     }
-    const tables = { employee: employees, contract: contracts, caces: cacesQualifications, medicalVisit: medicalVisits, training: trainingRecords, authorization: drivingAuthorizations, document: documents }
+    const tables = { employee: employees, contract: contracts, caces: cacesQualifications, medicalVisit: medicalVisits, training: trainingRecords, authorization: drivingAuthorizations, document: documents, contractType: contractTypes, position: positions, department: departments, workLocation: workLocations, agency: agencies }
     const file = input.type === 'document' ? db.select({ storageKey: documents.storageKey }).from(documents).where(eq(documents.id, input.id)).get() : undefined
     let fileContents: Buffer | undefined
     let fileWasRemoved = false

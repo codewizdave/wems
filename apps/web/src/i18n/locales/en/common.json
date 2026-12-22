@@ -254,7 +254,12 @@
         "medicalVisit": "Medical visit",
         "training": "Training",
         "authorization": "Driving authorization",
-        "document": "Document"
+        "document": "Document",
+        "contractType": "Contract type",
+        "position": "Position",
+        "department": "Department",
+        "workLocation": "Work location",
+        "agency": "Agency"
       }
     },
     "backup": {

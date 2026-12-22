@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, useRouterState } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
 import { RotateCcw } from "lucide-react"
 import { DropdownMenuItem } from "@electron-template/ui/components/dropdown-menu"
@@ -23,6 +23,11 @@ type ArchiveType =
   | "training"
   | "authorization"
   | "document"
+  | "contractType"
+  | "position"
+  | "department"
+  | "workLocation"
+  | "agency"
 type ArchiveRow = {
   id: number
   type: ArchiveType
@@ -36,6 +41,9 @@ export const Route = createFileRoute("/_app/archives")({
 
 function ArchivesPage() {
   const { t, i18n } = useTranslation()
+  const locationPath = useRouterState({
+    select: (state) => state.location.pathname,
+  })
   const [rows, setRows] = useState<Array<ArchiveRow>>([])
   const [query, setQuery] = useState("")
   const [error, setError] = useState("")
@@ -69,14 +77,36 @@ function ArchivesPage() {
           ...row,
           type: "document" as const,
         })),
+        ...archives.contractTypes.map((row) => ({
+          ...row,
+          detail: row.detail ?? "",
+          type: "contractType" as const,
+        })),
+        ...archives.positions.map((row) => ({
+          ...row,
+          type: "position" as const,
+        })),
+        ...archives.departments.map((row) => ({
+          ...row,
+          type: "department" as const,
+        })),
+        ...archives.workLocations.map((row) => ({
+          ...row,
+          type: "workLocation" as const,
+        })),
+        ...archives.agencies.map((row) => ({
+          ...row,
+          type: "agency" as const,
+        })),
       ]
         .filter((row) => row.archivedAt !== null)
         .map((row) => ({ ...row, archivedAt: new Date(row.archivedAt ?? 0) }))
     )
   }
   useEffect(() => {
+    setError("")
     void load().catch(() => setError(t("ui.archives.loadFailed")))
-  }, [])
+  }, [locationPath])
   const restore = async (row: ArchiveRow) => {
     try {
       await initORPC()
