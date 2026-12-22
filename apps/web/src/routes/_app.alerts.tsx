@@ -3,7 +3,12 @@ import { createFileRoute } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 import type { ColumnDef } from "@tanstack/react-table"
 import { Button } from "@electron-template/ui/components/button"
-import { DataTable } from "@/components/data-table"
+import { Input } from "@electron-template/ui/components/input"
+import {
+  DataTable,
+  DataTableCard,
+  DataTableToolbar,
+} from "@/components/data-table"
 import type { DataTableFeatures } from "@/components/data-table"
 import { getORPCClient, initORPC } from "@/lib/orpc"
 
@@ -26,6 +31,7 @@ export const Route = createFileRoute("/_app/alerts")({ component: AlertsPage })
 function AlertsPage() {
   const { i18n, t } = useTranslation()
   const [alerts, setAlerts] = useState<Array<Alert>>([])
+  const [query, setQuery] = useState("")
   const [error, setError] = useState("")
   useEffect(() => {
     void (async () => {
@@ -139,6 +145,18 @@ function AlertsPage() {
         return t("ui.alerts.recordTypes.contract", { type: record.type })
     }
   }
+  const filteredAlerts = alerts.filter((alert) =>
+    [
+      alert.employee,
+      formatRecord(alert.record),
+      alert.date.toLocaleDateString(i18n.language, { timeZone: "UTC" }),
+      String(alert.days),
+      t(`ui.alerts.levels.${alert.level}`),
+    ]
+      .join(" ")
+      .toLocaleLowerCase(i18n.language)
+      .includes(query.trim().toLocaleLowerCase(i18n.language))
+  )
   const columns: Array<ColumnDef<DataTableFeatures, Alert>> = [
     {
       accessorKey: "level",
@@ -197,50 +215,62 @@ function AlertsPage() {
           </div>
         ))}
       </section>
-      <section className="overflow-hidden rounded-xl border bg-card">
+      <DataTableToolbar
+        search={
+          <Input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t("ui.alerts.search")}
+            aria-label={t("ui.alerts.search")}
+            className="w-full sm:max-w-sm"
+          />
+        }
+      >
+        <Button
+          variant="outline"
+          onClick={() => {
+            const body = [
+              [
+                t("ui.alerts.level"),
+                t("ui.alerts.employee"),
+                t("ui.alerts.record"),
+                t("ui.alerts.validUntil"),
+                t("ui.alerts.days"),
+              ]
+                .map((value) => `"${value.replaceAll('"', '""')}"`)
+                .join(","),
+              ...filteredAlerts.map((item) =>
+                [
+                  t(`ui.alerts.levels.${item.level}`),
+                  item.employee,
+                  formatRecord(item.record),
+                  item.date.toISOString().slice(0, 10),
+                  item.days,
+                ]
+                  .map((value) => `"${String(value).replaceAll('"', '""')}"`)
+                  .join(",")
+              ),
+            ].join("\r\n")
+            const url = URL.createObjectURL(
+              new Blob([body], { type: "text/csv" })
+            )
+            const link = document.createElement("a")
+            link.href = url
+            link.download = "alerts.csv"
+            link.click()
+            URL.revokeObjectURL(url)
+          }}
+        >
+          {t("ui.alerts.export")}
+        </Button>
+      </DataTableToolbar>
+      <DataTableCard>
         <DataTable
           columns={columns}
-          data={alerts}
+          data={filteredAlerts}
           emptyMessage={t("ui.alerts.empty")}
         />
-      </section>
-      <Button
-        variant="outline"
-        onClick={() => {
-          const body = [
-            [
-              t("ui.alerts.level"),
-              t("ui.alerts.employee"),
-              t("ui.alerts.record"),
-              t("ui.alerts.validUntil"),
-              t("ui.alerts.days"),
-            ]
-              .map((value) => `"${value.replaceAll('"', '""')}"`)
-              .join(","),
-            ...alerts.map((item) =>
-              [
-                t(`ui.alerts.levels.${item.level}`),
-                item.employee,
-                formatRecord(item.record),
-                item.date.toISOString().slice(0, 10),
-                item.days,
-              ]
-                .map((value) => `"${String(value).replaceAll('"', '""')}"`)
-                .join(",")
-            ),
-          ].join("\r\n")
-          const url = URL.createObjectURL(
-            new Blob([body], { type: "text/csv" })
-          )
-          const link = document.createElement("a")
-          link.href = url
-          link.download = "alerts.csv"
-          link.click()
-          URL.revokeObjectURL(url)
-        }}
-      >
-        {t("ui.alerts.export")}
-      </Button>
+      </DataTableCard>
     </main>
   )
 }

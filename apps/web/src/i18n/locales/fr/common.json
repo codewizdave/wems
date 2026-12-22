@@ -209,6 +209,7 @@
       "record": "Élément",
       "validUntil": "Valide jusqu’au",
       "days": "Jours",
+      "search": "Rechercher dans les alertes",
       "export": "Exporter les alertes en CSV",
       "loadFailed": "Impossible de charger les alertes.",
       "levels": {
@@ -231,6 +232,7 @@
       "record": "Élément",
       "type": "Type",
       "archived": "Archivé le",
+      "search": "Rechercher dans les archives",
       "actions": "Actions",
       "restore": "Restaurer",
       "delete": "Supprimer définitivement",

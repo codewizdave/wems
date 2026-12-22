@@ -209,6 +209,7 @@
       "record": "Record",
       "validUntil": "Valid until",
       "days": "Days",
+      "search": "Search alerts",
       "export": "Export alerts CSV",
       "loadFailed": "Alerts could not be loaded.",
       "levels": {
@@ -231,6 +232,7 @@
       "record": "Record",
       "type": "Type",
       "archived": "Archived",
+      "search": "Search archives",
       "actions": "Actions",
       "restore": "Restore",
       "delete": "Delete permanently",

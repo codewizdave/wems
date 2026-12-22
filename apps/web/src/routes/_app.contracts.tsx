@@ -12,7 +12,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@electron-template/ui/components/dialog"
-import { DataTable } from "@/components/data-table"
+import {
+  DataTable,
+  DataTableCard,
+  DataTableToolbar,
+} from "@/components/data-table"
 import type { DataTableFeatures } from "@/components/data-table"
 import { getORPCClient, initORPC } from "@/lib/orpc"
 
@@ -480,11 +484,44 @@ function ContractsPage() {
         </div>
       )}
 
-      <div className="flex justify-end">
+      <DataTableToolbar
+        search={
+          <>
+            <Input
+              aria-label={t("contracts.search")}
+              className="w-full max-w-xs"
+              placeholder={t("contracts.search")}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <select
+              aria-label={t("contracts.filterStatus")}
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value)}
+              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            >
+              <option value="all">{t("contracts.allStatuses")}</option>
+              {(
+                [
+                  "draft",
+                  "scheduled",
+                  "active",
+                  "completed",
+                  "terminated_early",
+                ] as const
+              ).map((status) => (
+                <option key={status} value={status}>
+                  {t(`contracts.statuses.${status}`)}
+                </option>
+              ))}
+            </select>
+          </>
+        }
+      >
         <Button onClick={() => setDialogOpen(true)}>
           {t("contracts.add")}
         </Button>
-      </div>
+      </DataTableToolbar>
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-4xl">
           <DialogHeader>
@@ -629,40 +666,7 @@ function ContractsPage() {
         </DialogContent>
       </Dialog>
 
-      <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
-          <h2 className="font-medium">{t("contracts.listTitle")}</h2>
-          <div className="flex flex-wrap gap-2">
-            <Input
-              aria-label={t("contracts.search")}
-              className="max-w-xs"
-              placeholder={t("contracts.search")}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-            <select
-              aria-label={t("contracts.filterStatus")}
-              value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
-              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-            >
-              <option value="all">{t("contracts.allStatuses")}</option>
-              {(
-                [
-                  "draft",
-                  "scheduled",
-                  "active",
-                  "completed",
-                  "terminated_early",
-                ] as const
-              ).map((status) => (
-                <option key={status} value={status}>
-                  {t(`contracts.statuses.${status}`)}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+      <DataTableCard>
         {loading ? (
           <p className="px-5 py-8 text-center text-sm text-muted-foreground">
             {t("common.loading")}
@@ -715,7 +719,7 @@ function ContractsPage() {
             )}
           </div>
         )}
-      </section>
+      </DataTableCard>
     </main>
   )
 }

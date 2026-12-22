@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import {
   createSortedRowModel,
   rowSortingFeature,
@@ -17,6 +18,31 @@ export const dataTableFeatures = tableFeatures({
   },
 })
 export type DataTableFeatures = typeof dataTableFeatures
+
+export function DataTableToolbar({
+  search,
+  children,
+}: {
+  search: ReactNode
+  children?: ReactNode
+}) {
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+        {search}
+      </div>
+      {children && <div className="flex flex-wrap gap-2">{children}</div>}
+    </div>
+  )
+}
+
+export function DataTableCard({ children }: { children: ReactNode }) {
+  return (
+    <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
+      {children}
+    </section>
+  )
+}
 
 export function DataTable<TData extends RowData>({
   columns,

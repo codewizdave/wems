@@ -17,7 +17,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@electron-template/ui/components/dialog"
-import { DataTable } from "@/components/data-table"
+import {
+  DataTable,
+  DataTableCard,
+  DataTableToolbar,
+} from "@/components/data-table"
 import type { DataTableFeatures } from "@/components/data-table"
 import { getORPCClient, initORPC } from "@/lib/orpc"
 
@@ -294,11 +298,21 @@ function EmployeesPage() {
           </p>
         )}
 
-        <div className="flex justify-end">
+        <DataTableToolbar
+          search={
+            <Input
+              aria-label={t("employees.search")}
+              className="w-full max-w-xs"
+              placeholder={t("employees.search")}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          }
+        >
           <Button onClick={() => setDialogOpen(true)}>
             {t("employees.add")}
           </Button>
-        </div>
+        </DataTableToolbar>
         <Dialog
           open={dialogOpen}
           onOpenChange={(open) => {
@@ -443,17 +457,7 @@ function EmployeesPage() {
           </DialogContent>
         </Dialog>
 
-        <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
-            <h2 className="font-medium">{t("employees.directory")}</h2>
-            <Input
-              aria-label={t("employees.search")}
-              className="max-w-xs"
-              placeholder={t("employees.search")}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </div>
+        <DataTableCard>
           {loading ? (
             <p className="px-5 py-8 text-center text-sm text-muted-foreground">
               {t("common.loading")}
@@ -465,7 +469,7 @@ function EmployeesPage() {
               emptyMessage={t("employees.empty")}
             />
           )}
-        </section>
+        </DataTableCard>
       </main>
       <Outlet />
     </>

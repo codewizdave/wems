@@ -12,7 +12,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@electron-template/ui/components/dialog"
-import { DataTable } from "@/components/data-table"
+import {
+  DataTable,
+  DataTableCard,
+  DataTableToolbar,
+} from "@/components/data-table"
 import type { DataTableFeatures } from "@/components/data-table"
 import type { ColumnDef } from "@tanstack/react-table"
 import { getORPCClient, initORPC } from "@/lib/orpc"
@@ -523,52 +527,53 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
           {error}
         </p>
       )}
-      <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
-        {refreshFailed && (
-          <div
-            className="flex items-center justify-between gap-3 border-b px-5 py-3 text-sm"
-            role="alert"
-          >
-            <span>{t("common.refreshFailed")}</span>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                void reload()
-                  .then(() => {
-                    setRefreshFailed(false)
-                    setError("")
-                  })
-                  .catch(() => setError(t("common.refreshFailed")))
-              }
-            >
-              {t("contracts.retryRefresh")}
-            </Button>
-          </div>
-        )}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
+      <DataTableToolbar
+        search={
           <Input
             aria-label={t("ui.records.search")}
-            className="max-w-xs"
+            className="w-full max-w-xs"
             placeholder={t("ui.records.search")}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={exportCsv}>
-              <Download /> {t("ui.records.exportCsv")}
-            </Button>
-            <Button variant="outline" onClick={exportExcel}>
-              <Download /> {t("ui.records.exportExcel")}
-            </Button>
-            <Button onClick={() => setOpen(true)}>
-              <Plus />{" "}
-              {resource === "documents"
-                ? t("ui.records.upload")
-                : t("ui.records.addRecord")}
-            </Button>
-          </div>
+        }
+      >
+        <Button variant="outline" onClick={exportCsv}>
+          <Download /> {t("ui.records.exportCsv")}
+        </Button>
+        <Button variant="outline" onClick={exportExcel}>
+          <Download /> {t("ui.records.exportExcel")}
+        </Button>
+        <Button onClick={() => setOpen(true)}>
+          <Plus />{" "}
+          {resource === "documents"
+            ? t("ui.records.upload")
+            : t("ui.records.addRecord")}
+        </Button>
+      </DataTableToolbar>
+      {refreshFailed && (
+        <div
+          className="flex items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm"
+          role="alert"
+        >
+          <span>{t("common.refreshFailed")}</span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              void reload()
+                .then(() => {
+                  setRefreshFailed(false)
+                  setError("")
+                })
+                .catch(() => setError(t("common.refreshFailed")))
+            }
+          >
+            {t("contracts.retryRefresh")}
+          </Button>
         </div>
+      )}
+      <DataTableCard>
         {loading ? (
           <p className="px-5 py-8 text-center text-sm text-muted-foreground">
             {t("common.loading")}
@@ -580,7 +585,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
             emptyMessage={t("ui.records.empty")}
           />
         )}
-      </section>
+      </DataTableCard>
       {resource === "driving-authorizations" && (
         <section className="grid gap-4 rounded-xl border bg-card p-5">
           <div>

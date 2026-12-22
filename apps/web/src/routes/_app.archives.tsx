@@ -3,7 +3,12 @@ import { useTranslation } from "react-i18next"
 import { createFileRoute } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
 import { Button } from "@electron-template/ui/components/button"
-import { DataTable } from "@/components/data-table"
+import { Input } from "@electron-template/ui/components/input"
+import {
+  DataTable,
+  DataTableCard,
+  DataTableToolbar,
+} from "@/components/data-table"
 import type { DataTableFeatures } from "@/components/data-table"
 import { getORPCClient, initORPC } from "@/lib/orpc"
 
@@ -29,6 +34,7 @@ export const Route = createFileRoute("/_app/archives")({
 function ArchivesPage() {
   const { t, i18n } = useTranslation()
   const [rows, setRows] = useState<Array<ArchiveRow>>([])
+  const [query, setQuery] = useState("")
   const [error, setError] = useState("")
   const load = async () => {
     await initORPC()
@@ -95,6 +101,17 @@ function ArchivesPage() {
       setError(t("ui.archives.deleteFailed"))
     }
   }
+  const filteredRows = rows.filter((row) =>
+    [
+      row.label,
+      row.detail,
+      t(`ui.archives.types.${row.type}`),
+      row.archivedAt.toLocaleDateString(i18n.language),
+    ]
+      .join(" ")
+      .toLocaleLowerCase(i18n.language)
+      .includes(query.trim().toLocaleLowerCase(i18n.language))
+  )
   const columns: Array<ColumnDef<DataTableFeatures, ArchiveRow>> = [
     {
       accessorFn: (row) => `${row.label} ${row.detail}`,
@@ -151,13 +168,24 @@ function ArchivesPage() {
           {error}
         </p>
       )}
-      <section className="overflow-hidden rounded-xl border bg-card">
+      <DataTableToolbar
+        search={
+          <Input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t("ui.archives.search")}
+            aria-label={t("ui.archives.search")}
+            className="w-full sm:max-w-sm"
+          />
+        }
+      />
+      <DataTableCard>
         <DataTable
           columns={columns}
-          data={rows}
+          data={filteredRows}
           emptyMessage={t("ui.archives.empty")}
         />
-      </section>
+      </DataTableCard>
     </main>
   )
 }

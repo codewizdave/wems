@@ -209,6 +209,7 @@
       "record": "Registro",
       "validUntil": "Válido hasta",
       "days": "Días",
+      "search": "Buscar alertas",
       "export": "Exportar alertas CSV",
       "loadFailed": "No se pudieron cargar las alertas.",
       "levels": {
@@ -231,6 +232,7 @@
       "record": "Registro",
       "type": "Tipo",
       "archived": "Archivado",
+      "search": "Buscar archivos",
       "actions": "Acciones",
       "restore": "Restaurar",
       "delete": "Eliminar permanentemente",
