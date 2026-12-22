@@ -18,6 +18,7 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -207,6 +208,8 @@ function NavItem({ to, routeId, icon: Icon, labelKey, tooltipKey }: NavItem) {
 }
 
 export function AppSidebar() {
+  const { t } = useTranslation()
+
   return (
     <Sidebar collapsible="icon" className="top-8! h-[calc(100vh-2rem)]!">
       <SidebarHeader className="h-12 border-b border-border">
@@ -221,6 +224,7 @@ export function AppSidebar() {
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
+          <SidebarGroupLabel>{t("nav.sections.management")}</SidebarGroupLabel>
           <SidebarMenu>
             {navItems
               .filter((item) => item.section === "people")
@@ -230,6 +234,7 @@ export function AppSidebar() {
           </SidebarMenu>
         </SidebarGroup>
         <SidebarGroup>
+          <SidebarGroupLabel>{t("nav.sections.records")}</SidebarGroupLabel>
           <SidebarMenu>
             {navItems
               .filter((item) => item.section === "records")
@@ -239,6 +244,9 @@ export function AppSidebar() {
           </SidebarMenu>
         </SidebarGroup>
         <SidebarGroup>
+          <SidebarGroupLabel>
+            {t("nav.sections.referenceData")}
+          </SidebarGroupLabel>
           <SidebarMenu>
             {navItems
               .filter((item) => item.section === "reference")

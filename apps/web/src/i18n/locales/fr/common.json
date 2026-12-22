@@ -20,6 +20,11 @@
     "alertSettings": "Seuils d’alerte",
     "backup": "Sauvegarde et export",
     "settings": "Paramètres",
+    "sections": {
+      "management": "Gestion",
+      "records": "Suivi des salariés",
+      "referenceData": "Données de référence"
+    },
     "reference": {
       "contractTypes": "Types de contrat",
       "positions": "Postes",

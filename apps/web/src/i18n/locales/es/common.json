@@ -20,6 +20,11 @@
     "alertSettings": "Umbrales de alerta",
     "backup": "Copias de seguridad y exportación",
     "settings": "Ajustes",
+    "sections": {
+      "management": "Gestión",
+      "records": "Seguimiento de empleados",
+      "referenceData": "Datos de referencia"
+    },
     "reference": {
       "contractTypes": "Tipos de contrato",
       "positions": "Puestos",

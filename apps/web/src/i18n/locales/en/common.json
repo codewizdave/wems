@@ -20,6 +20,11 @@
     "alertSettings": "Alert thresholds",
     "backup": "Backup and export",
     "settings": "Settings",
+    "sections": {
+      "management": "Management",
+      "records": "Employee records",
+      "referenceData": "Reference data"
+    },
     "reference": {
       "contractTypes": "Contract types",
       "positions": "Positions",
