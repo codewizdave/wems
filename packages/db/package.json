@@ -13,6 +13,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "require": "./dist/index.js"
+    },
+    "./development-seed": {
+      "types": "./dist/development-seed.d.ts",
+      "import": "./dist/development-seed.js",
+      "require": "./dist/development-seed.js"
     }
   },
   "scripts": {
@@ -33,8 +38,9 @@
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.13",
+    "drizzle-seed": "0.3.1",
     "drizzle-kit": "^0.31.10",
-    "vitest": "^4.0.0",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vitest": "^4.0.0"
   }
 }

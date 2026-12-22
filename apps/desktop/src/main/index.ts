@@ -36,7 +36,7 @@ function updateFeed(): { provider: 'github'; owner: string; repo: string } | { p
 }
 
 const mainDirectory = dirname(fileURLToPath(import.meta.url))
-const dataPath = join(app.getPath('userData'), 'data')
+const dataPath = join(app.getPath('userData'), app.isPackaged ? 'data' : 'data-development')
 const handle = initDatabase({ dataPath })
 
 const router = createRouter(handle.db, settingsStore, join(dataPath, 'documents'), () => createLocalBackup(handle, dataPath, 'manual'))
@@ -206,6 +206,10 @@ app.whenReady().then(async () => {
   // Use SQLite's online backup API so WAL contents are included before schema changes.
   await backupDatabase(handle, dataPath, app.getVersion())
   runMigrations(handle.db)
+  if (!app.isPackaged) {
+    const { seedDevelopmentData } = await import('@electron-template/db/development-seed')
+    await seedDevelopmentData(handle.db, dataPath)
+  }
   try {
     await createLocalBackup(handle, dataPath, 'weekly')
   } catch (error) {

@@ -15,7 +15,7 @@ export default defineConfig({
           index: resolve(__dirname, 'src/main/index.ts')
         },
         output: { format: 'es', entryFileNames: 'index.mjs' },
-        external: ['electron', 'better-sqlite3', '@electron-template/api', '@electron-template/db', '@electron-template/sdk']
+        external: ['electron', 'better-sqlite3', '@electron-template/api', '@electron-template/db', '@electron-template/db/development-seed', '@electron-template/sdk']
       }
     }
   },
