@@ -23,6 +23,7 @@ export function CacesCategoryBadge({
     <ReferenceBadge
       name={label}
       color={code ? categoryColors.get(code) : undefined}
+      noWrap
     />
   )
 }
