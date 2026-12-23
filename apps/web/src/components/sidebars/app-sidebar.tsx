@@ -44,6 +44,7 @@ type NavItem = {
     | "/reference-data/departments"
     | "/reference-data/work-locations"
     | "/reference-data/agencies"
+    | "/reference-data/caces-categories"
     | "/settings"
   routeId:
     | "/_app/employees"
@@ -60,6 +61,7 @@ type NavItem = {
     | "/_app/reference-data/departments"
     | "/_app/reference-data/work-locations"
     | "/_app/reference-data/agencies"
+    | "/_app/reference-data/caces-categories"
     | "/_app/settings"
   icon: LucideIcon
   labelKey: string
@@ -186,6 +188,14 @@ export const navItems: Array<NavItem> = [
     icon: Files,
     labelKey: "nav.reference.agencies",
     tooltipKey: "nav.reference.agencies",
+    section: "reference",
+  },
+  {
+    to: "/reference-data/caces-categories",
+    routeId: "/_app/reference-data/caces-categories",
+    icon: Forklift,
+    labelKey: "ui.cacesCategories.title",
+    tooltipKey: "ui.cacesCategories.title",
     section: "reference",
   },
 ]
