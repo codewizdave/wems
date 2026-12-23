@@ -33,6 +33,24 @@
       "agencies": "Agences"
     }
   },
+  "agencyWork": {
+    "agency": "Agence d’intérim",
+    "allAgencies": "Toutes les agences",
+    "engagement": "Affectation",
+    "internal": "Interne",
+    "temporary": "Intérim",
+    "unassigned": "Aucune affectation en cours",
+    "activeWorkers": "Intérimaires en mission",
+    "endsSoon": "Fins de mission à 30 jours",
+    "contact": "Contact",
+    "contactName": "Nom du contact",
+    "contactEmail": "E-mail du contact",
+    "contactPhone": "Téléphone du contact",
+    "code": "Code de référence",
+    "viewAssignments": "Voir les missions",
+    "archiveInUse_one": "Cette agence a {{count}} mission en cours. Elle restera associée à cette mission et ne pourra plus être sélectionnée pour de nouvelles missions.",
+    "archiveInUse_other": "Cette agence a {{count}} missions en cours. Elle restera associée à ces missions et ne pourra plus être sélectionnée pour de nouvelles missions."
+  },
   "common": {
     "pagination": {
       "label": "Pagination du tableau",

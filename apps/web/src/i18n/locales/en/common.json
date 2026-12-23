@@ -33,6 +33,24 @@
       "agencies": "Agencies"
     }
   },
+  "agencyWork": {
+    "agency": "Staffing agency",
+    "allAgencies": "All agencies",
+    "engagement": "Engagement",
+    "internal": "Direct hire",
+    "temporary": "Agency worker",
+    "unassigned": "No current assignment",
+    "activeWorkers": "Workers on assignment",
+    "endsSoon": "Assignments ending within 30 days",
+    "contact": "Contact",
+    "contactName": "Contact name",
+    "contactEmail": "Contact email",
+    "contactPhone": "Contact phone",
+    "code": "Reference code",
+    "viewAssignments": "View assignments",
+    "archiveInUse_one": "This agency has {{count}} active assignment. Archiving the agency preserves the assignment and removes the agency from the choices for new assignments.",
+    "archiveInUse_other": "This agency has {{count}} active assignments. Archiving the agency preserves the assignments and removes the agency from the choices for new assignments."
+  },
   "common": {
     "pagination": {
       "label": "Table pagination",

@@ -30,6 +30,8 @@ function EmployeeDetailPage() {
     Array<{
       id: number
       contractTypeName: string
+      agencyName: string | null
+      agencyArchivedAt: Date | null
       status: string
       startsOn: Date
       endsOn: Date | null
@@ -293,6 +295,9 @@ function EmployeeDetailPage() {
               >
                 <span>
                   {item.contractTypeName} · {item.status}
+                  {" · "}
+                  {item.agencyName ?? t("agencyWork.internal")}
+                  {item.agencyArchivedAt && ` · ${t("ui.records.archived")}`}
                 </span>
                 <span className="text-muted-foreground">
                   {item.startsOn.toLocaleDateString()} –{" "}

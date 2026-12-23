@@ -29,6 +29,7 @@ import type {
   DataTableFilterOption,
 } from "@/components/data-table.types"
 import { getORPCClient, initORPC } from "@/lib/orpc"
+import { endsWithin30Days, readAgencyId } from "@/lib/agency-assignments"
 
 type Employee = {
   id: number
@@ -48,8 +49,12 @@ type Contract = {
   employeeId: number
   employeeFirstName: string
   employeeLastName: string
+  employeeArchivedAt: Date | null
   contractTypeId: number
   contractTypeName: string
+  agencyId: number | null
+  agencyName: string | null
+  agencyArchivedAt: Date | null
   status: ContractStatus
   startsOn: Date
   endsOn: Date | null
@@ -66,13 +71,28 @@ type StatusHistoryEntry = {
 }
 
 export const Route = createFileRoute("/_app/contracts")({
+  validateSearch: (
+    search: Record<string, unknown>
+  ): {
+    agencyId?: number
+    endsSoon?: boolean
+  } => ({
+    agencyId: readAgencyId(search.agencyId),
+    endsSoon: search.endsSoon === true ? true : undefined,
+  }),
   component: ContractsPage,
 })
 
 function ContractsPage() {
   const { t, i18n } = useTranslation()
+  const { agencyId, endsSoon } = Route.useSearch()
+  const navigate = Route.useNavigate()
   const [employees, setEmployees] = useState<Array<Employee>>([])
   const [contractTypes, setContractTypes] = useState<Array<ContractType>>([])
+  const [agencies, setAgencies] = useState<Array<{ id: number; name: string }>>(
+    []
+  )
+  const [selectedAgencyId, setSelectedAgencyId] = useState("")
   const [contracts, setContracts] = useState<Array<Contract>>([])
   const [editingContract, setEditingContract] = useState<Contract | null>(null)
   const [loading, setLoading] = useState(true)
@@ -142,14 +162,17 @@ function ContractsPage() {
     try {
       await initORPC()
       const client = getORPCClient()
-      const [employeeRows, typeRows, contractRows] = await Promise.all([
-        client.listEmployees(),
-        client.listContractTypes(),
-        client.listContracts(),
-      ])
+      const [employeeRows, typeRows, contractRows, references] =
+        await Promise.all([
+          client.listEmployees(),
+          client.listContractTypes(),
+          client.listContracts(),
+          client.listReferenceData(),
+        ])
       setEmployees(employeeRows)
       setContractTypes(typeRows)
       setContracts(contractRows)
+      setAgencies(references.agencies)
     } catch {
       setError(t("contracts.loadFailed"))
     } finally {
@@ -173,6 +196,7 @@ function ContractsPage() {
       const input = {
         employeeId: Number(data.get("employeeId")),
         contractTypeId: Number(data.get("contractTypeId")),
+        agencyId: selectedAgencyId ? Number(selectedAgencyId) : null,
         startsOn: String(data.get("startsOn") ?? ""),
         endsOn: optionalValue(data, "endsOn"),
         contractReference: optionalValue(data, "contractReference"),
@@ -195,7 +219,12 @@ function ContractsPage() {
               ...created,
               employeeFirstName: employee.firstName,
               employeeLastName: employee.lastName,
+              employeeArchivedAt: null,
               contractTypeName: contractType.name,
+              agencyName:
+                agencies.find((item) => item.id === created.agencyId)?.name ??
+                null,
+              agencyArchivedAt: null,
             },
             ...current,
           ])
@@ -210,6 +239,7 @@ function ContractsPage() {
     setDialogOpen(false)
     setEditingContract(null)
     setSelectedContractTypeId("")
+    setSelectedAgencyId("")
     setSaving(false)
     await refreshLists()
   }
@@ -365,6 +395,8 @@ function ContractsPage() {
     label: t(`contracts.statuses.${status}`),
   }))
   const filteredContracts = contracts.filter((contract) => {
+    if (agencyId !== undefined && contract.agencyId !== agencyId) return false
+    if (endsSoon && !endsWithin30Days(contract)) return false
     const periodEnd = contract.terminatedOn ?? contract.endsOn
     const periodMatches =
       (!periodFrom ||
@@ -381,6 +413,8 @@ function ContractsPage() {
     )
   })
   const hasContractFilters =
+    agencyId !== undefined ||
+    Boolean(endsSoon) ||
     Boolean(query.trim()) ||
     employeeFilters.length > 0 ||
     typeFilters.length > 0 ||
@@ -399,6 +433,14 @@ function ContractsPage() {
       ),
     },
     { accessorKey: "contractTypeName", header: t("contracts.contractType") },
+    {
+      accessorKey: "agencyName",
+      header: t("agencyWork.agency"),
+      cell: ({ row }) =>
+        row.original.agencyName
+          ? `${row.original.agencyName}${row.original.agencyArchivedAt ? ` · ${t("ui.records.archived")}` : ""}`
+          : t("agencyWork.internal"),
+    },
     {
       id: "period",
       header: t("contracts.period"),
@@ -458,6 +500,9 @@ function ContractsPage() {
                 setError("")
                 setEditingContract(contract)
                 setSelectedContractTypeId(String(contract.contractTypeId))
+                setSelectedAgencyId(
+                  contract.agencyId === null ? "" : String(contract.agencyId)
+                )
                 setDialogOpen(true)
               }}
             >
@@ -560,6 +605,7 @@ function ContractsPage() {
               onClick={() => {
                 setEditingContract(null)
                 setSelectedContractTypeId("")
+                setSelectedAgencyId("")
                 setDialogOpen(true)
               }}
             >
@@ -595,6 +641,35 @@ function ContractsPage() {
           value={statusFilters}
           onChange={setStatusFilters}
         />
+        <select
+          aria-label={t("agencyWork.agency")}
+          className="h-9 max-w-full rounded-md border bg-background px-2 text-sm"
+          value={agencyId ?? ""}
+          onChange={(event) =>
+            void navigate({
+              search: { agencyId: readAgencyId(event.target.value), endsSoon },
+            })
+          }
+        >
+          <option value="">{t("agencyWork.allAgencies")}</option>
+          {agencyId !== undefined &&
+            !agencies.some((agency) => agency.id === agencyId) && (
+              <option value={agencyId}>
+                {contracts.find((contract) => contract.agencyId === agencyId)
+                  ?.agencyName ?? t("agencyWork.agency")}
+              </option>
+            )}
+          {agencies.map((agency) => (
+            <option key={agency.id} value={agency.id}>
+              {agency.name}
+            </option>
+          ))}
+        </select>
+        {endsSoon && (
+          <span className="text-sm text-muted-foreground">
+            {t("agencyWork.endsSoon")}
+          </span>
+        )}
         <DataTableDateRangeFilter
           label={t("contracts.period")}
           fromLabel={t("common.from")}
@@ -614,6 +689,7 @@ function ContractsPage() {
               setStatusFilters([])
               setPeriodFrom("")
               setPeriodTo("")
+              void navigate({ search: {} })
             }}
           />
         )}
@@ -720,6 +796,31 @@ function ContractsPage() {
                     ))}
                   </select>
                 </Field>
+                <Field label={t("agencyWork.engagement")}>
+                  <select
+                    className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                    value={selectedAgencyId}
+                    onChange={(event) =>
+                      setSelectedAgencyId(event.target.value)
+                    }
+                  >
+                    <option value="">{t("agencyWork.internal")}</option>
+                    {editingContract?.agencyId &&
+                      !agencies.some(
+                        (agency) => agency.id === editingContract.agencyId
+                      ) && (
+                        <option value={editingContract.agencyId}>
+                          {editingContract.agencyName} ·{" "}
+                          {t("ui.records.archived")}
+                        </option>
+                      )}
+                    {agencies.map((agency) => (
+                      <option key={agency.id} value={agency.id}>
+                        {agency.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
                 <Field label={t("contracts.startsOn")} required>
                   <Input
                     name="startsOn"
@@ -735,7 +836,7 @@ function ContractsPage() {
                 <Field
                   label={t("contracts.endsOn")}
                   hint={
-                    selectedContractType?.isFixedTerm
+                    selectedContractType?.isFixedTerm || selectedAgencyId
                       ? t("contracts.endsOnRequired")
                       : t("contracts.endsOnHint")
                   }
@@ -748,7 +849,10 @@ function ContractsPage() {
                         ? dateInputValue(editingContract.endsOn)
                         : ""
                     }
-                    required={selectedContractType?.isFixedTerm}
+                    required={
+                      selectedContractType?.isFixedTerm ||
+                      Boolean(selectedAgencyId)
+                    }
                   />
                 </Field>
                 <Field label={t("contracts.reference")}>
@@ -845,6 +949,7 @@ function ContractsPage() {
               contract.employeeFirstName,
               contract.employeeLastName,
               contract.contractTypeName,
+              contract.agencyName ?? t("agencyWork.internal"),
               t(`contracts.statuses.${contract.status}`),
               contract.contractReference,
               contract.notes,

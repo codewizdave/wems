@@ -260,7 +260,9 @@ async function seedInitialScenario(db: AppDatabase, dataPath: string): Promise<v
         const departmentId = requireId(departmentByCode.get(fixture.department), fixture.department)
         const workLocationId = requireId(locationByCode.get(fixture.location), fixture.location)
         const contractTypeId = requireId(contractTypeByCode.get(fixture.contract), fixture.contract)
-        requireId(agencyByCode.get(fixture.agency), fixture.agency)
+        const agencyId = fixture.contract === 'DEV-CDD'
+          ? requireId(agencyByCode.get(fixture.agency), fixture.agency)
+          : null
 
         const hiredOn = dateOffset(-900)
         const terminatedOn = fixture.status === 'departed' ? dateOffset(-10) : null
@@ -282,6 +284,7 @@ async function seedInitialScenario(db: AppDatabase, dataPath: string): Promise<v
           .values({
             employeeId: employee.id,
             contractTypeId,
+            agencyId,
             status: fixture.status === 'departed' ? 'completed' : 'active',
             startsOn,
             endsOn: fixture.status === 'departed' ? dateOffset(-10) : fixture.contract === 'DEV-CDD' ? dateOffset(60) : null,
@@ -428,6 +431,8 @@ async function seedExpandedWorkforce(db: AppDatabase, dataPath: string): Promise
   const locationIds = db.select({ id: workLocations.id }).from(workLocations).where(inArray(workLocations.code, ['DEV-NORD', 'DEV-SUD'])).orderBy(workLocations.code).all()
   const categoryIds = new Map(db.select().from(r489Categories).all().map(row => [row.code, row.id]))
   const contractTypeIds = new Map(db.select().from(contractTypes).all().map(row => [row.code, row.id]))
+  const agencyIds = db.select({ id: agencies.id }).from(agencies)
+    .where(inArray(agencies.code, ['DEV-LYON', 'DEV-LILLE'])).orderBy(agencies.code).all()
 
   const documentDirectory = join(dataPath, 'documents')
   await mkdir(documentDirectory, { recursive: true })
@@ -469,12 +474,14 @@ async function seedExpandedWorkforce(db: AppDatabase, dataPath: string): Promise
         const scheduled = !terminatedOn && index % 9 === 0
         const fixedTerm = Boolean(terminatedOn) || index % 3 === 0
         const contractType = fixedTerm ? 'DEV-CDD' : 'DEV-CDI'
+        const agencyId = fixedTerm ? agencyIds[index % agencyIds.length]?.id ?? null : null
         tx.insert(contracts).values({
           employeeId,
           contractTypeId: requireId(contractTypeIds.get(contractType), contractType),
+          agencyId,
           status: terminatedOn ? 'completed' : scheduled ? 'scheduled' : 'active',
           startsOn: scheduled ? dateOffset(15) : hiredOn,
-          endsOn: terminatedOn ?? (fixedTerm ? dateOffset(45 + index) : null),
+          endsOn: terminatedOn ?? (fixedTerm ? dateOffset(21 + index % 42) : null),
           contractReference: `DEV-CON-${number.slice(-3)}`,
         }).run()
 

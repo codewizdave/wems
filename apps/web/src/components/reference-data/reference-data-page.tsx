@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import type { ColumnDef } from "@tanstack/react-table"
-import { Pencil } from "lucide-react"
+import { Link } from "@tanstack/react-router"
+import { ClipboardList, Pencil } from "lucide-react"
 import { Button } from "@electron-template/ui/components/button"
 import { Input } from "@electron-template/ui/components/input"
 import {
@@ -24,6 +25,8 @@ import type {
   DataTableFilterOption,
 } from "@/components/data-table.types"
 import { getORPCClient, initORPC } from "@/lib/orpc"
+import { endsWithin30Days, isCurrentAssignment } from "@/lib/agency-assignments"
+import { ReferenceBadge } from "@/components/reference-badge"
 import { ColorPicker } from "./color-picker"
 
 export type ReferenceKind =
@@ -39,6 +42,14 @@ type ReferenceItem = {
   detail: string
   color: string
   isFixedTerm?: boolean
+  agency?: {
+    contactName: string | null
+    contactEmail: string | null
+    contactPhone: string | null
+    activeWorkers: number
+    activeAssignments: number
+    endingAssignments: number
+  }
 }
 
 const titleKeys: Record<ReferenceKind, string> = {
@@ -56,6 +67,10 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
   const [name, setName] = useState("")
   const [color, setColor] = useState("#ef4444")
   const [fixedTerm, setFixedTerm] = useState(false)
+  const [code, setCode] = useState("")
+  const [contactName, setContactName] = useState("")
+  const [contactEmail, setContactEmail] = useState("")
+  const [contactPhone, setContactPhone] = useState("")
   const [detailFilters, setDetailFilters] = useState<Array<string>>([])
   const [colorFilters, setColorFilters] = useState<Array<string>>([])
   const [editingItem, setEditingItem] = useState<ReferenceItem | null>(null)
@@ -65,7 +80,38 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
 
   const load = async () => {
     await initORPC()
-    const data = await getORPCClient().listReferenceData()
+    const client = getORPCClient()
+    const data = await client.listReferenceData()
+    if (kind === "agency") {
+      const current = (await client.listContracts()).filter(isCurrentAssignment)
+      const today = new Date()
+      setItems(
+        data.agencies.map((agency) => {
+          const assignments = current.filter(
+            (contract) => contract.agencyId === agency.id
+          )
+          return {
+            id: agency.id,
+            name: agency.name,
+            color: agency.color,
+            detail: agency.code,
+            agency: {
+              contactName: agency.contactName,
+              contactEmail: agency.contactEmail,
+              contactPhone: agency.contactPhone,
+              activeWorkers: new Set(
+                assignments.map((contract) => contract.employeeId)
+              ).size,
+              activeAssignments: assignments.length,
+              endingAssignments: assignments.filter((contract) =>
+                endsWithin30Days(contract, today)
+              ).length,
+            },
+          }
+        })
+      )
+      return
+    }
     const rows = {
       contractType: data.contractTypes.map((row) => ({
         id: row.id,
@@ -79,7 +125,6 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
       position: data.positions,
       department: data.departments,
       workLocation: data.workLocations,
-      agency: data.agencies,
     }[kind]
     setItems(
       rows.map((row) => ({
@@ -107,6 +152,12 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
         name: name.trim(),
         color,
         isFixedTerm: kind === "contractType" ? fixedTerm : undefined,
+        ...(kind === "agency" && {
+          code: code.trim() || undefined,
+          contactName: contactName.trim() || null,
+          contactEmail: contactEmail.trim() || null,
+          contactPhone: contactPhone.trim() || null,
+        }),
       }
       if (editingItem) {
         await getORPCClient().updateReferenceItem({
@@ -145,7 +196,9 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
   const archive = async (item: ReferenceItem) => {
     try {
       await initORPC()
-      await getORPCClient().archiveRecord({ type: kind, id: item.id })
+      if (!(await getORPCClient().archiveRecord({ type: kind, id: item.id }))) {
+        throw new Error("Reference item could not be archived")
+      }
     } catch {
       setError(t("ui.reference.archiveFailed"))
       return
@@ -176,18 +229,77 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
     {
       accessorKey: "name",
       header: t("common.name"),
-      cell: ({ row }) => (
-        <div className="flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="size-3 shrink-0 rounded-full"
-            style={{ backgroundColor: row.original.color }}
-          />
-          <span className="font-medium">{row.original.name}</span>
-        </div>
-      ),
+      cell: ({ row }) =>
+        kind === "agency" ? (
+          <ReferenceBadge name={row.original.name} color={row.original.color} />
+        ) : (
+          <div className="flex items-center gap-3">
+            <span
+              aria-hidden="true"
+              className="size-3 shrink-0 rounded-full"
+              style={{ backgroundColor: row.original.color }}
+            />
+            <span className="font-medium">{row.original.name}</span>
+          </div>
+        ),
     },
-    { accessorKey: "detail", header: t("ui.reference.detail") },
+    ...(kind === "agency"
+      ? [
+          {
+            id: "activeWorkers",
+            header: t("agencyWork.activeWorkers"),
+            accessorFn: (row: ReferenceItem) => row.agency?.activeWorkers ?? 0,
+            cell: ({ row }: { row: { original: ReferenceItem } }) => {
+              const count = row.original.agency?.activeWorkers ?? 0
+              return count > 0 ? (
+                <Link
+                  to="/employees"
+                  search={{ agencyId: row.original.id }}
+                  className="underline underline-offset-4 hover:text-primary"
+                >
+                  {count}
+                </Link>
+              ) : (
+                0
+              )
+            },
+          },
+          {
+            id: "endingAssignments",
+            header: t("agencyWork.endsSoon"),
+            accessorFn: (row: ReferenceItem) =>
+              row.agency?.endingAssignments ?? 0,
+            cell: ({ row }: { row: { original: ReferenceItem } }) => {
+              const count = row.original.agency?.endingAssignments ?? 0
+              return count > 0 ? (
+                <Link
+                  to="/contracts"
+                  search={{ agencyId: row.original.id, endsSoon: true }}
+                  className="underline underline-offset-4 hover:text-primary"
+                >
+                  {count}
+                </Link>
+              ) : (
+                0
+              )
+            },
+          },
+          {
+            id: "contact",
+            header: t("agencyWork.contact"),
+            accessorFn: (row: ReferenceItem) =>
+              [
+                row.agency?.contactName,
+                row.agency?.contactEmail,
+                row.agency?.contactPhone,
+              ]
+                .filter(Boolean)
+                .join(" · "),
+            cell: ({ getValue }: { getValue: () => unknown }) =>
+              String(getValue() || "—"),
+          },
+        ]
+      : [{ accessorKey: "detail", header: t("ui.reference.detail") }]),
     {
       id: "actions",
       header: t("ui.records.columns.actions"),
@@ -202,6 +314,10 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
               setName(row.original.name)
               setColor(row.original.color)
               setFixedTerm(row.original.isFixedTerm ?? false)
+              setCode(row.original.detail)
+              setContactName(row.original.agency?.contactName ?? "")
+              setContactEmail(row.original.agency?.contactEmail ?? "")
+              setContactPhone(row.original.agency?.contactPhone ?? "")
               setError("")
               setOpen(true)
             }}
@@ -209,10 +325,27 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
             <Pencil aria-hidden="true" />
             {t("common.edit")}
           </DropdownMenuItem>
+          {kind === "agency" && (
+            <DropdownMenuItem asChild>
+              <Link
+                to="/contracts"
+                search={{ agencyId: row.original.id, endsSoon: undefined }}
+              >
+                <ClipboardList aria-hidden="true" />
+                {t("agencyWork.viewAssignments")}
+              </Link>
+            </DropdownMenuItem>
+          )}
           <DataTableDestructiveAction
             label={t("common.delete")}
             title={t("common.moveToArchivesTitle", { item: row.original.name })}
-            description={t("common.moveToArchivesDescription")}
+            description={
+              row.original.agency?.activeAssignments
+                ? t("agencyWork.archiveInUse", {
+                    count: row.original.agency.activeAssignments,
+                  })
+                : t("common.moveToArchivesDescription")
+            }
             cancelLabel={t("common.cancel")}
             confirmLabel={t("common.delete")}
             onConfirm={() => archive(row.original)}
@@ -261,6 +394,10 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
                 setName("")
                 setColor("#ef4444")
                 setFixedTerm(false)
+                setCode("")
+                setContactName("")
+                setContactEmail("")
+                setContactPhone("")
                 setOpen(true)
               }}
             >
@@ -269,15 +406,17 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
           </>
         }
       >
-        <DataTableMultiSelectFilter
-          label={t("ui.reference.detail")}
-          searchPlaceholder={t("common.filterSearch")}
-          emptyMessage={t("common.noFilterOptions")}
-          clearLabel={t("common.clearFilters")}
-          options={detailOptions}
-          value={detailFilters}
-          onChange={setDetailFilters}
-        />
+        {kind !== "agency" && (
+          <DataTableMultiSelectFilter
+            label={t("ui.reference.detail")}
+            searchPlaceholder={t("common.filterSearch")}
+            emptyMessage={t("common.noFilterOptions")}
+            clearLabel={t("common.clearFilters")}
+            options={detailOptions}
+            value={detailFilters}
+            onChange={setDetailFilters}
+          />
+        )}
         <DataTableMultiSelectFilter
           label={t("ui.reference.color")}
           searchPlaceholder={t("common.filterSearch")}
@@ -303,7 +442,15 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
         data={filteredItems}
         searchValue={query}
         searchLocale={i18n.language}
-        getSearchText={(item) => `${item.name} ${item.detail}`}
+        getSearchText={(item) =>
+          [
+            item.name,
+            item.detail,
+            item.agency?.contactName,
+            item.agency?.contactEmail,
+            item.agency?.contactPhone,
+          ].join(" ")
+        }
         emptyMessage={t("ui.reference.empty")}
       />
       <Dialog open={open} onOpenChange={setOpen}>
@@ -324,7 +471,13 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
               {error}
             </p>
           )}
-          <div className="grid gap-4">
+          <form
+            className="grid gap-4"
+            onSubmit={(event) => {
+              event.preventDefault()
+              void create()
+            }}
+          >
             <label className="grid gap-1 text-sm font-medium">
               {t("common.name")}
               <Input
@@ -332,6 +485,44 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
                 onChange={(event) => setName(event.target.value)}
               />
             </label>
+            {kind === "agency" && (
+              <>
+                <label className="grid gap-1 text-sm font-medium">
+                  {t("agencyWork.code")}
+                  <Input
+                    value={code}
+                    maxLength={32}
+                    onChange={(event) => setCode(event.target.value)}
+                  />
+                </label>
+                <label className="grid gap-1 text-sm font-medium">
+                  {t("agencyWork.contactName")}
+                  <Input
+                    value={contactName}
+                    maxLength={100}
+                    onChange={(event) => setContactName(event.target.value)}
+                  />
+                </label>
+                <label className="grid gap-1 text-sm font-medium">
+                  {t("agencyWork.contactEmail")}
+                  <Input
+                    type="email"
+                    value={contactEmail}
+                    maxLength={254}
+                    onChange={(event) => setContactEmail(event.target.value)}
+                  />
+                </label>
+                <label className="grid gap-1 text-sm font-medium">
+                  {t("agencyWork.contactPhone")}
+                  <Input
+                    type="tel"
+                    value={contactPhone}
+                    maxLength={40}
+                    onChange={(event) => setContactPhone(event.target.value)}
+                  />
+                </label>
+              </>
+            )}
             <fieldset className="grid gap-2">
               <legend className="text-sm font-medium">
                 {t("ui.reference.color")}
@@ -353,13 +544,10 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
                 {t("ui.reference.fixedTerm")}
               </label>
             )}
-            <Button
-              disabled={!name.trim() || saving}
-              onClick={() => void create()}
-            >
+            <Button type="submit" disabled={!name.trim() || saving}>
               {saving ? t("common.saving") : t("common.save")}
             </Button>
-          </div>
+          </form>
         </DialogContent>
       </Dialog>
     </main>

@@ -33,6 +33,24 @@
       "agencies": "Agencias"
     }
   },
+  "agencyWork": {
+    "agency": "Agencia de trabajo temporal",
+    "allAgencies": "Todas las agencias",
+    "engagement": "Asignación",
+    "internal": "Contratación directa",
+    "temporary": "Personal de agencia",
+    "unassigned": "Sin asignación vigente",
+    "activeWorkers": "Personal en misión",
+    "endsSoon": "Misiones que terminan en 30 días",
+    "contact": "Contacto",
+    "contactName": "Nombre del contacto",
+    "contactEmail": "Correo del contacto",
+    "contactPhone": "Teléfono del contacto",
+    "code": "Código de referencia",
+    "viewAssignments": "Ver misiones",
+    "archiveInUse_one": "Esta agencia tiene {{count}} misión activa. Al archivarla, se conserva la misión y se retira la agencia de las opciones para nuevas misiones.",
+    "archiveInUse_other": "Esta agencia tiene {{count}} misiones activas. Al archivarla, se conservan las misiones y se retira la agencia de las opciones para nuevas misiones."
+  },
   "common": {
     "pagination": {
       "label": "Paginación de la tabla",

@@ -54,6 +54,7 @@ import type {
   DataTableFilterOption,
 } from "@/components/data-table.types"
 import { ReferenceBadge } from "@/components/reference-badge"
+import { isCurrentAssignment, readAgencyId } from "@/lib/agency-assignments"
 import { getORPCClient, initORPC } from "@/lib/orpc"
 
 const employeeStatuses = [
@@ -93,11 +94,16 @@ type Employee = {
 }
 
 export const Route = createFileRoute("/_app/employees")({
+  validateSearch: (search: Record<string, unknown>): { agencyId?: number } => ({
+    agencyId: readAgencyId(search.agencyId),
+  }),
   component: EmployeesPage,
 })
 
 function EmployeesPage() {
   const { t, i18n } = useTranslation()
+  const { agencyId } = Route.useSearch()
+  const navigate = Route.useNavigate()
   const isEmployeeDetailRoute = useRouterState({
     select: (state) =>
       state.matches.some(
@@ -105,6 +111,14 @@ function EmployeesPage() {
       ),
   })
   const [employees, setEmployees] = useState<Array<Employee>>([])
+  const [assignments, setAssignments] = useState<
+    Array<{
+      employeeId: number
+      agencyId: number | null
+      agencyName: string | null
+    }>
+  >([])
+  const [engagementFilters, setEngagementFilters] = useState<Array<string>>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [query, setQuery] = useState("")
@@ -120,7 +134,8 @@ function EmployeesPage() {
     positions: Array<ColoredReference>
     departments: Array<ColoredReference>
     workLocations: Array<{ id: number; name: string }>
-  }>({ positions: [], departments: [], workLocations: [] })
+    agencies: Array<ColoredReference>
+  }>({ positions: [], departments: [], workLocations: [], agencies: [] })
 
   const loadEmployees = async () => {
     setLoading(true)
@@ -129,12 +144,17 @@ function EmployeesPage() {
       await initORPC()
       const client = getORPCClient()
       const references = await client.listReferenceData()
-      const employeeRows = await client.listEmployees()
+      const [employeeRows, contracts] = await Promise.all([
+        client.listEmployees(),
+        client.listContracts(),
+      ])
       setEmployees(employeeRows)
+      setAssignments(contracts.filter(isCurrentAssignment))
       setReferenceData({
         positions: references.positions,
         departments: references.departments,
         workLocations: references.workLocations,
+        agencies: references.agencies,
       })
     } catch {
       setError(t("employees.loadFailed"))
@@ -251,10 +271,44 @@ function EmployeesPage() {
       label: t(`employees.statuses.${status}`),
     })
   )
+  const assignmentByEmployee = useMemo(() => {
+    const result = new Map<number, Array<(typeof assignments)[number]>>()
+    for (const assignment of assignments) {
+      const current = result.get(assignment.employeeId) ?? []
+      current.push(assignment)
+      result.set(assignment.employeeId, current)
+    }
+    return result
+  }, [assignments])
+  const engagementOptions = ["internal", "temporary", "unassigned"] as const
+  const workerAgencyOptions = new Map(
+    referenceData.agencies.map((agency) => [agency.id, agency.name])
+  )
+  for (const assignment of assignments) {
+    if (assignment.agencyId !== null && assignment.agencyName) {
+      workerAgencyOptions.set(assignment.agencyId, assignment.agencyName)
+    }
+  }
   const filteredEmployees = employees.filter((employee) => {
+    const currentAssignments = assignmentByEmployee.get(employee.id) ?? []
+    const matchesEngagement =
+      engagementFilters.length === 0 ||
+      engagementFilters.some((engagement) => {
+        if (engagement === "unassigned") return currentAssignments.length === 0
+        return currentAssignments.some((assignment) =>
+          engagement === "internal"
+            ? assignment.agencyId === null
+            : assignment.agencyId !== null
+        )
+      })
     const position = employee.position ?? "__unassigned__"
     const department = employee.department ?? "__unassigned__"
     return (
+      matchesEngagement &&
+      (agencyId === undefined ||
+        currentAssignments.some(
+          (assignment) => assignment.agencyId === agencyId
+        )) &&
       (positionFilters.length === 0 || positionFilters.includes(position)) &&
       (departmentFilters.length === 0 ||
         departmentFilters.includes(department)) &&
@@ -263,6 +317,8 @@ function EmployeesPage() {
     )
   })
   const hasEmployeeFilters =
+    engagementFilters.length > 0 ||
+    agencyId !== undefined ||
     Boolean(query.trim()) ||
     positionFilters.length > 0 ||
     departmentFilters.length > 0 ||
@@ -351,6 +407,19 @@ function EmployeesPage() {
         },
       },
       {
+        id: "engagement",
+        header: t("agencyWork.engagement"),
+        accessorFn: (employee) => {
+          const current = assignmentByEmployee.get(employee.id) ?? []
+          if (!current.length) return t("agencyWork.unassigned")
+          return [
+            ...new Set(
+              current.map((item) => item.agencyName ?? t("agencyWork.internal"))
+            ),
+          ].join(", ")
+        },
+      },
+      {
         id: "hiredOn",
         header: t("employees.hiredOn"),
         accessorFn: (employee) => employee.hiredOn?.getTime() ?? 0,
@@ -408,7 +477,7 @@ function EmployeesPage() {
         ),
       },
     ],
-    [changeStatus, i18n.language, referenceData, t]
+    [assignmentByEmployee, changeStatus, i18n.language, referenceData, t]
   )
   if (isEmployeeDetailRoute) return <Outlet />
 
@@ -451,6 +520,38 @@ function EmployeesPage() {
             </>
           }
         >
+          <DataTableMultiSelectFilter
+            label={t("agencyWork.engagement")}
+            searchPlaceholder={t("common.filterSearch")}
+            emptyMessage={t("common.noFilterOptions")}
+            clearLabel={t("common.clearFilters")}
+            options={engagementOptions.map((value) => ({
+              value,
+              label: t(`agencyWork.${value}`),
+            }))}
+            value={engagementFilters}
+            onChange={setEngagementFilters}
+          />
+          <select
+            aria-label={t("agencyWork.agency")}
+            className="h-9 max-w-full rounded-md border bg-background px-2 text-sm"
+            value={agencyId ?? ""}
+            onChange={(event) =>
+              void navigate({
+                search: { agencyId: readAgencyId(event.target.value) },
+              })
+            }
+          >
+            <option value="">{t("agencyWork.allAgencies")}</option>
+            {agencyId !== undefined && !workerAgencyOptions.has(agencyId) && (
+              <option value={agencyId}>{t("agencyWork.agency")}</option>
+            )}
+            {[...workerAgencyOptions].map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
           <DataTableMultiSelectFilter
             label={t("employees.position")}
             searchPlaceholder={t("common.filterSearch")}
@@ -497,6 +598,8 @@ function EmployeesPage() {
                 setStatusFilters([])
                 setHiredFrom("")
                 setHiredTo("")
+                setEngagementFilters([])
+                void navigate({ search: {} })
               }}
             />
           )}

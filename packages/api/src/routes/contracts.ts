@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, isNull } from "drizzle-orm"
 import { os } from "@orpc/server"
 import {
+  agencies,
   contractTypes,
   contracts,
   employees,
@@ -10,6 +11,7 @@ import {
 import { z } from "zod"
 
 const dateOnly = z.iso.date()
+const agencyIdInput = z.number().int().positive().nullable().optional()
 
 function parseDate(value: string) {
   return new Date(`${value}T00:00:00.000Z`)
@@ -40,6 +42,15 @@ function statusFromDates(
 }
 
 export function createContractsRoutes(db: AppDatabase) {
+  function validateAgency(agencyId: number | null, endsOn: string | undefined, previousAgencyId?: number | null) {
+    if (agencyId === null) return
+    if (!endsOn) throw new Error("An end date is required for agency assignments")
+    const agency = db.select({ archivedAt: agencies.archivedAt })
+      .from(agencies).where(eq(agencies.id, agencyId)).get()
+    if (!agency || (agency.archivedAt && agencyId !== previousAgencyId)) {
+      throw new Error("Select an active staffing agency")
+    }
+  }
   const listContractTypes = os.handler(() =>
     db.select().from(contractTypes).where(isNull(contractTypes.archivedAt)).orderBy(asc(contractTypes.name)).all()
   )
@@ -74,8 +85,12 @@ export function createContractsRoutes(db: AppDatabase) {
           employeeId: contracts.employeeId,
           employeeFirstName: employees.firstName,
           employeeLastName: employees.lastName,
+          employeeArchivedAt: employees.archivedAt,
           contractTypeId: contracts.contractTypeId,
           contractTypeName: contractTypes.name,
+          agencyId: contracts.agencyId,
+          agencyName: agencies.name,
+          agencyArchivedAt: agencies.archivedAt,
           status: contracts.status,
           startsOn: contracts.startsOn,
           endsOn: contracts.endsOn,
@@ -90,6 +105,7 @@ export function createContractsRoutes(db: AppDatabase) {
           contractTypes,
           eq(contracts.contractTypeId, contractTypes.id)
         )
+        .leftJoin(agencies, eq(contracts.agencyId, agencies.id))
         .where(isNull(contracts.archivedAt))
         .orderBy(
           desc(contracts.startsOn),
@@ -183,6 +199,7 @@ export function createContractsRoutes(db: AppDatabase) {
         .object({
           employeeId: z.number().int().positive(),
           contractTypeId: z.number().int().positive(),
+          agencyId: agencyIdInput,
           startsOn: dateOnly,
           endsOn: dateOnly.optional(),
           contractReference: z.string().trim().max(100).optional(),
@@ -200,6 +217,8 @@ export function createContractsRoutes(db: AppDatabase) {
         })
     )
     .handler(({ input }) => {
+      const agencyId = input.agencyId ?? null
+      validateAgency(agencyId, input.endsOn)
       const contractType = db
         .select({ isFixedTerm: contractTypes.isFixedTerm })
         .from(contractTypes)
@@ -220,6 +239,7 @@ export function createContractsRoutes(db: AppDatabase) {
         .values({
           employeeId: input.employeeId,
           contractTypeId: input.contractTypeId,
+          agencyId,
           status,
           startsOn,
           endsOn,
@@ -239,6 +259,7 @@ export function createContractsRoutes(db: AppDatabase) {
           id: z.number().int().positive(),
           employeeId: z.number().int().positive(),
           contractTypeId: z.number().int().positive(),
+          agencyId: agencyIdInput,
           startsOn: dateOnly,
           endsOn: dateOnly.optional(),
           contractReference: z.string().trim().max(100).optional(),
@@ -256,11 +277,13 @@ export function createContractsRoutes(db: AppDatabase) {
     )
     .handler(({ input }) => {
       const current = db
-        .select({ status: contracts.status, terminatedOn: contracts.terminatedOn })
+        .select({ status: contracts.status, terminatedOn: contracts.terminatedOn, agencyId: contracts.agencyId })
         .from(contracts)
         .where(and(eq(contracts.id, input.id), isNull(contracts.archivedAt)))
         .get()
       if (!current) throw new Error("Contract not found")
+      const agencyId = input.agencyId === undefined ? current.agencyId : input.agencyId
+      validateAgency(agencyId, input.endsOn, current.agencyId)
       const contractType = db
         .select({ isFixedTerm: contractTypes.isFixedTerm })
         .from(contractTypes)
@@ -292,6 +315,7 @@ export function createContractsRoutes(db: AppDatabase) {
           .set({
             employeeId: input.employeeId,
             contractTypeId: input.contractTypeId,
+            agencyId,
             startsOn,
             endsOn,
             contractReference: input.contractReference || null,

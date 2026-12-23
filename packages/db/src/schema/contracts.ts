@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { employees } from './employees.js'
-import { contractTypes } from './reference-data.js'
+import { agencies, contractTypes } from './reference-data.js'
 
 export { contractTypes }
 
@@ -15,6 +15,7 @@ export const contracts = sqliteTable(
     contractTypeId: integer('contract_type_id')
       .notNull()
       .references(() => contractTypes.id, { onDelete: 'restrict' }),
+    agencyId: integer('agency_id').references(() => agencies.id),
     status: text('status', {
       enum: ['draft', 'scheduled', 'active', 'completed', 'terminated_early'],
     })
@@ -35,6 +36,7 @@ export const contracts = sqliteTable(
   },
   (table) => [
     index('contracts_employee_idx').on(table.employeeId),
+    index('contracts_agency_idx').on(table.agencyId),
     index('contracts_starts_on_idx').on(table.startsOn),
     index('contracts_ends_on_idx').on(table.endsOn),
   ],

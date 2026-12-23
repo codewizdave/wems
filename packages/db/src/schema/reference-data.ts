@@ -11,17 +11,21 @@ const timestamps = () => ({
   archivedAt: integer('archived_at', { mode: 'timestamp_ms' }),
 })
 
+function referenceColumns() {
+  return {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    code: text('code').notNull(),
+    name: text('name').notNull(),
+    color: text('color').notNull().default('#ef4444'),
+    isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+    ...timestamps(),
+  }
+}
+
 function referenceTable(name: string) {
   return sqliteTable(
     name,
-    {
-      id: integer('id').primaryKey({ autoIncrement: true }),
-      code: text('code').notNull(),
-      name: text('name').notNull(),
-      color: text('color').notNull().default('#ef4444'),
-      isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
-      ...timestamps(),
-    },
+    referenceColumns(),
     (table) => [
       uniqueIndex(`${name}_code_uq`).on(table.code),
       uniqueIndex(`${name}_name_uq`).on(table.name),
@@ -47,7 +51,15 @@ export const contractTypes = sqliteTable(
 export const positions = referenceTable('positions')
 export const departments = referenceTable('departments')
 export const workLocations = referenceTable('work_locations')
-export const agencies = referenceTable('agencies')
+export const agencies = sqliteTable('agencies', {
+  ...referenceColumns(),
+  contactName: text('contact_name'),
+  contactEmail: text('contact_email'),
+  contactPhone: text('contact_phone'),
+}, (table) => [
+  uniqueIndex('agencies_code_uq').on(table.code),
+  uniqueIndex('agencies_name_uq').on(table.name),
+])
 
 export const r489Categories = sqliteTable('r489_categories', {
   id: integer('id').primaryKey({ autoIncrement: true }),
