@@ -16,10 +16,11 @@ sandboxed and must go through `packages/api` over `MessagePort`.
 
 ```
 src/
-├── client.ts          # initDatabase() + closeSqlite() — factory, no global state
-├── migrator.ts        # runMigrations(db) — applies pending Drizzle migrations
-├── migrations.ts      # resolveMigrationsDir() — path resolver (dev + packaged)
-├── index.ts           # public surface
+├── client.ts           # initDatabase() + closeSqlite() — factory, no global state
+├── migrator.ts         # runMigrations(db) — applies pending Drizzle migrations
+├── migrations.ts       # resolveMigrationsDir() — path resolver (dev + packaged)
+├── development-seed.ts # deterministic WEMS development fixtures
+├── index.ts            # public database surface
 └── schema/
     └── index.ts       # all tables + $inferSelect / $inferInsert types
 
@@ -87,6 +88,30 @@ Safe to call on every boot — Drizzle tracks applied migrations in
 The path is resolved at runtime via `import.meta.url` so it works in both:
 - **Dev**: `packages/db/drizzle/` (via pnpm symlink)
 - **Packaged**: `packages/db/dist/drizzle/` (copied by `scripts/copy-drizzle.mjs` at build)
+
+## Development seed
+
+The app uses Drizzle's official `drizzle-seed` package for deterministic
+development fixtures. The package is pinned in this workspace and is a
+development dependency; the packaged application does not load it.
+
+- Seed implementation: `src/development-seed.ts`, exported only as the
+  `@electron-template/db/development-seed` subpath.
+- The desktop main process dynamically imports that subpath after migrations,
+  and only when `app.isPackaged` is false.
+- Development and packaged databases use separate directories:
+  `data-development/` and `data/` under Electron user data.
+- `drizzle-seed` generates deterministic synthetic employee records. The
+  related contracts, R489 records, restrictions, and sample PDFs are inserted
+  with Drizzle so the fixture preserves WEMS business rules.
+- A marker file makes the first-run seed a one-time operation. Never call
+  `drizzle-seed` or `reset()` from a migration or a packaged startup path.
+- To recreate the fixture after intentionally changing its contents, close the
+  development app and remove only the development database directory. This
+  resets all local development data; it does not touch packaged user data.
+
+Keep fixture changes inside `development-seed.ts`. Do not add demo rows to SQL
+migrations: migrations also run in the packaged application.
 
 ## Adding a new table
 

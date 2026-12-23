@@ -19,7 +19,19 @@
     "referenceData": "Données de référence",
     "alertSettings": "Seuils d’alerte",
     "backup": "Sauvegarde et export",
-    "settings": "Paramètres"
+    "settings": "Paramètres",
+    "sections": {
+      "management": "Gestion",
+      "records": "Suivi des salariés",
+      "referenceData": "Données de référence"
+    },
+    "reference": {
+      "contractTypes": "Types de contrat",
+      "positions": "Postes",
+      "departments": "Services",
+      "locations": "Lieux de travail",
+      "agencies": "Agences"
+    }
   },
   "common": {
     "save": "Enregistrer",
@@ -37,6 +49,11 @@
     "clickToTest": "cliquez pour tester",
     "refreshFailed": "Enregistré, mais la liste n’a pas pu être actualisée.",
     "archive": "Archiver",
+    "actions": "Actions de la ligne",
+    "actionsFor": "Actions pour {{item}}",
+    "moveToArchivesTitle": "Supprimer {{item}} ?",
+    "moveToArchivesDescription": "L’élément sera retiré des listes actives et déplacé dans les archives, où il pourra être restauré.",
+    "permanentDeleteDescription": "L’élément sera supprimé définitivement et ne pourra pas être récupéré.",
     "name": "Nom"
   },
   "users": {
@@ -87,6 +104,7 @@
     "title": "Contrats",
     "description": "Créez les contrats et suivez leur statut et leurs dates.",
     "addTitle": "Ajouter un contrat",
+    "editTitle": "Modifier le contrat",
     "requiredHint": "Le salarié, le type de contrat et la date de début sont obligatoires.",
     "employee": "Salarié",
     "selectEmployee": "Sélectionner un salarié",
@@ -197,6 +215,7 @@
       "record": "Élément",
       "validUntil": "Valide jusqu’au",
       "days": "Jours",
+      "search": "Rechercher dans les alertes",
       "export": "Exporter les alertes en CSV",
       "loadFailed": "Impossible de charger les alertes.",
       "levels": {
@@ -219,6 +238,7 @@
       "record": "Élément",
       "type": "Type",
       "archived": "Archivé le",
+      "search": "Rechercher dans les archives",
       "actions": "Actions",
       "restore": "Restaurer",
       "delete": "Supprimer définitivement",
@@ -234,7 +254,12 @@
         "medicalVisit": "Visite médicale",
         "training": "Formation",
         "authorization": "Autorisation de conduite",
-        "document": "Document"
+        "document": "Document",
+        "contractType": "Type de contrat",
+        "position": "Poste",
+        "department": "Service",
+        "workLocation": "Lieu de travail",
+        "agency": "Agence"
       }
     },
     "backup": {
@@ -264,9 +289,38 @@
       "open": "CDI",
       "loadFailed": "Impossible de charger les données de référence.",
       "createFailed": "Impossible de créer cet élément. Vérifiez le nom.",
+      "updateFailed": "Impossible d’enregistrer cet élément. Vérifiez le nom.",
       "archiveFailed": "Impossible d’archiver cet élément, car il est utilisé.",
       "empty": "Aucun élément actif.",
-      "type": "Type"
+      "type": "Type",
+      "eyebrow": "Données de référence",
+      "pageDescription": "Gérez les {{type}} utilisés dans les dossiers des salariés et des contrats.",
+      "search": "Rechercher {{type}}",
+      "detail": "Détail",
+      "addType": "Ajouter : {{type}}",
+      "editType": "Modifier : {{type}}",
+      "fixedTerm": "Contrat à durée déterminée",
+      "color": "Couleur",
+      "customColor": "Couleur personnalisée",
+      "colors": {
+        "0": "Rouge",
+        "1": "Orange",
+        "2": "Ambre",
+        "3": "Jaune",
+        "4": "Citron vert",
+        "5": "Vert",
+        "6": "Émeraude",
+        "7": "Sarcelle",
+        "8": "Cyan",
+        "9": "Bleu ciel",
+        "10": "Bleu",
+        "11": "Indigo",
+        "12": "Violet",
+        "13": "Pourpre",
+        "14": "Fuchsia",
+        "15": "Rose",
+        "16": "Rose soutenu"
+      }
     },
     "settings": {
       "alertsTitle": "Seuils d’alerte",
@@ -332,6 +386,8 @@
       "record": "Enregistrement",
       "file": "Fichier",
       "visitType": "Type de visite",
+      "visitedOn": "Date de visite",
+      "documentName": "Nom du document",
       "r489Category": "Catégorie R489",
       "validUntilLabel": "Date de validité",
       "notes": "Notes",

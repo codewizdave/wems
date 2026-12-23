@@ -33,9 +33,15 @@ function day(value: string) {
   return new Date(`${value}T00:00:00.000Z`)
 }
 
+function requireUpdated<T>(rows: Array<T>) {
+  const updated = rows.at(0)
+  if (!updated) throw new Error('Record not found or archived')
+  return updated
+}
+
 const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024
 const ALLOWED_DOCUMENT_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])
-const archiveType = z.enum(['employee', 'contract', 'caces', 'medicalVisit', 'training', 'authorization', 'document'])
+const archiveType = z.enum(['employee', 'contract', 'caces', 'medicalVisit', 'training', 'authorization', 'document', 'contractType', 'position', 'department', 'workLocation', 'agency'])
 type ArchiveType = z.infer<typeof archiveType>
 
 function historyType(type: ArchiveType) {
@@ -44,6 +50,11 @@ function historyType(type: ArchiveType) {
     case 'medicalVisit': return 'medical_visit'
     case 'training': return 'training_record'
     case 'authorization': return 'driving_authorization'
+    case 'contractType': return 'contractType'
+    case 'position': return 'position'
+    case 'department': return 'department'
+    case 'workLocation': return 'workLocation'
+    case 'agency': return 'agency'
     default: return type
   }
 }
@@ -61,14 +72,18 @@ export function createRecordsRoutes(db: AppDatabase, documentDirectory?: string,
   })
   const listCaces = os.handler(() => db.select({ id: cacesQualifications.id, employeeId: cacesQualifications.employeeId, categoryId: cacesQualifications.categoryId, certificateNumber: cacesQualifications.certificateNumber, obtainedOn: cacesQualifications.obtainedOn, validUntil: cacesQualifications.validUntil, notes: cacesQualifications.notes, createdAt: cacesQualifications.createdAt, updatedAt: cacesQualifications.updatedAt, archivedAt: cacesQualifications.archivedAt, employeeFirstName: employees.firstName, employeeLastName: employees.lastName, category: r489Categories.label }).from(cacesQualifications).innerJoin(employees, eq(cacesQualifications.employeeId, employees.id)).innerJoin(r489Categories, eq(cacesQualifications.categoryId, r489Categories.id)).where(isNull(cacesQualifications.archivedAt)).orderBy(asc(employees.lastName), asc(r489Categories.code)).all())
   const createCaces = os.input(z.object({ employeeId: id, categoryId: id, certificateNumber: nullableText, obtainedOn: date.optional(), validUntil: date, notes: nullableText })).handler(({ input }) => db.insert(cacesQualifications).values({ ...input, certificateNumber: input.certificateNumber || null, notes: input.notes || null, obtainedOn: input.obtainedOn ? day(input.obtainedOn) : null, validUntil: day(input.validUntil) }).returning().get())
+  const updateCaces = os.input(z.object({ id, employeeId: id, categoryId: id, certificateNumber: nullableText, obtainedOn: date.optional(), validUntil: date, notes: nullableText })).handler(({ input }) => requireUpdated(db.update(cacesQualifications).set({ employeeId: input.employeeId, categoryId: input.categoryId, certificateNumber: input.certificateNumber || null, obtainedOn: input.obtainedOn ? day(input.obtainedOn) : null, validUntil: day(input.validUntil), notes: input.notes || null, updatedAt: new Date() }).where(and(eq(cacesQualifications.id, input.id), isNull(cacesQualifications.archivedAt))).returning().all()))
 
   const listMedicalVisits = os.handler(() => db.select({ id: medicalVisits.id, employeeId: medicalVisits.employeeId, visitType: medicalVisits.visitType, status: medicalVisits.status, visitedOn: medicalVisits.visitedOn, validUntil: medicalVisits.validUntil, outcome: medicalVisits.outcome, notes: medicalVisits.notes, createdAt: medicalVisits.createdAt, updatedAt: medicalVisits.updatedAt, archivedAt: medicalVisits.archivedAt, employeeFirstName: employees.firstName, employeeLastName: employees.lastName }).from(medicalVisits).innerJoin(employees, eq(medicalVisits.employeeId, employees.id)).where(isNull(medicalVisits.archivedAt)).orderBy(asc(employees.lastName), asc(medicalVisits.validUntil)).all())
   const createMedicalVisit = os.input(z.object({ employeeId: id, visitType: z.string().trim().min(1), status: z.enum(['scheduled', 'completed', 'cancelled']).default('completed'), visitedOn: date.optional(), validUntil: date, outcome: nullableText, notes: nullableText })).handler(({ input }) => db.insert(medicalVisits).values({ ...input, visitedOn: input.visitedOn ? day(input.visitedOn) : null, validUntil: day(input.validUntil), outcome: input.outcome || null, notes: input.notes || null }).returning().get())
+  const updateMedicalVisit = os.input(z.object({ id, employeeId: id, visitType: z.string().trim().min(1), visitedOn: date.optional(), validUntil: date, outcome: nullableText, notes: nullableText })).handler(({ input }) => requireUpdated(db.update(medicalVisits).set({ employeeId: input.employeeId, visitType: input.visitType, visitedOn: input.visitedOn ? day(input.visitedOn) : null, validUntil: day(input.validUntil), outcome: input.outcome || null, notes: input.notes || null, updatedAt: new Date() }).where(and(eq(medicalVisits.id, input.id), isNull(medicalVisits.archivedAt))).returning().all()))
 
   const listTrainings = os.handler(() => db.select({ id: trainingRecords.id, employeeId: trainingRecords.employeeId, categoryId: trainingRecords.categoryId, completedOn: trainingRecords.completedOn, validUntil: trainingRecords.validUntil, provider: trainingRecords.provider, createdAt: trainingRecords.createdAt, updatedAt: trainingRecords.updatedAt, archivedAt: trainingRecords.archivedAt, employeeFirstName: employees.firstName, employeeLastName: employees.lastName, category: r489Categories.label }).from(trainingRecords).innerJoin(employees, eq(trainingRecords.employeeId, employees.id)).innerJoin(r489Categories, eq(trainingRecords.categoryId, r489Categories.id)).where(isNull(trainingRecords.archivedAt)).orderBy(asc(employees.lastName), asc(r489Categories.code)).all())
   const createTraining = os.input(z.object({ employeeId: id, categoryId: id, completedOn: date.optional(), validUntil: date, provider: nullableText })).handler(({ input }) => db.insert(trainingRecords).values({ ...input, completedOn: input.completedOn ? day(input.completedOn) : null, validUntil: day(input.validUntil), provider: input.provider || null }).returning().get())
+  const updateTraining = os.input(z.object({ id, employeeId: id, categoryId: id, completedOn: date.optional(), validUntil: date, provider: nullableText })).handler(({ input }) => requireUpdated(db.update(trainingRecords).set({ employeeId: input.employeeId, categoryId: input.categoryId, completedOn: input.completedOn ? day(input.completedOn) : null, validUntil: day(input.validUntil), provider: input.provider || null, updatedAt: new Date() }).where(and(eq(trainingRecords.id, input.id), isNull(trainingRecords.archivedAt))).returning().all()))
 
   const listAuthorizations = os.handler(() => db.select({ id: drivingAuthorizations.id, employeeId: drivingAuthorizations.employeeId, categoryId: drivingAuthorizations.categoryId, issuedOn: drivingAuthorizations.issuedOn, validUntil: drivingAuthorizations.validUntil, createdAt: drivingAuthorizations.createdAt, updatedAt: drivingAuthorizations.updatedAt, archivedAt: drivingAuthorizations.archivedAt, employeeFirstName: employees.firstName, employeeLastName: employees.lastName, category: r489Categories.label }).from(drivingAuthorizations).innerJoin(employees, eq(drivingAuthorizations.employeeId, employees.id)).innerJoin(r489Categories, eq(drivingAuthorizations.categoryId, r489Categories.id)).where(isNull(drivingAuthorizations.archivedAt)).orderBy(asc(employees.lastName), asc(r489Categories.code)).all())
+  const updateAuthorization = os.input(z.object({ id, employeeId: id, categoryId: id, issuedOn: date.optional(), validUntil: date })).handler(({ input }) => requireUpdated(db.update(drivingAuthorizations).set({ employeeId: input.employeeId, categoryId: input.categoryId, issuedOn: input.issuedOn ? day(input.issuedOn) : null, validUntil: day(input.validUntil), updatedAt: new Date() }).where(and(eq(drivingAuthorizations.id, input.id), isNull(drivingAuthorizations.archivedAt))).returning().all()))
   const listDocuments = os.handler(() => db.select({ id: documents.id, originalName: documents.originalName, storageKey: documents.storageKey, mimeType: documents.mimeType, sizeBytes: documents.sizeBytes, uploadedAt: documents.uploadedAt, archivedAt: documents.archivedAt, employeeId: employees.id, employeeFirstName: employees.firstName, employeeLastName: employees.lastName }).from(documents).leftJoin(documentLinks, and(eq(documents.id, documentLinks.documentId), eq(documentLinks.entityType, 'employee'))).leftJoin(employees, eq(documentLinks.entityId, employees.id)).where(isNull(documents.archivedAt)).orderBy(asc(documents.originalName)).all())
   const createDocument = os.input(z.object({ employeeId: id, originalName: z.string().trim().min(1).max(255), mimeType: z.string(), contentBase64: z.string().min(1).max(Math.ceil(MAX_DOCUMENT_BYTES / 3) * 4) })).handler(async ({ input }) => {
     if (!documentDirectory) throw new Error('Document storage is not configured')
@@ -91,6 +106,14 @@ export function createRecordsRoutes(db: AppDatabase, documentDirectory?: string,
       throw error
     }
   })
+  const updateDocument = os.input(z.object({ id, employeeId: id, originalName: z.string().trim().min(1).max(255) })).handler(({ input }) => db.transaction((tx) => {
+    const employee = tx.select({ id: employees.id }).from(employees).where(and(eq(employees.id, input.employeeId), isNull(employees.archivedAt))).get()
+    if (!employee) throw new Error('Employee not found')
+    const updated = requireUpdated(tx.update(documents).set({ originalName: basename(input.originalName) }).where(and(eq(documents.id, input.id), isNull(documents.archivedAt))).returning().all())
+    tx.delete(documentLinks).where(and(eq(documentLinks.documentId, input.id), eq(documentLinks.entityType, 'employee'))).run()
+    tx.insert(documentLinks).values({ documentId: input.id, entityType: 'employee', entityId: input.employeeId }).run()
+    return updated
+  }))
   const downloadDocument = os.input(z.object({ id })).handler(async ({ input }) => {
     if (!documentDirectory) throw new Error('Document storage is not configured')
     const document = db.select().from(documents).where(eq(documents.id, input.id)).get()
@@ -163,6 +186,11 @@ export function createRecordsRoutes(db: AppDatabase, documentDirectory?: string,
     else if (input.type === 'medicalVisit') updated = db.update(medicalVisits).set({ archivedAt: now, updatedAt: now }).where(eq(medicalVisits.id, input.id)).run().changes > 0
     else if (input.type === 'training') updated = db.update(trainingRecords).set({ archivedAt: now, updatedAt: now }).where(eq(trainingRecords.id, input.id)).run().changes > 0
     else if (input.type === 'authorization') updated = db.update(drivingAuthorizations).set({ archivedAt: now, updatedAt: now }).where(eq(drivingAuthorizations.id, input.id)).run().changes > 0
+    else if (input.type === 'contractType') updated = db.update(contractTypes).set({ isActive: false, archivedAt: now, updatedAt: now }).where(eq(contractTypes.id, input.id)).run().changes > 0
+    else if (input.type === 'position') updated = db.update(positions).set({ isActive: false, archivedAt: now, updatedAt: now }).where(eq(positions.id, input.id)).run().changes > 0
+    else if (input.type === 'department') updated = db.update(departments).set({ isActive: false, archivedAt: now, updatedAt: now }).where(eq(departments.id, input.id)).run().changes > 0
+    else if (input.type === 'workLocation') updated = db.update(workLocations).set({ isActive: false, archivedAt: now, updatedAt: now }).where(eq(workLocations.id, input.id)).run().changes > 0
+    else if (input.type === 'agency') updated = db.update(agencies).set({ isActive: false, archivedAt: now, updatedAt: now }).where(eq(agencies.id, input.id)).run().changes > 0
     else updated = db.update(documents).set({ archivedAt: now }).where(eq(documents.id, input.id)).run().changes > 0
     if (updated) db.insert(recordHistory).values({ recordType: historyType(input.type), recordId: input.id, eventType: 'archived', details: 'Archived from the application' }).run()
     return updated ? { type: input.type, id: input.id, archivedAt: now } : null
@@ -176,6 +204,11 @@ export function createRecordsRoutes(db: AppDatabase, documentDirectory?: string,
     trainings: db.select({ id: trainingRecords.id, label: employees.firstName, detail: r489Categories.label, archivedAt: trainingRecords.archivedAt }).from(trainingRecords).innerJoin(employees, eq(trainingRecords.employeeId, employees.id)).innerJoin(r489Categories, eq(trainingRecords.categoryId, r489Categories.id)).where(isNotNull(trainingRecords.archivedAt)).all(),
     authorizations: db.select({ id: drivingAuthorizations.id, label: employees.firstName, detail: r489Categories.label, archivedAt: drivingAuthorizations.archivedAt }).from(drivingAuthorizations).innerJoin(employees, eq(drivingAuthorizations.employeeId, employees.id)).innerJoin(r489Categories, eq(drivingAuthorizations.categoryId, r489Categories.id)).where(isNotNull(drivingAuthorizations.archivedAt)).all(),
     documents: db.select({ id: documents.id, label: documents.originalName, detail: documents.mimeType, archivedAt: documents.archivedAt }).from(documents).where(isNotNull(documents.archivedAt)).all(),
+    contractTypes: db.select({ id: contractTypes.id, label: contractTypes.name, detail: contractTypes.code, archivedAt: contractTypes.archivedAt }).from(contractTypes).where(isNotNull(contractTypes.archivedAt)).all(),
+    positions: db.select({ id: positions.id, label: positions.name, detail: positions.code, archivedAt: positions.archivedAt }).from(positions).where(isNotNull(positions.archivedAt)).all(),
+    departments: db.select({ id: departments.id, label: departments.name, detail: departments.code, archivedAt: departments.archivedAt }).from(departments).where(isNotNull(departments.archivedAt)).all(),
+    workLocations: db.select({ id: workLocations.id, label: workLocations.name, detail: workLocations.code, archivedAt: workLocations.archivedAt }).from(workLocations).where(isNotNull(workLocations.archivedAt)).all(),
+    agencies: db.select({ id: agencies.id, label: agencies.name, detail: agencies.code, archivedAt: agencies.archivedAt }).from(agencies).where(isNotNull(agencies.archivedAt)).all(),
   }))
 
   const restoreRecord = os.input(z.object({ type: archiveType, id })).handler(({ input }) => {
@@ -187,6 +220,11 @@ export function createRecordsRoutes(db: AppDatabase, documentDirectory?: string,
     else if (input.type === 'medicalVisit') restored = db.update(medicalVisits).set({ archivedAt: null, updatedAt: now }).where(eq(medicalVisits.id, input.id)).run().changes > 0
     else if (input.type === 'training') restored = db.update(trainingRecords).set({ archivedAt: null, updatedAt: now }).where(eq(trainingRecords.id, input.id)).run().changes > 0
     else if (input.type === 'authorization') restored = db.update(drivingAuthorizations).set({ archivedAt: null, updatedAt: now }).where(eq(drivingAuthorizations.id, input.id)).run().changes > 0
+    else if (input.type === 'contractType') restored = db.update(contractTypes).set({ isActive: true, archivedAt: null, updatedAt: now }).where(eq(contractTypes.id, input.id)).run().changes > 0
+    else if (input.type === 'position') restored = db.update(positions).set({ isActive: true, archivedAt: null, updatedAt: now }).where(eq(positions.id, input.id)).run().changes > 0
+    else if (input.type === 'department') restored = db.update(departments).set({ isActive: true, archivedAt: null, updatedAt: now }).where(eq(departments.id, input.id)).run().changes > 0
+    else if (input.type === 'workLocation') restored = db.update(workLocations).set({ isActive: true, archivedAt: null, updatedAt: now }).where(eq(workLocations.id, input.id)).run().changes > 0
+    else if (input.type === 'agency') restored = db.update(agencies).set({ isActive: true, archivedAt: null, updatedAt: now }).where(eq(agencies.id, input.id)).run().changes > 0
     else restored = db.update(documents).set({ archivedAt: null }).where(eq(documents.id, input.id)).run().changes > 0
     if (restored) db.insert(recordHistory).values({ recordType: historyType(input.type), recordId: input.id, eventType: 'restored', details: 'Restored from archives' }).run()
     return restored ? { type: input.type, id: input.id, archivedAt: null } : null
@@ -203,7 +241,7 @@ export function createRecordsRoutes(db: AppDatabase, documentDirectory?: string,
         return deleted.changes > 0
       })
     }
-    const tables = { employee: employees, contract: contracts, caces: cacesQualifications, medicalVisit: medicalVisits, training: trainingRecords, authorization: drivingAuthorizations, document: documents }
+    const tables = { employee: employees, contract: contracts, caces: cacesQualifications, medicalVisit: medicalVisits, training: trainingRecords, authorization: drivingAuthorizations, document: documents, contractType: contractTypes, position: positions, department: departments, workLocation: workLocations, agency: agencies }
     const file = input.type === 'document' ? db.select({ storageKey: documents.storageKey }).from(documents).where(eq(documents.id, input.id)).get() : undefined
     let fileContents: Buffer | undefined
     let fileWasRemoved = false
@@ -240,5 +278,5 @@ export function createRecordsRoutes(db: AppDatabase, documentDirectory?: string,
     }
   })
 
-  return { createManualBackup, getAlertSettings, updateAlertSettings, listCaces, createCaces, listMedicalVisits, createMedicalVisit, listTrainings, createTraining, listAuthorizations, createAuthorization, listDocuments, createDocument, downloadDocument, exportAllData, listRestrictions, listDrivingEligibility, suspendDriving, reinstateDriving, archiveRecord, listArchives, restoreRecord, permanentlyDeleteRecord }
+  return { createManualBackup, getAlertSettings, updateAlertSettings, listCaces, createCaces, updateCaces, listMedicalVisits, createMedicalVisit, updateMedicalVisit, listTrainings, createTraining, updateTraining, listAuthorizations, createAuthorization, updateAuthorization, listDocuments, createDocument, updateDocument, downloadDocument, exportAllData, listRestrictions, listDrivingEligibility, suspendDriving, reinstateDriving, archiveRecord, listArchives, restoreRecord, permanentlyDeleteRecord }
 }

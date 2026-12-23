@@ -19,11 +19,6 @@ const subNavItems: Array<SettingsSubNavItem> = registry.groups().map((g) => ({
 }))
 
 subNavItems.push(
-  {
-    groupKey: "reference-data",
-    labelKey: "nav.referenceData",
-    to: "/settings/reference-data",
-  },
   { groupKey: "alerts", labelKey: "nav.alertSettings", to: "/settings/alerts" },
   { groupKey: "backup", labelKey: "nav.backup", to: "/settings/backup" }
 )

@@ -19,7 +19,19 @@
     "referenceData": "Datos de referencia",
     "alertSettings": "Umbrales de alerta",
     "backup": "Copias de seguridad y exportación",
-    "settings": "Ajustes"
+    "settings": "Ajustes",
+    "sections": {
+      "management": "Gestión",
+      "records": "Seguimiento de empleados",
+      "referenceData": "Datos de referencia"
+    },
+    "reference": {
+      "contractTypes": "Tipos de contrato",
+      "positions": "Puestos",
+      "departments": "Departamentos",
+      "locations": "Lugares de trabajo",
+      "agencies": "Agencias"
+    }
   },
   "common": {
     "save": "Guardar",
@@ -37,6 +49,11 @@
     "clickToTest": "haz clic para probar",
     "refreshFailed": "Guardado, pero no se pudo actualizar la lista.",
     "archive": "Archivar",
+    "actions": "Acciones de la fila",
+    "actionsFor": "Acciones de {{item}}",
+    "moveToArchivesTitle": "¿Eliminar {{item}}?",
+    "moveToArchivesDescription": "El elemento dejará de aparecer en las listas activas y pasará al archivo, donde se podrá restaurar.",
+    "permanentDeleteDescription": "El elemento se eliminará permanentemente y no se podrá recuperar.",
     "name": "Nombre"
   },
   "users": {
@@ -87,6 +104,7 @@
     "title": "Contratos",
     "description": "Crea contratos y consulta su estado y fechas.",
     "addTitle": "Añadir contrato",
+    "editTitle": "Editar contrato",
     "requiredHint": "El empleado, el tipo de contrato y la fecha de inicio son obligatorios.",
     "employee": "Empleado",
     "selectEmployee": "Seleccionar empleado",
@@ -197,6 +215,7 @@
       "record": "Registro",
       "validUntil": "Válido hasta",
       "days": "Días",
+      "search": "Buscar alertas",
       "export": "Exportar alertas CSV",
       "loadFailed": "No se pudieron cargar las alertas.",
       "levels": {
@@ -219,6 +238,7 @@
       "record": "Registro",
       "type": "Tipo",
       "archived": "Archivado",
+      "search": "Buscar archivos",
       "actions": "Acciones",
       "restore": "Restaurar",
       "delete": "Eliminar permanentemente",
@@ -234,7 +254,12 @@
         "medicalVisit": "Visita medica",
         "training": "Formacion",
         "authorization": "Autorizacion de conduccion",
-        "document": "Documento"
+        "document": "Documento",
+        "contractType": "Tipo de contrato",
+        "position": "Puesto",
+        "department": "Departamento",
+        "workLocation": "Lugar de trabajo",
+        "agency": "Agencia"
       }
     },
     "backup": {
@@ -252,6 +277,8 @@
       "backupFailed": "No se pudo crear la copia local."
     },
     "reference": {
+      "add": "Añadir dato de referencia",
+      "contractTypes": "Tipos de contrato",
       "types": "Tipos de contrato",
       "positions": "Puestos",
       "departments": "Departamentos",
@@ -261,9 +288,38 @@
       "open": "Indefinido",
       "loadFailed": "No se pudieron cargar los datos de referencia.",
       "createFailed": "No se pudo crear. Comprueba si el nombre ya existe.",
+      "updateFailed": "No se pudo guardar. Comprueba si el nombre ya existe.",
       "archiveFailed": "No se pudo archivar.",
       "empty": "No hay elementos activos.",
-      "type": "Tipo"
+      "type": "Tipo",
+      "eyebrow": "Datos de referencia",
+      "pageDescription": "Gestiona {{type}} usados en los expedientes de empleados y contratos.",
+      "search": "Buscar {{type}}",
+      "detail": "Detalles",
+      "addType": "Añadir {{type}}",
+      "editType": "Editar {{type}}",
+      "fixedTerm": "Contrato temporal",
+      "color": "Color",
+      "customColor": "Color personalizado",
+      "colors": {
+        "0": "Rojo",
+        "1": "Naranja",
+        "2": "Ámbar",
+        "3": "Amarillo",
+        "4": "Lima",
+        "5": "Verde",
+        "6": "Esmeralda",
+        "7": "Verde azulado",
+        "8": "Cian",
+        "9": "Celeste",
+        "10": "Azul",
+        "11": "Índigo",
+        "12": "Violeta",
+        "13": "Púrpura",
+        "14": "Fucsia",
+        "15": "Rosa",
+        "16": "Rosa intenso"
+      }
     },
     "settings": {
       "alertsTitle": "Umbrales de alerta",
@@ -336,6 +392,8 @@
       "record": "Registro",
       "file": "Archivo",
       "visitType": "Tipo de visita",
+      "visitedOn": "Fecha de la visita",
+      "documentName": "Nombre del documento",
       "r489Category": "Categoría R489",
       "validUntilLabel": "Válido hasta",
       "notes": "Notas",

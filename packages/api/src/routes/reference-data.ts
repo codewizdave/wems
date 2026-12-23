@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { asc, eq, isNotNull, isNull } from 'drizzle-orm'
+import { and, asc, eq, isNotNull, isNull } from 'drizzle-orm'
 import { os } from '@orpc/server'
 import {
   agencies,
@@ -17,21 +17,21 @@ const R489_CODES = ['1A', '1B', '2A', '2B', '3', '4', '5', '6', '7'] as const
 
 export function createReferenceDataRoutes(db: AppDatabase) {
   const listReferenceData = os.handler(() => {
-    for (const employee of db.select({ id: employees.id, value: employees.position }).from(employees).where(isNotNull(employees.position)).all()) {
+    for (const employee of db.select({ id: employees.id, value: employees.position }).from(employees).where(and(isNotNull(employees.position), isNull(employees.positionId))).all()) {
       const name = employee.value
       if (!name) continue
       const existing = db.select({ id: positions.id }).from(positions).where(eq(positions.name, name)).get()
       const [reference] = existing ? [existing] : db.insert(positions).values({ code: `LEGACY-POS-${employee.id}`, name }).returning().all()
       if (reference) db.update(employees).set({ positionId: reference.id }).where(eq(employees.id, employee.id)).run()
     }
-    for (const employee of db.select({ id: employees.id, value: employees.department }).from(employees).where(isNotNull(employees.department)).all()) {
+    for (const employee of db.select({ id: employees.id, value: employees.department }).from(employees).where(and(isNotNull(employees.department), isNull(employees.departmentId))).all()) {
       const name = employee.value
       if (!name) continue
       const existing = db.select({ id: departments.id }).from(departments).where(eq(departments.name, name)).get()
       const [reference] = existing ? [existing] : db.insert(departments).values({ code: `LEGACY-DEP-${employee.id}`, name }).returning().all()
       if (reference) db.update(employees).set({ departmentId: reference.id }).where(eq(employees.id, employee.id)).run()
     }
-    for (const employee of db.select({ id: employees.id, value: employees.workLocation }).from(employees).where(isNotNull(employees.workLocation)).all()) {
+    for (const employee of db.select({ id: employees.id, value: employees.workLocation }).from(employees).where(and(isNotNull(employees.workLocation), isNull(employees.workLocationId))).all()) {
       const name = employee.value
       if (!name) continue
       const existing = db.select({ id: workLocations.id }).from(workLocations).where(eq(workLocations.name, name)).get()
@@ -54,12 +54,19 @@ export function createReferenceDataRoutes(db: AppDatabase) {
     }
   })
 
-  const createReferenceItem = os.input(z.object({ kind: z.enum(['contractType', 'position', 'department', 'workLocation', 'agency']), name: z.string().trim().min(1).max(100), code: z.string().trim().min(1).max(32).optional(), isFixedTerm: z.boolean().optional() })).handler(({ input }) => {
-    if (input.kind === 'contractType') return db.insert(contractTypes).values({ name: input.name, code: input.code ?? null, isFixedTerm: input.isFixedTerm ?? false }).returning().get()
+  const createReferenceItem = os.input(z.object({ kind: z.enum(['contractType', 'position', 'department', 'workLocation', 'agency']), name: z.string().trim().min(1).max(100), code: z.string().trim().min(1).max(32).optional(), color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default('#ef4444'), isFixedTerm: z.boolean().optional() })).handler(({ input }) => {
+    if (input.kind === 'contractType') return db.insert(contractTypes).values({ name: input.name, code: input.code ?? null, color: input.color, isFixedTerm: input.isFixedTerm ?? false }).returning().get()
     const table = input.kind === 'position' ? positions : input.kind === 'department' ? departments : input.kind === 'workLocation' ? workLocations : agencies
     const slug = input.name.toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '') || 'REF'
     const code = input.code ?? `${slug.slice(0, 20)}-${randomUUID().slice(0, 8).toUpperCase()}`
-    return db.insert(table).values({ name: input.name, code }).returning().get()
+    return db.insert(table).values({ name: input.name, code, color: input.color }).returning().get()
+  })
+
+  const updateReferenceItem = os.input(z.object({ kind: z.enum(['contractType', 'position', 'department', 'workLocation', 'agency']), id: z.number().int().positive(), name: z.string().trim().min(1).max(100), color: z.string().regex(/^#[0-9A-Fa-f]{6}$/), isFixedTerm: z.boolean().optional() })).handler(({ input }) => {
+    const now = new Date()
+    if (input.kind === 'contractType') return db.update(contractTypes).set({ name: input.name, color: input.color, isFixedTerm: input.isFixedTerm ?? false, updatedAt: now }).where(eq(contractTypes.id, input.id)).returning().get() ?? null
+    const table = input.kind === 'position' ? positions : input.kind === 'department' ? departments : input.kind === 'workLocation' ? workLocations : agencies
+    return db.update(table).set({ name: input.name, color: input.color, updatedAt: now }).where(eq(table.id, input.id)).returning().get() ?? null
   })
 
   const archiveReferenceItem = os.input(z.object({ kind: z.enum(['contractType', 'position', 'department', 'workLocation', 'agency']), id: z.number().int().positive() })).handler(({ input }) => {
@@ -69,5 +76,5 @@ export function createReferenceDataRoutes(db: AppDatabase) {
     return db.update(table).set({ isActive: false, archivedAt: now, updatedAt: now }).where(eq(table.id, input.id)).returning().get() ?? null
   })
 
-  return { listReferenceData, createReferenceItem, archiveReferenceItem }
+  return { listReferenceData, createReferenceItem, updateReferenceItem, archiveReferenceItem }
 }

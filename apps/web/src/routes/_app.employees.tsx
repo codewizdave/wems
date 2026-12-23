@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
 import { useTranslation } from "react-i18next"
+import { Pencil } from "lucide-react"
 import { Button } from "@electron-template/ui/components/button"
 import { Input } from "@electron-template/ui/components/input"
 import {
@@ -17,7 +18,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@electron-template/ui/components/dialog"
-import { DataTable } from "@/components/data-table"
+import { DropdownMenuItem } from "@electron-template/ui/components/dropdown-menu"
+import {
+  DataTable,
+  DataTableCard,
+  DataTableDestructiveAction,
+  DataTableRowActions,
+  DataTableToolbar,
+} from "@/components/data-table"
 import type { DataTableFeatures } from "@/components/data-table"
 import { getORPCClient, initORPC } from "@/lib/orpc"
 
@@ -147,7 +155,6 @@ function EmployeesPage() {
     }
   }
   const archiveEmployee = async (employeeId: number) => {
-    if (!window.confirm(t("employees.archiveConfirm"))) return
     try {
       await initORPC()
       await getORPCClient().archiveRecord({ type: "employee", id: employeeId })
@@ -232,44 +239,31 @@ function EmployeesPage() {
         header: t("employees.actions"),
         enableSorting: false,
         cell: ({ row }) => (
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => editEmployee(row.original)}
-            >
+          <DataTableRowActions
+            label={t("common.actionsFor", {
+              item: `${row.original.firstName} ${row.original.lastName}`,
+            })}
+          >
+            <DropdownMenuItem onSelect={() => editEmployee(row.original)}>
+              <Pencil aria-hidden="true" />
               {t("common.edit")}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => void archiveEmployee(row.original.id)}
-            >
-              Archive
-            </Button>
-          </div>
+            </DropdownMenuItem>
+            <DataTableDestructiveAction
+              label={t("common.delete")}
+              title={t("common.moveToArchivesTitle", {
+                item: `${row.original.firstName} ${row.original.lastName}`,
+              })}
+              description={t("common.moveToArchivesDescription")}
+              cancelLabel={t("common.cancel")}
+              confirmLabel={t("common.delete")}
+              onConfirm={() => archiveEmployee(row.original.id)}
+            />
+          </DataTableRowActions>
         ),
       },
     ],
     [changeStatus, i18n.language, t]
   )
-  const filteredEmployees = employees.filter((employee) =>
-    [
-      employee.firstName,
-      employee.lastName,
-      employee.employeeNumber,
-      employee.email,
-      employee.phone,
-      employee.status,
-      employee.position,
-      employee.department,
-      employee.workLocation,
-    ]
-      .join(" ")
-      .toLocaleLowerCase(i18n.language)
-      .includes(query.toLocaleLowerCase(i18n.language))
-  )
-
   if (isEmployeeDetailRoute) return <Outlet />
 
   return (
@@ -294,11 +288,21 @@ function EmployeesPage() {
           </p>
         )}
 
-        <div className="flex justify-end">
+        <DataTableToolbar
+          search={
+            <Input
+              aria-label={t("employees.search")}
+              className="w-full max-w-xs"
+              placeholder={t("employees.search")}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          }
+        >
           <Button onClick={() => setDialogOpen(true)}>
             {t("employees.add")}
           </Button>
-        </div>
+        </DataTableToolbar>
         <Dialog
           open={dialogOpen}
           onOpenChange={(open) => {
@@ -443,17 +447,7 @@ function EmployeesPage() {
           </DialogContent>
         </Dialog>
 
-        <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
-            <h2 className="font-medium">{t("employees.directory")}</h2>
-            <Input
-              aria-label={t("employees.search")}
-              className="max-w-xs"
-              placeholder={t("employees.search")}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </div>
+        <DataTableCard>
           {loading ? (
             <p className="px-5 py-8 text-center text-sm text-muted-foreground">
               {t("common.loading")}
@@ -461,11 +455,26 @@ function EmployeesPage() {
           ) : (
             <DataTable
               columns={columns}
-              data={filteredEmployees}
+              data={employees}
+              searchValue={query}
+              searchLocale={i18n.language}
+              getSearchText={(employee) =>
+                [
+                  employee.firstName,
+                  employee.lastName,
+                  employee.employeeNumber,
+                  employee.email,
+                  employee.phone,
+                  t(`employees.statuses.${employee.status}`),
+                  employee.position,
+                  employee.department,
+                  employee.workLocation,
+                ].join(" ")
+              }
               emptyMessage={t("employees.empty")}
             />
           )}
-        </section>
+        </DataTableCard>
       </main>
       <Outlet />
     </>

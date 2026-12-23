@@ -18,6 +18,7 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -38,6 +39,11 @@ type NavItem = {
     | "/documents"
     | "/alerts"
     | "/archives"
+    | "/reference-data/contract-types"
+    | "/reference-data/positions"
+    | "/reference-data/departments"
+    | "/reference-data/work-locations"
+    | "/reference-data/agencies"
     | "/settings"
   routeId:
     | "/_app/employees"
@@ -49,14 +55,27 @@ type NavItem = {
     | "/_app/documents"
     | "/_app/alerts"
     | "/_app/archives"
+    | "/_app/reference-data/contract-types"
+    | "/_app/reference-data/positions"
+    | "/_app/reference-data/departments"
+    | "/_app/reference-data/work-locations"
+    | "/_app/reference-data/agencies"
     | "/_app/settings"
   icon: LucideIcon
   labelKey: string
   tooltipKey: string
-  section: "people" | "records" | "system"
+  section: "people" | "records" | "reference" | "system"
 }
 
 export const navItems: Array<NavItem> = [
+  {
+    to: "/alerts",
+    routeId: "/_app/alerts",
+    icon: BellRing,
+    labelKey: "nav.alerts",
+    tooltipKey: "nav.alerts",
+    section: "people",
+  },
   {
     to: "/employees",
     routeId: "/_app/employees",
@@ -114,14 +133,6 @@ export const navItems: Array<NavItem> = [
     section: "records",
   },
   {
-    to: "/alerts",
-    routeId: "/_app/alerts",
-    icon: BellRing,
-    labelKey: "nav.alerts",
-    tooltipKey: "nav.alerts",
-    section: "records",
-  },
-  {
     to: "/archives",
     routeId: "/_app/archives",
     icon: Archive,
@@ -136,6 +147,46 @@ export const navItems: Array<NavItem> = [
     labelKey: "nav.settings",
     tooltipKey: "nav.settings",
     section: "system",
+  },
+  {
+    to: "/reference-data/contract-types",
+    routeId: "/_app/reference-data/contract-types",
+    icon: FileText,
+    labelKey: "nav.reference.contractTypes",
+    tooltipKey: "nav.reference.contractTypes",
+    section: "reference",
+  },
+  {
+    to: "/reference-data/positions",
+    routeId: "/_app/reference-data/positions",
+    icon: UserRound,
+    labelKey: "nav.reference.positions",
+    tooltipKey: "nav.reference.positions",
+    section: "reference",
+  },
+  {
+    to: "/reference-data/departments",
+    routeId: "/_app/reference-data/departments",
+    icon: Files,
+    labelKey: "nav.reference.departments",
+    tooltipKey: "nav.reference.departments",
+    section: "reference",
+  },
+  {
+    to: "/reference-data/work-locations",
+    routeId: "/_app/reference-data/work-locations",
+    icon: Files,
+    labelKey: "nav.reference.locations",
+    tooltipKey: "nav.reference.locations",
+    section: "reference",
+  },
+  {
+    to: "/reference-data/agencies",
+    routeId: "/_app/reference-data/agencies",
+    icon: Files,
+    labelKey: "nav.reference.agencies",
+    tooltipKey: "nav.reference.agencies",
+    section: "reference",
   },
 ]
 
@@ -157,6 +208,8 @@ function NavItem({ to, routeId, icon: Icon, labelKey, tooltipKey }: NavItem) {
 }
 
 export function AppSidebar() {
+  const { t } = useTranslation()
+
   return (
     <Sidebar collapsible="icon" className="top-8! h-[calc(100vh-2rem)]!">
       <SidebarHeader className="h-12 border-b border-border">
@@ -169,8 +222,9 @@ export function AppSidebar() {
           </div>
         </div>
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent className="group-data-[collapsible=icon]:overflow-auto">
         <SidebarGroup>
+          <SidebarGroupLabel>{t("nav.sections.management")}</SidebarGroupLabel>
           <SidebarMenu>
             {navItems
               .filter((item) => item.section === "people")
@@ -180,9 +234,22 @@ export function AppSidebar() {
           </SidebarMenu>
         </SidebarGroup>
         <SidebarGroup>
+          <SidebarGroupLabel>{t("nav.sections.records")}</SidebarGroupLabel>
           <SidebarMenu>
             {navItems
               .filter((item) => item.section === "records")
+              .map((item) => (
+                <NavItem key={item.to} {...item} />
+              ))}
+          </SidebarMenu>
+        </SidebarGroup>
+        <SidebarGroup>
+          <SidebarGroupLabel>
+            {t("nav.sections.referenceData")}
+          </SidebarGroupLabel>
+          <SidebarMenu>
+            {navItems
+              .filter((item) => item.section === "reference")
               .map((item) => (
                 <NavItem key={item.to} {...item} />
               ))}

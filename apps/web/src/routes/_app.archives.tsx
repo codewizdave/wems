@@ -1,9 +1,17 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, useRouterState } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
-import { Button } from "@electron-template/ui/components/button"
-import { DataTable } from "@/components/data-table"
+import { RotateCcw } from "lucide-react"
+import { DropdownMenuItem } from "@electron-template/ui/components/dropdown-menu"
+import { Input } from "@electron-template/ui/components/input"
+import {
+  DataTable,
+  DataTableCard,
+  DataTableDestructiveAction,
+  DataTableRowActions,
+  DataTableToolbar,
+} from "@/components/data-table"
 import type { DataTableFeatures } from "@/components/data-table"
 import { getORPCClient, initORPC } from "@/lib/orpc"
 
@@ -15,6 +23,11 @@ type ArchiveType =
   | "training"
   | "authorization"
   | "document"
+  | "contractType"
+  | "position"
+  | "department"
+  | "workLocation"
+  | "agency"
 type ArchiveRow = {
   id: number
   type: ArchiveType
@@ -28,7 +41,11 @@ export const Route = createFileRoute("/_app/archives")({
 
 function ArchivesPage() {
   const { t, i18n } = useTranslation()
+  const locationPath = useRouterState({
+    select: (state) => state.location.pathname,
+  })
   const [rows, setRows] = useState<Array<ArchiveRow>>([])
+  const [query, setQuery] = useState("")
   const [error, setError] = useState("")
   const load = async () => {
     await initORPC()
@@ -60,14 +77,36 @@ function ArchivesPage() {
           ...row,
           type: "document" as const,
         })),
+        ...archives.contractTypes.map((row) => ({
+          ...row,
+          detail: row.detail ?? "",
+          type: "contractType" as const,
+        })),
+        ...archives.positions.map((row) => ({
+          ...row,
+          type: "position" as const,
+        })),
+        ...archives.departments.map((row) => ({
+          ...row,
+          type: "department" as const,
+        })),
+        ...archives.workLocations.map((row) => ({
+          ...row,
+          type: "workLocation" as const,
+        })),
+        ...archives.agencies.map((row) => ({
+          ...row,
+          type: "agency" as const,
+        })),
       ]
         .filter((row) => row.archivedAt !== null)
         .map((row) => ({ ...row, archivedAt: new Date(row.archivedAt ?? 0) }))
     )
   }
   useEffect(() => {
+    setError("")
     void load().catch(() => setError(t("ui.archives.loadFailed")))
-  }, [])
+  }, [locationPath])
   const restore = async (row: ArchiveRow) => {
     try {
       await initORPC()
@@ -78,12 +117,6 @@ function ArchivesPage() {
     }
   }
   const permanentlyDelete = async (row: ArchiveRow) => {
-    if (
-      !window.confirm(
-        t("ui.archives.confirm", { label: row.label, detail: row.detail })
-      )
-    )
-      return
     try {
       await initORPC()
       await getORPCClient().permanentlyDeleteRecord({
@@ -116,22 +149,25 @@ function ArchivesPage() {
       header: t("ui.archives.actions"),
       enableSorting: false,
       cell: ({ row }) => (
-        <div className="flex gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => void restore(row.original)}
-          >
+        <DataTableRowActions
+          label={t("common.actionsFor", { item: row.original.label })}
+        >
+          <DropdownMenuItem onSelect={() => void restore(row.original)}>
+            <RotateCcw aria-hidden="true" />
             {t("ui.archives.restore")}
-          </Button>
-          <Button
-            size="sm"
-            variant="destructive"
-            onClick={() => void permanentlyDelete(row.original)}
-          >
-            {t("ui.archives.delete")}
-          </Button>
-        </div>
+          </DropdownMenuItem>
+          <DataTableDestructiveAction
+            label={t("ui.archives.delete")}
+            title={t("ui.archives.confirm", {
+              label: row.original.label,
+              detail: row.original.detail,
+            })}
+            description={t("common.permanentDeleteDescription")}
+            cancelLabel={t("common.cancel")}
+            confirmLabel={t("ui.archives.delete")}
+            onConfirm={() => permanentlyDelete(row.original)}
+          />
+        </DataTableRowActions>
       ),
     },
   ]
@@ -151,13 +187,34 @@ function ArchivesPage() {
           {error}
         </p>
       )}
-      <section className="overflow-hidden rounded-xl border bg-card">
+      <DataTableToolbar
+        search={
+          <Input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t("ui.archives.search")}
+            aria-label={t("ui.archives.search")}
+            className="w-full sm:max-w-sm"
+          />
+        }
+      />
+      <DataTableCard>
         <DataTable
           columns={columns}
           data={rows}
+          searchValue={query}
+          searchLocale={i18n.language}
+          getSearchText={(row) =>
+            [
+              row.label,
+              row.detail,
+              t(`ui.archives.types.${row.type}`),
+              row.archivedAt.toLocaleDateString(i18n.language),
+            ].join(" ")
+          }
           emptyMessage={t("ui.archives.empty")}
         />
-      </section>
+      </DataTableCard>
     </main>
   )
 }
