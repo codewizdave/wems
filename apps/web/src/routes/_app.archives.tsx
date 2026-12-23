@@ -7,7 +7,6 @@ import { DropdownMenuItem } from "@electron-template/ui/components/dropdown-menu
 import { Input } from "@electron-template/ui/components/input"
 import {
   DataTable,
-  DataTableCard,
   DataTableClearFilters,
   DataTableDateRangeFilter,
   DataTableDestructiveAction,
@@ -251,23 +250,21 @@ function ArchivesPage() {
           />
         )}
       </DataTableToolbar>
-      <DataTableCard>
-        <DataTable
-          columns={columns}
-          data={filteredRows}
-          searchValue={query}
-          searchLocale={i18n.language}
-          getSearchText={(row) =>
-            [
-              row.label,
-              row.detail,
-              t(`ui.archives.types.${row.type}`),
-              row.archivedAt.toLocaleDateString(i18n.language),
-            ].join(" ")
-          }
-          emptyMessage={t("ui.archives.empty")}
-        />
-      </DataTableCard>
+      <DataTable
+        columns={columns}
+        data={filteredRows}
+        searchValue={query}
+        searchLocale={i18n.language}
+        getSearchText={(row) =>
+          [
+            row.label,
+            row.detail,
+            t(`ui.archives.types.${row.type}`),
+            row.archivedAt.toLocaleDateString(i18n.language),
+          ].join(" ")
+        }
+        emptyMessage={t("ui.archives.empty")}
+      />
     </main>
   )
 }
