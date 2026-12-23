@@ -20,6 +20,7 @@ import type {
   DataTableFilterOption,
 } from "@/components/data-table.types"
 import { getORPCClient, initORPC } from "@/lib/orpc"
+import { EmployeeLink } from "@/components/employee-link"
 
 type ArchiveType =
   | "employee"
@@ -39,6 +40,7 @@ type ArchiveRow = {
   type: ArchiveType
   label: string
   detail: string
+  employeeId?: number
   archivedAt: Date
 }
 export const Route = createFileRoute("/_app/archives")({
@@ -63,6 +65,9 @@ function ArchivesPage() {
       [
         ...archives.employees.map((row) => ({
           ...row,
+          label: `${row.label} ${row.detail}`,
+          detail: "",
+          employeeId: row.id,
           type: "employee" as const,
         })),
         ...archives.contracts.map((row) => ({
@@ -109,7 +114,14 @@ function ArchivesPage() {
         })),
       ]
         .filter((row) => row.archivedAt !== null)
-        .map((row) => ({ ...row, archivedAt: new Date(row.archivedAt ?? 0) }))
+        .map((row) => ({
+          ...row,
+          label:
+            "employeeLastName" in row
+              ? `${row.label} ${row.employeeLastName}`
+              : row.label,
+          archivedAt: new Date(row.archivedAt ?? 0),
+        }))
     )
   }
   useEffect(() => {
@@ -155,6 +167,18 @@ function ArchivesPage() {
     {
       accessorFn: (row) => `${row.label} ${row.detail}`,
       header: t("ui.archives.record"),
+      cell: ({ row }) =>
+        row.original.employeeId === undefined ? (
+          `${row.original.label} ${row.original.detail}`
+        ) : (
+          <>
+            <EmployeeLink
+              employeeId={row.original.employeeId}
+              name={row.original.label}
+            />
+            {row.original.detail && ` · ${row.original.detail}`}
+          </>
+        ),
     },
     {
       accessorKey: "type",
