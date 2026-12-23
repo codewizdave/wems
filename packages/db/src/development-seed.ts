@@ -36,6 +36,12 @@ const DEMO_EMPLOYEES = [
 const R489_CODES = ['1A', '1B', '2A', '2B', '3', '4', '5', '6', '7'] as const
 const seedMarker = '.development-seed-v1'
 const expandedSeedMarker = '.development-seed-v2'
+const agencySeedMarker = '.development-seed-v3-agencies'
+
+const staffingAgencyFixtures = [
+  { code: 'DEV-INTERIM-MERIDIAN', name: 'Intérim Méridien (démo)', color: '#0d9488', contactName: 'Manon Rivière', contactEmail: 'contact.meridien@example.test' },
+  { code: 'DEV-INTERIM-HORIZON', name: 'Intérim Horizon (démo)', color: '#2563eb', contactName: 'Nicolas Aubert', contactEmail: 'contact.horizon@example.test' },
+]
 
 function dateOffset(days: number): Date {
   const date = new Date()
@@ -81,10 +87,17 @@ export async function seedDevelopmentData(db: AppDatabase, dataPath: string): Pr
   await seedInitialScenario(db, dataPath)
 
   const markerPath = join(dataPath, expandedSeedMarker)
-  if (existsSync(markerPath)) return
+  if (!existsSync(markerPath)) {
+    await seedExpandedWorkforce(db, dataPath, 'workforce')
+    await writeFile(markerPath, 'seeded expanded development workforce\n', { flag: 'wx' })
+  }
 
-  await seedExpandedWorkforce(db, dataPath)
-  await writeFile(markerPath, 'seeded expanded development workforce\n', { flag: 'wx' })
+  const agencyMarkerPath = join(dataPath, agencySeedMarker)
+  if (!existsSync(agencyMarkerPath)) {
+    db.insert(agencies).values(staffingAgencyFixtures).onConflictDoNothing().run()
+    await seedExpandedWorkforce(db, dataPath, 'agency')
+    await writeFile(agencyMarkerPath, 'seeded development agency assignments\n', { flag: 'wx' })
+  }
 }
 
 async function seedInitialScenario(db: AppDatabase, dataPath: string): Promise<void> {
@@ -407,13 +420,15 @@ async function seedInitialScenario(db: AppDatabase, dataPath: string): Promise<v
   await writeFile(markerPath, 'seeded development scenario v1\n', { flag: 'wx' })
 }
 
-async function seedExpandedWorkforce(db: AppDatabase, dataPath: string): Promise<void> {
+async function seedExpandedWorkforce(db: AppDatabase, dataPath: string, scenario: 'workforce' | 'agency'): Promise<void> {
   const firstNames = ['Alexandre', 'Amine', 'Anaïs', 'Chloé', 'Emma', 'Jade', 'Lucas', 'Mehdi', 'Sarah', 'Thomas']
-  const lastNames = ['Benoît', 'Caron', 'Diallo', 'Faure', 'Garnier', 'Lefèvre', 'Martin', 'Nguyen']
+  const lastNames = ['Benoît', 'Caron', 'Diallo', 'Faure', 'Garnier', 'Lefèvre', 'Martin', 'Nguyen', 'Renaud', 'Traoré']
   const employeeStatuses = ['active', 'active', 'active', 'on_leave', 'suspended', 'departed'] as const
   const expiryOffsets = [-12, 12, 42, 75, 180] as const
   const existingNumbers = new Set(db.select({ number: employees.employeeNumber }).from(employees).all().map(row => row.number))
-  const fixtures = Array.from({ length: 75 }, (_, index) => {
+  const staffingScenario = scenario === 'agency'
+  const fixtures = Array.from({ length: staffingScenario ? 18 : 75 }, (_, offset) => {
+    const index = staffingScenario ? 75 + offset : offset
     const number = `DEV-${String(index + 6).padStart(3, '0')}`
     return {
       index,
@@ -431,8 +446,14 @@ async function seedExpandedWorkforce(db: AppDatabase, dataPath: string): Promise
   const locationIds = db.select({ id: workLocations.id }).from(workLocations).where(inArray(workLocations.code, ['DEV-NORD', 'DEV-SUD'])).orderBy(workLocations.code).all()
   const categoryIds = new Map(db.select().from(r489Categories).all().map(row => [row.code, row.id]))
   const contractTypeIds = new Map(db.select().from(contractTypes).all().map(row => [row.code, row.id]))
+  const agencyCodes = staffingScenario
+    ? staffingAgencyFixtures.map(({ code }) => code)
+    : ['DEV-LYON', 'DEV-LILLE']
   const agencyIds = db.select({ id: agencies.id }).from(agencies)
-    .where(inArray(agencies.code, ['DEV-LYON', 'DEV-LILLE'])).orderBy(agencies.code).all()
+    .where(inArray(agencies.code, agencyCodes)).orderBy(agencies.code).all()
+  if (staffingScenario && agencyIds.length !== agencyCodes.length) {
+    throw new Error('Missing development staffing agencies')
+  }
 
   const documentDirectory = join(dataPath, 'documents')
   await mkdir(documentDirectory, { recursive: true })
@@ -472,7 +493,7 @@ async function seedExpandedWorkforce(db: AppDatabase, dataPath: string): Promise
 
         const employeeId = employee.id
         const scheduled = !terminatedOn && index % 9 === 0
-        const fixedTerm = Boolean(terminatedOn) || index % 3 === 0
+        const fixedTerm = staffingScenario || Boolean(terminatedOn) || index % 3 === 0
         const contractType = fixedTerm ? 'DEV-CDD' : 'DEV-CDI'
         const agencyId = fixedTerm ? agencyIds[index % agencyIds.length]?.id ?? null : null
         tx.insert(contracts).values({
@@ -481,7 +502,9 @@ async function seedExpandedWorkforce(db: AppDatabase, dataPath: string): Promise
           agencyId,
           status: terminatedOn ? 'completed' : scheduled ? 'scheduled' : 'active',
           startsOn: scheduled ? dateOffset(15) : hiredOn,
-          endsOn: terminatedOn ?? (fixedTerm ? dateOffset(21 + index % 42) : null),
+          endsOn: terminatedOn ?? (staffingScenario
+            ? dateOffset(scheduled ? 50 : 8 + (index - 75) * 3)
+            : fixedTerm ? dateOffset(21 + index % 42) : null),
           contractReference: `DEV-CON-${number.slice(-3)}`,
         }).run()
 
