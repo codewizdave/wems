@@ -54,7 +54,7 @@ import type {
   DataTableFilterOption,
 } from "@/components/data-table.types"
 import { ReferenceBadge } from "@/components/reference-badge"
-import { isCurrentAssignment, readAgencyId } from "@/lib/agency-assignments"
+import { isCurrentAssignment, readReferenceId } from "@/lib/agency-assignments"
 import { getORPCClient, initORPC } from "@/lib/orpc"
 
 const employeeStatuses = [
@@ -94,15 +94,30 @@ type Employee = {
 }
 
 export const Route = createFileRoute("/_app/employees")({
-  validateSearch: (search: Record<string, unknown>): { agencyId?: number } => ({
-    agencyId: readAgencyId(search.agencyId),
+  validateSearch: (
+    search: Record<string, unknown>
+  ): {
+    agencyId?: number
+    positionId?: number
+    departmentId?: number
+    workLocationId?: number
+  } => ({
+    agencyId: readReferenceId(search.agencyId),
+    positionId: readReferenceId(search.positionId),
+    departmentId: readReferenceId(search.departmentId),
+    workLocationId: readReferenceId(search.workLocationId),
   }),
   component: EmployeesPage,
 })
 
 function EmployeesPage() {
   const { t, i18n } = useTranslation()
-  const { agencyId } = Route.useSearch()
+  const {
+    agencyId,
+    positionId: scopedPositionId,
+    departmentId: scopedDepartmentId,
+    workLocationId: scopedLocationId,
+  } = Route.useSearch()
   const navigate = Route.useNavigate()
   const isEmployeeDetailRoute = useRouterState({
     select: (state) =>
@@ -290,6 +305,21 @@ function EmployeesPage() {
     }
   }
   const filteredEmployees = employees.filter((employee) => {
+    if (
+      scopedPositionId !== undefined &&
+      employee.positionId !== scopedPositionId
+    )
+      return false
+    if (
+      scopedDepartmentId !== undefined &&
+      employee.departmentId !== scopedDepartmentId
+    )
+      return false
+    if (
+      scopedLocationId !== undefined &&
+      employee.workLocationId !== scopedLocationId
+    )
+      return false
     const currentAssignments = assignmentByEmployee.get(employee.id) ?? []
     const matchesEngagement =
       engagementFilters.length === 0 ||
@@ -316,7 +346,25 @@ function EmployeesPage() {
       isDateInRange(employee.hiredOn, hiredFrom, hiredTo)
     )
   })
+  const linkedFilters = [
+    {
+      id: scopedPositionId,
+      rows: referenceData.positions,
+      label: t("employees.position"),
+    },
+    {
+      id: scopedDepartmentId,
+      rows: referenceData.departments,
+      label: t("employees.department"),
+    },
+    {
+      id: scopedLocationId,
+      rows: referenceData.workLocations,
+      label: t("employees.workLocation"),
+    },
+  ].filter((filter) => filter.id !== undefined)
   const hasEmployeeFilters =
+    linkedFilters.length > 0 ||
     engagementFilters.length > 0 ||
     agencyId !== undefined ||
     Boolean(query.trim()) ||
@@ -520,6 +568,11 @@ function EmployeesPage() {
             </>
           }
         >
+          {linkedFilters.map(({ id, rows, label }) => (
+            <span key={label} className="text-sm text-muted-foreground">
+              {rows.find((item) => item.id === id)?.name ?? label}
+            </span>
+          ))}
           <DataTableMultiSelectFilter
             label={t("agencyWork.engagement")}
             searchPlaceholder={t("common.filterSearch")}
@@ -538,7 +591,10 @@ function EmployeesPage() {
             value={agencyId ?? ""}
             onChange={(event) =>
               void navigate({
-                search: { agencyId: readAgencyId(event.target.value) },
+                search: (previous) => ({
+                  ...previous,
+                  agencyId: readReferenceId(event.target.value),
+                }),
               })
             }
           >
