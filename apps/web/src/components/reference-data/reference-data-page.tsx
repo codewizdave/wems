@@ -212,6 +212,7 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
   }
 
   const title = t(titleKeys[kind])
+  const showReferenceFilters = kind !== "agency"
   const detailOptions: Array<DataTableFilterOption> = [
     ...new Set(items.map((item) => item.detail)),
   ].map((detail) => ({ value: detail, label: detail }))
@@ -220,11 +221,14 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
   ].map((itemColor) => ({ value: itemColor, label: itemColor }))
   const filteredItems = items.filter(
     (item) =>
-      (detailFilters.length === 0 || detailFilters.includes(item.detail)) &&
-      (colorFilters.length === 0 || colorFilters.includes(item.color))
+      !showReferenceFilters ||
+      ((detailFilters.length === 0 || detailFilters.includes(item.detail)) &&
+        (colorFilters.length === 0 || colorFilters.includes(item.color)))
   )
   const hasReferenceFilters =
-    detailFilters.length > 0 || colorFilters.length > 0 || Boolean(query.trim())
+    Boolean(query.trim()) ||
+    (showReferenceFilters &&
+      (detailFilters.length > 0 || colorFilters.length > 0))
   const columns: Array<ColumnDef<DataTableFeatures, ReferenceItem>> = [
     {
       accessorKey: "name",
@@ -406,26 +410,28 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
           </>
         }
       >
-        {kind !== "agency" && (
-          <DataTableMultiSelectFilter
-            label={t("ui.reference.detail")}
-            searchPlaceholder={t("common.filterSearch")}
-            emptyMessage={t("common.noFilterOptions")}
-            clearLabel={t("common.clearFilters")}
-            options={detailOptions}
-            value={detailFilters}
-            onChange={setDetailFilters}
-          />
+        {showReferenceFilters && (
+          <>
+            <DataTableMultiSelectFilter
+              label={t("ui.reference.detail")}
+              searchPlaceholder={t("common.filterSearch")}
+              emptyMessage={t("common.noFilterOptions")}
+              clearLabel={t("common.clearFilters")}
+              options={detailOptions}
+              value={detailFilters}
+              onChange={setDetailFilters}
+            />
+            <DataTableMultiSelectFilter
+              label={t("ui.reference.color")}
+              searchPlaceholder={t("common.filterSearch")}
+              emptyMessage={t("common.noFilterOptions")}
+              clearLabel={t("common.clearFilters")}
+              options={colorOptions}
+              value={colorFilters}
+              onChange={setColorFilters}
+            />
+          </>
         )}
-        <DataTableMultiSelectFilter
-          label={t("ui.reference.color")}
-          searchPlaceholder={t("common.filterSearch")}
-          emptyMessage={t("common.noFilterOptions")}
-          clearLabel={t("common.clearFilters")}
-          options={colorOptions}
-          value={colorFilters}
-          onChange={setColorFilters}
-        />
         {hasReferenceFilters && (
           <DataTableClearFilters
             label={t("common.clearFilters")}
