@@ -438,56 +438,58 @@ export function DataTable<TData extends RowData>({
   const numberFormat = new Intl.NumberFormat(i18n.resolvedLanguage)
 
   return (
-    <>
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
-            {table.getHeaderGroups().map((headerGroup) => (
-              <tr key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <th key={header.id} className="px-5 py-3">
-                    {header.isPlaceholder ? null : (
-                      <button
-                        type="button"
-                        className="font-medium"
-                        onClick={header.column.getToggleSortingHandler()}
-                        disabled={!header.column.getCanSort()}
-                      >
-                        <table.FlexRender header={header} />
-                        {header.column.getIsSorted() === "asc" && " ↑"}
-                        {header.column.getIsSorted() === "desc" && " ↓"}
-                      </button>
-                    )}
-                  </th>
-                ))}
-              </tr>
-            ))}
-          </thead>
-          <tbody className="divide-y">
-            {rows.length === 0 ? (
-              <tr>
-                <td
-                  className="px-5 py-8 text-center text-muted-foreground"
-                  colSpan={Math.max(columns.length, 1)}
-                >
-                  {emptyMessage}
-                </td>
-              </tr>
-            ) : (
-              rows.map((row) => (
-                <tr key={row.id}>
-                  {row.getAllCells().map((cell) => (
-                    <td key={cell.id} className="px-5 py-3">
-                      <table.FlexRender cell={cell} />
-                    </td>
+    <div className="grid min-w-0 gap-3">
+      <DataTableCard>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
+              {table.getHeaderGroups().map((headerGroup) => (
+                <tr key={headerGroup.id}>
+                  {headerGroup.headers.map((header) => (
+                    <th key={header.id} className="px-5 py-3">
+                      {header.isPlaceholder ? null : (
+                        <button
+                          type="button"
+                          className="font-medium"
+                          onClick={header.column.getToggleSortingHandler()}
+                          disabled={!header.column.getCanSort()}
+                        >
+                          <table.FlexRender header={header} />
+                          {header.column.getIsSorted() === "asc" && " ↑"}
+                          {header.column.getIsSorted() === "desc" && " ↓"}
+                        </button>
+                      )}
+                    </th>
                   ))}
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t px-5 py-3">
+              ))}
+            </thead>
+            <tbody className="divide-y">
+              {rows.length === 0 ? (
+                <tr>
+                  <td
+                    className="px-5 py-8 text-center text-muted-foreground"
+                    colSpan={Math.max(columns.length, 1)}
+                  >
+                    {emptyMessage}
+                  </td>
+                </tr>
+              ) : (
+                rows.map((row) => (
+                  <tr key={row.id}>
+                    {row.getAllCells().map((cell) => (
+                      <td key={cell.id} className="px-5 py-3">
+                        <table.FlexRender cell={cell} />
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </DataTableCard>
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground" aria-live="polite">
           {rows.length === 0
             ? t("common.pagination.empty")
@@ -523,6 +525,6 @@ export function DataTable<TData extends RowData>({
           </Button>
         </nav>
       </div>
-    </>
+    </div>
   )
 }
