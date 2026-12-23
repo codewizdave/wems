@@ -25,6 +25,7 @@ function EmployeeDetailPage() {
     position: string | null
     department: string | null
     workLocation: string | null
+    archivedAt: Date | null
   } | null>(null)
   const [contracts, setContracts] = useState<
     Array<{
@@ -54,11 +55,14 @@ function EmployeeDetailPage() {
   >([])
   const [error, setError] = useState("")
   useEffect(() => {
+    const request = new AbortController()
+    setEmployee(null)
+    setError("")
     void (async () => {
       await initORPC()
       const client = getORPCClient()
       const [
-        employees,
+        current,
         allContracts,
         caces,
         medical,
@@ -68,7 +72,7 @@ function EmployeeDetailPage() {
         eligibility,
         statusHistory,
       ] = await Promise.all([
-        client.listEmployees(),
+        client.getEmployee({ id }),
         client.listContracts(),
         client.listCaces(),
         client.listMedicalVisits(),
@@ -78,8 +82,11 @@ function EmployeeDetailPage() {
         client.listDrivingEligibility(),
         client.listEmployeeStatusHistory({ id }),
       ])
-      const current = employees.find((item) => item.id === id)
-      if (!current) throw new Error(t("ui.employee.notFound"))
+      if (request.signal.aborted) return
+      if (!current) {
+        setError(t("ui.employee.notFound"))
+        return
+      }
       setEmployee(current)
       setContracts(allContracts.filter((item) => item.employeeId === id))
       setEmployeeDocuments(
@@ -126,7 +133,12 @@ function EmployeeDetailPage() {
           })),
       ]
       setRecords(values)
-    })().catch(() => setError(t("ui.employee.loadFailed")))
+    })().catch(() => {
+      if (!request.signal.aborted) setError(t("ui.employee.loadFailed"))
+    })
+    return () => {
+      request.abort()
+    }
   }, [id])
   if (error)
     return (
@@ -233,6 +245,7 @@ function EmployeeDetailPage() {
             <p className="text-muted-foreground">
               {t(`employees.statuses.${employee.status}`)} ·{" "}
               {employee.employeeNumber || t("ui.employee.noNumber")}
+              {employee.archivedAt && ` · ${t("ui.records.archived")}`}
             </p>
           </div>
           <Button onClick={() => void exportFolder()}>
