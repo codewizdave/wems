@@ -847,19 +847,19 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
           </Button>
         </div>
       )}
-      <DataTableCard>
-        {loading ? (
+      {loading ? (
+        <DataTableCard>
           <p className="px-5 py-8 text-center text-sm text-muted-foreground">
             {t("common.loading")}
           </p>
-        ) : (
-          <DataTable
-            columns={columns}
-            data={filtered}
-            emptyMessage={t("ui.records.empty")}
-          />
-        )}
-      </DataTableCard>
+        </DataTableCard>
+      ) : (
+        <DataTable
+          columns={columns}
+          data={filtered}
+          emptyMessage={t("ui.records.empty")}
+        />
+      )}
       {resource === "driving-authorizations" && (
         <section className="grid gap-4 rounded-xl border bg-card p-5">
           <div>
