@@ -29,6 +29,7 @@ import type {
   DataTableFilterOption,
 } from "@/components/data-table.types"
 import { getORPCClient, initORPC } from "@/lib/orpc"
+import { EmployeeLink } from "@/components/employee-link"
 import { endsWithin30Days, readReferenceId } from "@/lib/agency-assignments"
 
 type Employee = {
@@ -435,9 +436,10 @@ function ContractsPage() {
       accessorFn: (contract) =>
         `${contract.employeeLastName} ${contract.employeeFirstName}`,
       cell: ({ row }) => (
-        <span className="font-medium">
-          {row.original.employeeFirstName} {row.original.employeeLastName}
-        </span>
+        <EmployeeLink
+          employeeId={row.original.employeeId}
+          name={`${row.original.employeeFirstName} ${row.original.employeeLastName}`}
+        />
       ),
     },
     { accessorKey: "contractTypeName", header: t("contracts.contractType") },
