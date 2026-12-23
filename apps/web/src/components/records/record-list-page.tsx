@@ -36,6 +36,7 @@ import type {
 import type { ColumnDef } from "@tanstack/react-table"
 import { getORPCClient, initORPC } from "@/lib/orpc"
 import { EmployeeLink } from "@/components/employee-link"
+import { CacesCategoryBadge } from "@/components/caces-category-badge"
 import { strToU8, zipSync } from "fflate"
 
 export type RecordResource =
@@ -123,7 +124,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
     Array<{ id: number; firstName: string; lastName: string }>
   >([])
   const [categories, setCategories] = useState<
-    Array<{ id: number; label: string }>
+    Array<{ id: number; code: string; label: string }>
   >([])
   const [query, setQuery] = useState("")
   const [employeeFilters, setEmployeeFilters] = useState<Array<string>>([])
@@ -157,6 +158,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
     setCategories(
       references.categories.map((category) => ({
         id: category.id,
+        code: category.code,
         label: category.label,
       }))
     )
@@ -283,7 +285,20 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
         />
       ),
     },
-    { accessorKey: "category", header: t("ui.records.columns.category") },
+    {
+      accessorKey: "category",
+      header: t("ui.records.columns.category"),
+      cell: ({ row }) => {
+        const { category, categoryId } = row.original
+        if (categoryId === undefined || categoryId === null) return category
+        return (
+          <CacesCategoryBadge
+            code={categories.find((item) => item.id === categoryId)?.code}
+            label={category}
+          />
+        )
+      },
+    },
     {
       id: "validUntil",
       header:
