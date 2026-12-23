@@ -1,6 +1,13 @@
 import { createContext, useContext, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
-import { MoreVertical, Trash2 } from "lucide-react"
+import {
+  CalendarDays,
+  Check,
+  ChevronDown,
+  MoreVertical,
+  Trash2,
+  X,
+} from "lucide-react"
 import {
   createSortedRowModel,
   rowSortingFeature,
@@ -11,6 +18,20 @@ import {
 } from "@tanstack/react-table"
 import type { ColumnDef, RowData } from "@tanstack/react-table"
 import { Button } from "@electron-template/ui/components/button"
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@electron-template/ui/components/command"
+import { Input } from "@electron-template/ui/components/input"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@electron-template/ui/components/popover"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -52,19 +73,209 @@ const destructiveActionContext = createContext<
 
 export function DataTableToolbar({
   search,
+  actions,
   children,
 }: {
   search: ReactNode
+  actions?: ReactNode
   children?: ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-        {search}
-      </div>
-      {children && <div className="flex flex-wrap gap-2">{children}</div>}
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="min-w-0 grow basis-52">{search}</div>
+      {children}
+      {actions}
     </div>
   )
+}
+
+export type DataTableFilterOption = { value: string; label: string }
+
+const filterTriggerClassName =
+  "min-w-0 max-w-full gap-2 bg-transparent shadow-none hover:bg-transparent aria-expanded:bg-transparent data-[active=true]:border-primary data-[active=true]:text-primary dark:bg-transparent dark:hover:bg-transparent"
+
+const filterOptionClassName =
+  "data-selected:bg-transparent data-[selected=true]:font-medium data-[selected=true]:text-primary!"
+
+export function DataTableMultiSelectFilter({
+  label,
+  searchPlaceholder,
+  emptyMessage,
+  clearLabel,
+  options,
+  value,
+  onChange,
+}: {
+  label: string
+  searchPlaceholder: string
+  emptyMessage: string
+  clearLabel: string
+  options: Array<DataTableFilterOption>
+  value: Array<string>
+  onChange: (value: Array<string>) => void
+}) {
+  const toggle = (option: string) => {
+    onChange(
+      value.includes(option)
+        ? value.filter((selected) => selected !== option)
+        : [...value, option]
+    )
+  }
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          className={filterTriggerClassName}
+          data-active={value.length > 0}
+          aria-label={value.length ? `${label} (${value.length})` : label}
+          disabled={options.length === 0}
+        >
+          <span className="truncate">
+            {label}
+            {value.length > 0 && ` (${value.length})`}
+          </span>
+          <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-64 p-1">
+        <Command>
+          <div className="[&_[data-slot=input-group]]:bg-transparent">
+            <CommandInput placeholder={searchPlaceholder} />
+          </div>
+          <CommandList>
+            <CommandEmpty>{emptyMessage}</CommandEmpty>
+            <CommandGroup>
+              {options.map((option) => {
+                const selected = value.includes(option.value)
+                return (
+                  <CommandItem
+                    key={option.value}
+                    value={`${option.value} ${option.label}`}
+                    className={filterOptionClassName}
+                    aria-checked={selected}
+                    onSelect={() => toggle(option.value)}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="mr-2 grid size-4 shrink-0 place-items-center rounded border border-input"
+                    >
+                      {selected && <Check className="size-3" />}
+                    </span>
+                    {option.label}
+                  </CommandItem>
+                )
+              })}
+            </CommandGroup>
+            {value.length > 0 && (
+              <CommandGroup>
+                <CommandItem
+                  value="__clear_filter__"
+                  className={filterOptionClassName}
+                  onSelect={() => onChange([])}
+                >
+                  <X aria-hidden="true" className="mr-2 size-4" />
+                  {clearLabel}
+                </CommandItem>
+              </CommandGroup>
+            )}
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+export function DataTableDateRangeFilter({
+  label,
+  fromLabel,
+  toLabel,
+  from,
+  to,
+  onFromChange,
+  onToChange,
+}: {
+  label: string
+  fromLabel: string
+  toLabel: string
+  from: string
+  to: string
+  onFromChange: (value: string) => void
+  onToChange: (value: string) => void
+}) {
+  const active = Boolean(from || to)
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          className={filterTriggerClassName}
+          data-active={active}
+        >
+          <CalendarDays aria-hidden="true" />
+          <span className="truncate">{label}</span>
+          <ChevronDown aria-hidden="true" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        aria-label={label}
+        className="w-72 max-w-[calc(100vw-2rem)] gap-3"
+      >
+        <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
+          {fromLabel}
+          <Input
+            type="date"
+            max={to || undefined}
+            value={from}
+            onChange={(event) => onFromChange(event.target.value)}
+          />
+        </label>
+        <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
+          {toLabel}
+          <Input
+            type="date"
+            min={from || undefined}
+            value={to}
+            onChange={(event) => onToChange(event.target.value)}
+          />
+        </label>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+export function DataTableClearFilters({
+  label,
+  onClick,
+}: {
+  label: string
+  onClick: () => void
+}) {
+  return (
+    <Button
+      type="button"
+      variant="link"
+      size="icon"
+      className="text-muted-foreground hover:text-foreground"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+    >
+      <X aria-hidden="true" />
+    </Button>
+  )
+}
+
+export function isDateInRange(date: Date | null, from: string, to: string) {
+  if (!from && !to) return true
+  if (!date) return false
+  const day = date.toISOString().slice(0, 10)
+  return (!from || day >= from) && (!to || day <= to)
 }
 
 export function DataTableCard({ children }: { children: ReactNode }) {

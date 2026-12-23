@@ -54,7 +54,13 @@
     "moveToArchivesTitle": "Delete {{item}}?",
     "moveToArchivesDescription": "This removes the item from active lists and moves it to Archives, where it can be restored.",
     "permanentDeleteDescription": "This permanently removes the item and cannot be undone.",
-    "name": "Name"
+    "name": "Name",
+    "clearFilters": "Clear filters",
+    "filterSearch": "Search options",
+    "noFilterOptions": "No matching options",
+    "from": "From",
+    "to": "To",
+    "unassigned": "Unassigned"
   },
   "users": {
     "title": "Users",
@@ -229,6 +235,13 @@
         "authorization": "Employer authorization {{category}}",
         "training": "Online training {{category}}",
         "contract": "Contract: {{type}}"
+      },
+      "recordKinds": {
+        "caces": "CACES",
+        "medical": "Medical visit",
+        "authorization": "Driving authorization",
+        "training": "Online training",
+        "contract": "Contract"
       }
     },
     "archives": {
@@ -373,6 +386,7 @@
         "documents": "Upload a document"
       },
       "search": "Search records",
+      "export": "Export",
       "exportCsv": "Export CSV",
       "exportExcel": "Export Excel",
       "addRecord": "Add record",
@@ -391,6 +405,8 @@
       "saving": "Saving...",
       "record": "Record",
       "file": "File",
+      "fileType": "File type",
+      "uploadedAt": "Uploaded on",
       "visitType": "Visit type",
       "visitedOn": "Visit date",
       "documentName": "Document name",

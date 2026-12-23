@@ -8,11 +8,18 @@ import { Input } from "@electron-template/ui/components/input"
 import {
   DataTable,
   DataTableCard,
+  DataTableClearFilters,
+  DataTableDateRangeFilter,
   DataTableDestructiveAction,
+  DataTableMultiSelectFilter,
   DataTableRowActions,
   DataTableToolbar,
+  isDateInRange,
 } from "@/components/data-table"
-import type { DataTableFeatures } from "@/components/data-table"
+import type {
+  DataTableFeatures,
+  DataTableFilterOption,
+} from "@/components/data-table.types"
 import { getORPCClient, initORPC } from "@/lib/orpc"
 
 type ArchiveType =
@@ -46,6 +53,9 @@ function ArchivesPage() {
   })
   const [rows, setRows] = useState<Array<ArchiveRow>>([])
   const [query, setQuery] = useState("")
+  const [typeFilters, setTypeFilters] = useState<Array<string>>([])
+  const [archivedFrom, setArchivedFrom] = useState("")
+  const [archivedTo, setArchivedTo] = useState("")
   const [error, setError] = useState("")
   const load = async () => {
     await initORPC()
@@ -107,6 +117,20 @@ function ArchivesPage() {
     setError("")
     void load().catch(() => setError(t("ui.archives.loadFailed")))
   }, [locationPath])
+  const typeOptions: Array<DataTableFilterOption> = [
+    ...new Set(rows.map((row) => row.type)),
+  ].map((type) => ({
+    value: type,
+    label: t(`ui.archives.types.${type}`),
+  }))
+  const filteredRows = rows.filter(
+    (row) =>
+      (typeFilters.length === 0 || typeFilters.includes(row.type)) &&
+      isDateInRange(row.archivedAt, archivedFrom, archivedTo)
+  )
+  const hasArchiveFilters =
+    typeFilters.length > 0 ||
+    Boolean(query.trim() || archivedFrom || archivedTo)
   const restore = async (row: ArchiveRow) => {
     try {
       await initORPC()
@@ -194,14 +218,43 @@ function ArchivesPage() {
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t("ui.archives.search")}
             aria-label={t("ui.archives.search")}
-            className="w-full sm:max-w-sm"
           />
         }
-      />
+      >
+        <DataTableMultiSelectFilter
+          label={t("ui.archives.type")}
+          searchPlaceholder={t("common.filterSearch")}
+          emptyMessage={t("common.noFilterOptions")}
+          clearLabel={t("common.clearFilters")}
+          options={typeOptions}
+          value={typeFilters}
+          onChange={setTypeFilters}
+        />
+        <DataTableDateRangeFilter
+          label={t("ui.archives.archived")}
+          fromLabel={t("common.from")}
+          toLabel={t("common.to")}
+          from={archivedFrom}
+          to={archivedTo}
+          onFromChange={setArchivedFrom}
+          onToChange={setArchivedTo}
+        />
+        {hasArchiveFilters && (
+          <DataTableClearFilters
+            label={t("common.clearFilters")}
+            onClick={() => {
+              setQuery("")
+              setTypeFilters([])
+              setArchivedFrom("")
+              setArchivedTo("")
+            }}
+          />
+        )}
+      </DataTableToolbar>
       <DataTableCard>
         <DataTable
           columns={columns}
-          data={rows}
+          data={filteredRows}
           searchValue={query}
           searchLocale={i18n.language}
           getSearchText={(row) =>

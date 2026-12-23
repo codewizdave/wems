@@ -54,7 +54,13 @@
     "moveToArchivesTitle": "Supprimer {{item}} ?",
     "moveToArchivesDescription": "L’élément sera retiré des listes actives et déplacé dans les archives, où il pourra être restauré.",
     "permanentDeleteDescription": "L’élément sera supprimé définitivement et ne pourra pas être récupéré.",
-    "name": "Nom"
+    "name": "Nom",
+    "clearFilters": "Effacer les filtres",
+    "filterSearch": "Rechercher une option",
+    "noFilterOptions": "Aucune option correspondante",
+    "from": "Du",
+    "to": "Au",
+    "unassigned": "Non renseigné"
   },
   "users": {
     "title": "Utilisateurs",
@@ -229,6 +235,13 @@
         "authorization": "Autorisation employeur {{category}}",
         "training": "Formation en ligne {{category}}",
         "contract": "Contrat : {{type}}"
+      },
+      "recordKinds": {
+        "caces": "CACES",
+        "medical": "Visite médicale",
+        "authorization": "Autorisation de conduite",
+        "training": "Formation en ligne",
+        "contract": "Contrat"
       }
     },
     "archives": {
@@ -364,6 +377,7 @@
         "actions": "Actions"
       },
       "search": "Rechercher dans les dossiers",
+      "export": "Exporter",
       "exportCsv": "Exporter en CSV",
       "exportExcel": "Exporter en Excel",
       "addRecord": "Ajouter un élément",
@@ -385,6 +399,8 @@
       "saving": "Enregistrement…",
       "record": "Enregistrement",
       "file": "Fichier",
+      "fileType": "Type de fichier",
+      "uploadedAt": "Importé le",
       "visitType": "Type de visite",
       "visitedOn": "Date de visite",
       "documentName": "Nom du document",

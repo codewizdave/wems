@@ -14,11 +14,16 @@ import { DropdownMenuItem } from "@electron-template/ui/components/dropdown-menu
 import {
   DataTable,
   DataTableCard,
+  DataTableClearFilters,
   DataTableDestructiveAction,
+  DataTableMultiSelectFilter,
   DataTableRowActions,
   DataTableToolbar,
 } from "@/components/data-table"
-import type { DataTableFeatures } from "@/components/data-table"
+import type {
+  DataTableFeatures,
+  DataTableFilterOption,
+} from "@/components/data-table.types"
 import { getORPCClient, initORPC } from "@/lib/orpc"
 import { ColorPicker } from "./color-picker"
 
@@ -52,6 +57,8 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
   const [name, setName] = useState("")
   const [color, setColor] = useState("#ef4444")
   const [fixedTerm, setFixedTerm] = useState(false)
+  const [detailFilters, setDetailFilters] = useState<Array<string>>([])
+  const [colorFilters, setColorFilters] = useState<Array<string>>([])
   const [editingItem, setEditingItem] = useState<ReferenceItem | null>(null)
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -153,6 +160,19 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
   }
 
   const title = t(titleKeys[kind])
+  const detailOptions: Array<DataTableFilterOption> = [
+    ...new Set(items.map((item) => item.detail)),
+  ].map((detail) => ({ value: detail, label: detail }))
+  const colorOptions: Array<DataTableFilterOption> = [
+    ...new Set(items.map((item) => item.color)),
+  ].map((itemColor) => ({ value: itemColor, label: itemColor }))
+  const filteredItems = items.filter(
+    (item) =>
+      (detailFilters.length === 0 || detailFilters.includes(item.detail)) &&
+      (colorFilters.length === 0 || colorFilters.includes(item.color))
+  )
+  const hasReferenceFilters =
+    detailFilters.length > 0 || colorFilters.length > 0 || Boolean(query.trim())
   const columns: Array<ColumnDef<DataTableFeatures, ReferenceItem>> = [
     {
       accessorKey: "name",
@@ -226,7 +246,6 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
             aria-label={t("ui.reference.search", {
               type: title.toLocaleLowerCase(),
             })}
-            className="w-full max-w-xs"
             placeholder={t("ui.reference.search", {
               type: title.toLocaleLowerCase(),
             })}
@@ -234,24 +253,56 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
             onChange={(event) => setQuery(event.target.value)}
           />
         }
+        actions={
+          <>
+            <Button
+              onClick={() => {
+                setError("")
+                setEditingItem(null)
+                setName("")
+                setColor("#ef4444")
+                setFixedTerm(false)
+                setOpen(true)
+              }}
+            >
+              {t("ui.reference.add")}
+            </Button>
+          </>
+        }
       >
-        <Button
-          onClick={() => {
-            setError("")
-            setEditingItem(null)
-            setName("")
-            setColor("#ef4444")
-            setFixedTerm(false)
-            setOpen(true)
-          }}
-        >
-          {t("ui.reference.add")}
-        </Button>
+        <DataTableMultiSelectFilter
+          label={t("ui.reference.detail")}
+          searchPlaceholder={t("common.filterSearch")}
+          emptyMessage={t("common.noFilterOptions")}
+          clearLabel={t("common.clearFilters")}
+          options={detailOptions}
+          value={detailFilters}
+          onChange={setDetailFilters}
+        />
+        <DataTableMultiSelectFilter
+          label={t("ui.reference.color")}
+          searchPlaceholder={t("common.filterSearch")}
+          emptyMessage={t("common.noFilterOptions")}
+          clearLabel={t("common.clearFilters")}
+          options={colorOptions}
+          value={colorFilters}
+          onChange={setColorFilters}
+        />
+        {hasReferenceFilters && (
+          <DataTableClearFilters
+            label={t("common.clearFilters")}
+            onClick={() => {
+              setQuery("")
+              setDetailFilters([])
+              setColorFilters([])
+            }}
+          />
+        )}
       </DataTableToolbar>
       <DataTableCard>
         <DataTable
           columns={columns}
-          data={items}
+          data={filteredItems}
           searchValue={query}
           searchLocale={i18n.language}
           getSearchText={(item) => `${item.name} ${item.detail}`}

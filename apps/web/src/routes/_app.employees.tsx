@@ -22,11 +22,18 @@ import { DropdownMenuItem } from "@electron-template/ui/components/dropdown-menu
 import {
   DataTable,
   DataTableCard,
+  DataTableClearFilters,
+  DataTableDateRangeFilter,
   DataTableDestructiveAction,
+  DataTableMultiSelectFilter,
   DataTableRowActions,
   DataTableToolbar,
+  isDateInRange,
 } from "@/components/data-table"
-import type { DataTableFeatures } from "@/components/data-table"
+import type {
+  DataTableFeatures,
+  DataTableFilterOption,
+} from "@/components/data-table.types"
 import { getORPCClient, initORPC } from "@/lib/orpc"
 
 type EmployeeStatus = "active" | "on_leave" | "suspended" | "departed"
@@ -63,6 +70,11 @@ function EmployeesPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [query, setQuery] = useState("")
+  const [positionFilters, setPositionFilters] = useState<Array<string>>([])
+  const [departmentFilters, setDepartmentFilters] = useState<Array<string>>([])
+  const [statusFilters, setStatusFilters] = useState<Array<string>>([])
+  const [hiredFrom, setHiredFrom] = useState("")
+  const [hiredTo, setHiredTo] = useState("")
   const [error, setError] = useState("")
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null)
@@ -176,6 +188,44 @@ function EmployeesPage() {
       dateStyle: "medium",
     }).format(new Date(date))
   }
+  const referenceFilterOptions = (values: Array<string | null>) =>
+    [...new Set(values.map((value) => value ?? "__unassigned__"))]
+      .map((value) => ({
+        value,
+        label: value === "__unassigned__" ? t("common.unassigned") : value,
+      }))
+      .sort((left, right) =>
+        left.label.localeCompare(right.label, i18n.language)
+      )
+  const positionOptions = referenceFilterOptions(
+    employees.map((employee) => employee.position)
+  )
+  const departmentOptions = referenceFilterOptions(
+    employees.map((employee) => employee.department)
+  )
+  const statusOptions: Array<DataTableFilterOption> = (
+    ["active", "on_leave", "suspended", "departed"] as const
+  ).map((status) => ({
+    value: status,
+    label: t(`employees.statuses.${status}`),
+  }))
+  const filteredEmployees = employees.filter((employee) => {
+    const position = employee.position ?? "__unassigned__"
+    const department = employee.department ?? "__unassigned__"
+    return (
+      (positionFilters.length === 0 || positionFilters.includes(position)) &&
+      (departmentFilters.length === 0 ||
+        departmentFilters.includes(department)) &&
+      (statusFilters.length === 0 || statusFilters.includes(employee.status)) &&
+      isDateInRange(employee.hiredOn, hiredFrom, hiredTo)
+    )
+  })
+  const hasEmployeeFilters =
+    Boolean(query.trim()) ||
+    positionFilters.length > 0 ||
+    departmentFilters.length > 0 ||
+    statusFilters.length > 0 ||
+    Boolean(hiredFrom || hiredTo)
   const columns = useMemo<Array<ColumnDef<DataTableFeatures, Employee>>>(
     () => [
       {
@@ -292,16 +342,68 @@ function EmployeesPage() {
           search={
             <Input
               aria-label={t("employees.search")}
-              className="w-full max-w-xs"
               placeholder={t("employees.search")}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
           }
+          actions={
+            <>
+              <Button onClick={() => setDialogOpen(true)}>
+                {t("employees.add")}
+              </Button>
+            </>
+          }
         >
-          <Button onClick={() => setDialogOpen(true)}>
-            {t("employees.add")}
-          </Button>
+          <DataTableMultiSelectFilter
+            label={t("employees.position")}
+            searchPlaceholder={t("common.filterSearch")}
+            emptyMessage={t("common.noFilterOptions")}
+            clearLabel={t("common.clearFilters")}
+            options={positionOptions}
+            value={positionFilters}
+            onChange={setPositionFilters}
+          />
+          <DataTableMultiSelectFilter
+            label={t("employees.department")}
+            searchPlaceholder={t("common.filterSearch")}
+            emptyMessage={t("common.noFilterOptions")}
+            clearLabel={t("common.clearFilters")}
+            options={departmentOptions}
+            value={departmentFilters}
+            onChange={setDepartmentFilters}
+          />
+          <DataTableMultiSelectFilter
+            label={t("employees.status")}
+            searchPlaceholder={t("common.filterSearch")}
+            emptyMessage={t("common.noFilterOptions")}
+            clearLabel={t("common.clearFilters")}
+            options={statusOptions}
+            value={statusFilters}
+            onChange={setStatusFilters}
+          />
+          <DataTableDateRangeFilter
+            label={t("employees.hiredOn")}
+            fromLabel={t("common.from")}
+            toLabel={t("common.to")}
+            from={hiredFrom}
+            to={hiredTo}
+            onFromChange={setHiredFrom}
+            onToChange={setHiredTo}
+          />
+          {hasEmployeeFilters && (
+            <DataTableClearFilters
+              label={t("common.clearFilters")}
+              onClick={() => {
+                setQuery("")
+                setPositionFilters([])
+                setDepartmentFilters([])
+                setStatusFilters([])
+                setHiredFrom("")
+                setHiredTo("")
+              }}
+            />
+          )}
         </DataTableToolbar>
         <Dialog
           open={dialogOpen}
@@ -455,7 +557,7 @@ function EmployeesPage() {
           ) : (
             <DataTable
               columns={columns}
-              data={employees}
+              data={filteredEmployees}
               searchValue={query}
               searchLocale={i18n.language}
               getSearchText={(employee) =>

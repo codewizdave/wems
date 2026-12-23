@@ -17,11 +17,17 @@ import { DropdownMenuItem } from "@electron-template/ui/components/dropdown-menu
 import {
   DataTable,
   DataTableCard,
+  DataTableClearFilters,
+  DataTableDateRangeFilter,
   DataTableDestructiveAction,
+  DataTableMultiSelectFilter,
   DataTableRowActions,
   DataTableToolbar,
 } from "@/components/data-table"
-import type { DataTableFeatures } from "@/components/data-table"
+import type {
+  DataTableFeatures,
+  DataTableFilterOption,
+} from "@/components/data-table.types"
 import { getORPCClient, initORPC } from "@/lib/orpc"
 
 type Employee = {
@@ -78,7 +84,11 @@ function ContractsPage() {
   const [terminatingId, setTerminatingId] = useState<number | null>(null)
   const [terminationDate, setTerminationDate] = useState("")
   const [query, setQuery] = useState("")
-  const [statusFilter, setStatusFilter] = useState("all")
+  const [statusFilters, setStatusFilters] = useState<Array<string>>([])
+  const [employeeFilters, setEmployeeFilters] = useState<Array<string>>([])
+  const [typeFilters, setTypeFilters] = useState<Array<string>>([])
+  const [periodFrom, setPeriodFrom] = useState("")
+  const [periodTo, setPeriodTo] = useState("")
   const [expandedHistoryId, setExpandedHistoryId] = useState<number | null>(
     null
   )
@@ -326,9 +336,56 @@ function ContractsPage() {
   const selectedContractType = contractTypes.find(
     (type) => String(type.id) === selectedContractTypeId
   )
+  const employeeOptions: Array<DataTableFilterOption> = [
+    ...new Map(
+      contracts.map((contract) => [
+        String(contract.employeeId),
+        {
+          value: String(contract.employeeId),
+          label: `${contract.employeeFirstName} ${contract.employeeLastName}`,
+        },
+      ])
+    ).values(),
+  ].sort((left, right) => left.label.localeCompare(right.label, i18n.language))
+  const contractTypeOptions: Array<DataTableFilterOption> = [
+    ...new Map(
+      contracts.map((contract) => [
+        String(contract.contractTypeId),
+        {
+          value: String(contract.contractTypeId),
+          label: contract.contractTypeName,
+        },
+      ])
+    ).values(),
+  ].sort((left, right) => left.label.localeCompare(right.label, i18n.language))
+  const statusOptions: Array<DataTableFilterOption> = (
+    ["draft", "scheduled", "active", "completed", "terminated_early"] as const
+  ).map((status) => ({
+    value: status,
+    label: t(`contracts.statuses.${status}`),
+  }))
   const filteredContracts = contracts.filter((contract) => {
-    return statusFilter === "all" || contract.status === statusFilter
+    const periodEnd = contract.terminatedOn ?? contract.endsOn
+    const periodMatches =
+      (!periodFrom ||
+        (periodEnd !== null && dateInputValue(periodEnd) >= periodFrom) ||
+        (periodEnd === null && contract.status !== "completed")) &&
+      (!periodTo || dateInputValue(contract.startsOn) <= periodTo)
+    return (
+      (employeeFilters.length === 0 ||
+        employeeFilters.includes(String(contract.employeeId))) &&
+      (typeFilters.length === 0 ||
+        typeFilters.includes(String(contract.contractTypeId))) &&
+      (statusFilters.length === 0 || statusFilters.includes(contract.status)) &&
+      periodMatches
+    )
   })
+  const hasContractFilters =
+    Boolean(query.trim()) ||
+    employeeFilters.length > 0 ||
+    typeFilters.length > 0 ||
+    statusFilters.length > 0 ||
+    Boolean(periodFrom || periodTo)
   const columns: Array<ColumnDef<DataTableFeatures, Contract>> = [
     {
       id: "employee",
@@ -490,47 +547,76 @@ function ContractsPage() {
 
       <DataTableToolbar
         search={
+          <Input
+            aria-label={t("contracts.search")}
+            placeholder={t("contracts.search")}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        }
+        actions={
           <>
-            <Input
-              aria-label={t("contracts.search")}
-              className="w-full max-w-xs"
-              placeholder={t("contracts.search")}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-            <select
-              aria-label={t("contracts.filterStatus")}
-              value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
-              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            <Button
+              onClick={() => {
+                setEditingContract(null)
+                setSelectedContractTypeId("")
+                setDialogOpen(true)
+              }}
             >
-              <option value="all">{t("contracts.allStatuses")}</option>
-              {(
-                [
-                  "draft",
-                  "scheduled",
-                  "active",
-                  "completed",
-                  "terminated_early",
-                ] as const
-              ).map((status) => (
-                <option key={status} value={status}>
-                  {t(`contracts.statuses.${status}`)}
-                </option>
-              ))}
-            </select>
+              {t("contracts.add")}
+            </Button>
           </>
         }
       >
-        <Button
-          onClick={() => {
-            setEditingContract(null)
-            setSelectedContractTypeId("")
-            setDialogOpen(true)
-          }}
-        >
-          {t("contracts.add")}
-        </Button>
+        <DataTableMultiSelectFilter
+          label={t("contracts.employee")}
+          searchPlaceholder={t("common.filterSearch")}
+          emptyMessage={t("common.noFilterOptions")}
+          clearLabel={t("common.clearFilters")}
+          options={employeeOptions}
+          value={employeeFilters}
+          onChange={setEmployeeFilters}
+        />
+        <DataTableMultiSelectFilter
+          label={t("contracts.contractType")}
+          searchPlaceholder={t("common.filterSearch")}
+          emptyMessage={t("common.noFilterOptions")}
+          clearLabel={t("common.clearFilters")}
+          options={contractTypeOptions}
+          value={typeFilters}
+          onChange={setTypeFilters}
+        />
+        <DataTableMultiSelectFilter
+          label={t("contracts.filterStatus")}
+          searchPlaceholder={t("common.filterSearch")}
+          emptyMessage={t("common.noFilterOptions")}
+          clearLabel={t("common.clearFilters")}
+          options={statusOptions}
+          value={statusFilters}
+          onChange={setStatusFilters}
+        />
+        <DataTableDateRangeFilter
+          label={t("contracts.period")}
+          fromLabel={t("common.from")}
+          toLabel={t("common.to")}
+          from={periodFrom}
+          to={periodTo}
+          onFromChange={setPeriodFrom}
+          onToChange={setPeriodTo}
+        />
+        {hasContractFilters && (
+          <DataTableClearFilters
+            label={t("common.clearFilters")}
+            onClick={() => {
+              setQuery("")
+              setEmployeeFilters([])
+              setTypeFilters([])
+              setStatusFilters([])
+              setPeriodFrom("")
+              setPeriodTo("")
+            }}
+          />
+        )}
       </DataTableToolbar>
       <Dialog
         open={dialogOpen}
