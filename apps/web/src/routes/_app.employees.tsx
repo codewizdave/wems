@@ -232,6 +232,15 @@ function EmployeesPage() {
   const columns = useMemo<Array<ColumnDef<DataTableFeatures, Employee>>>(
     () => [
       {
+        accessorKey: "employeeNumber",
+        header: t("employees.employeeNumber"),
+        cell: ({ getValue }) => (
+          <span className="text-muted-foreground">
+            {getValue<string | null>() || "—"}
+          </span>
+        ),
+      },
+      {
         id: "employee",
         header: t("employees.employee"),
         accessorFn: (employee) => `${employee.firstName} ${employee.lastName}`,
@@ -243,15 +252,6 @@ function EmployeesPage() {
           >
             {row.original.firstName} {row.original.lastName}
           </Link>
-        ),
-      },
-      {
-        accessorKey: "employeeNumber",
-        header: t("employees.employeeNumber"),
-        cell: ({ getValue }) => (
-          <span className="text-muted-foreground">
-            {getValue<string | null>() || "—"}
-          </span>
         ),
       },
       {
