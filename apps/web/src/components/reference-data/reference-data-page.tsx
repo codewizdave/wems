@@ -234,7 +234,7 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
       accessorKey: "name",
       header: t("common.name"),
       cell: ({ row }) =>
-        kind === "agency" ? (
+        kind !== "contractType" ? (
           <ReferenceBadge name={row.original.name} color={row.original.color} />
         ) : (
           <div className="flex items-center gap-3">
