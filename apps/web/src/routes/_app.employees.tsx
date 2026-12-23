@@ -9,6 +9,7 @@ import {
 import type { ColumnDef } from "@tanstack/react-table"
 import { useTranslation } from "react-i18next"
 import { Pencil } from "lucide-react"
+import { Badge } from "@electron-template/ui/components/badge"
 import { Button } from "@electron-template/ui/components/button"
 import { Input } from "@electron-template/ui/components/input"
 import {
@@ -37,6 +38,8 @@ import type {
 import { getORPCClient, initORPC } from "@/lib/orpc"
 
 type EmployeeStatus = "active" | "on_leave" | "suspended" | "departed"
+type ColoredReference = { id: number; name: string; color: string }
+
 type Employee = {
   id: number
   employeeNumber: string | null
@@ -79,8 +82,8 @@ function EmployeesPage() {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null)
   const [referenceData, setReferenceData] = useState<{
-    positions: Array<{ id: number; name: string }>
-    departments: Array<{ id: number; name: string }>
+    positions: Array<ColoredReference>
+    departments: Array<ColoredReference>
     workLocations: Array<{ id: number; name: string }>
   }>({ positions: [], departments: [], workLocations: [] })
 
@@ -251,8 +254,34 @@ function EmployeesPage() {
           </span>
         ),
       },
-      { accessorKey: "position", header: t("employees.position") },
-      { accessorKey: "department", header: t("employees.department") },
+      {
+        accessorKey: "position",
+        header: t("employees.position"),
+        cell: ({ row }) => (
+          <ReferenceBadge
+            name={row.original.position}
+            color={
+              referenceData.positions.find(
+                (item) => item.id === row.original.positionId
+              )?.color
+            }
+          />
+        ),
+      },
+      {
+        accessorKey: "department",
+        header: t("employees.department"),
+        cell: ({ row }) => (
+          <ReferenceBadge
+            name={row.original.department}
+            color={
+              referenceData.departments.find(
+                (item) => item.id === row.original.departmentId
+              )?.color
+            }
+          />
+        ),
+      },
       {
         accessorKey: "status",
         header: t("employees.status"),
@@ -312,7 +341,7 @@ function EmployeesPage() {
         ),
       },
     ],
-    [changeStatus, i18n.language, t]
+    [changeStatus, i18n.language, referenceData, t]
   )
   if (isEmployeeDetailRoute) return <Outlet />
 
@@ -580,6 +609,40 @@ function EmployeesPage() {
       </main>
       <Outlet />
     </>
+  )
+}
+
+function ReferenceBadge({
+  name,
+  color,
+}: {
+  name: string | null
+  color?: string
+}) {
+  if (!name) return <span className="text-muted-foreground">—</span>
+
+  return (
+    <Badge
+      variant="outline"
+      className="h-auto min-h-5 rounded-sm whitespace-normal text-left"
+      style={
+        color
+          ? {
+              backgroundColor: `color-mix(in srgb, ${color} 15%, transparent)`,
+              borderColor: `color-mix(in srgb, ${color} 40%, transparent)`,
+            }
+          : undefined
+      }
+    >
+      {color && (
+        <span
+          aria-hidden="true"
+          className="size-1.5 shrink-0 rounded-full"
+          style={{ backgroundColor: color }}
+        />
+      )}
+      {name}
+    </Badge>
   )
 }
 
