@@ -236,6 +236,12 @@
     "invalidEmail": "Invalid email address"
   },
   "ui": {
+    "cacesCategories": {
+      "title": "CACES categories",
+      "description": "View the R489 categories and the number of CACES records in each.",
+      "search": "Search categories",
+      "qualifications": "CACES records"
+    },
     "alerts": {
       "eyebrow": "Workforce - Overview",
       "title": "Alerts",
