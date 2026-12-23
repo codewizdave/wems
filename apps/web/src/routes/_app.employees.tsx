@@ -8,7 +8,14 @@ import {
 } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
 import { useTranslation } from "react-i18next"
-import { Pencil } from "lucide-react"
+import {
+  CircleCheck,
+  CircleMinus,
+  CirclePause,
+  LogOut,
+  Pencil,
+  UserRoundCog,
+} from "lucide-react"
 import { Button } from "@electron-template/ui/components/button"
 import { Input } from "@electron-template/ui/components/input"
 import {
@@ -18,7 +25,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@electron-template/ui/components/dialog"
-import { DropdownMenuItem } from "@electron-template/ui/components/dropdown-menu"
+import {
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+} from "@electron-template/ui/components/dropdown-menu"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@electron-template/ui/components/tooltip"
 import {
   DataTable,
   DataTableCard,
@@ -37,7 +56,23 @@ import type {
 import { ReferenceBadge } from "@/components/reference-badge"
 import { getORPCClient, initORPC } from "@/lib/orpc"
 
-type EmployeeStatus = "active" | "on_leave" | "suspended" | "departed"
+const employeeStatuses = [
+  "active",
+  "on_leave",
+  "suspended",
+  "departed",
+] as const
+type EmployeeStatus = (typeof employeeStatuses)[number]
+
+const employeeStatusAppearance = {
+  active: {
+    icon: CircleCheck,
+    color: "text-emerald-600 dark:text-emerald-400",
+  },
+  on_leave: { icon: CirclePause, color: "text-amber-600 dark:text-amber-400" },
+  suspended: { icon: CircleMinus, color: "text-red-600 dark:text-red-400" },
+  departed: { icon: LogOut, color: "text-slate-500 dark:text-slate-400" },
+}
 type ColoredReference = { id: number; name: string; color: string }
 
 type Employee = {
@@ -128,7 +163,6 @@ function EmployeesPage() {
         lastName: String(data.get("lastName") ?? "").trim(),
         email: optionalValue(data, "email"),
         phone: optionalValue(data, "phone"),
-        status: parseEmployeeStatus(data.get("status")),
         positionId: optionalId(data, "positionId"),
         departmentId: optionalId(data, "departmentId"),
         workLocationId: optionalId(data, "workLocationId"),
@@ -138,12 +172,16 @@ function EmployeesPage() {
         await client.updateEmployee({
           ...input,
           id: editingEmployee.id,
+          status: editingEmployee.status,
           positionId: input.positionId ?? null,
           departmentId: input.departmentId ?? null,
           workLocationId: input.workLocationId ?? null,
         })
       } else {
-        await client.createEmployee(input)
+        await client.createEmployee({
+          ...input,
+          status: parseEmployeeStatus(data.get("status")),
+        })
       }
       form.reset()
       setEditingEmployee(null)
@@ -157,6 +195,7 @@ function EmployeesPage() {
   }
 
   const changeStatus = async (employeeId: number, status: EmployeeStatus) => {
+    setError("")
     try {
       await initORPC()
       await getORPCClient().changeEmployeeStatus({ id: employeeId, status })
@@ -206,12 +245,12 @@ function EmployeesPage() {
   const departmentOptions = referenceFilterOptions(
     employees.map((employee) => employee.department)
   )
-  const statusOptions: Array<DataTableFilterOption> = (
-    ["active", "on_leave", "suspended", "departed"] as const
-  ).map((status) => ({
-    value: status,
-    label: t(`employees.statuses.${status}`),
-  }))
+  const statusOptions: Array<DataTableFilterOption> = employeeStatuses.map(
+    (status) => ({
+      value: status,
+      label: t(`employees.statuses.${status}`),
+    })
+  )
   const filteredEmployees = employees.filter((employee) => {
     const position = employee.position ?? "__unassigned__"
     const department = employee.department ?? "__unassigned__"
@@ -231,6 +270,30 @@ function EmployeesPage() {
     Boolean(hiredFrom || hiredTo)
   const columns = useMemo<Array<ColumnDef<DataTableFeatures, Employee>>>(
     () => [
+      {
+        accessorKey: "status",
+        header: t("employees.status"),
+        cell: ({ row }) => {
+          const { status } = row.original
+          const label = t(`employees.statuses.${status}`)
+
+          return (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span
+                  role="img"
+                  aria-label={label}
+                  tabIndex={0}
+                  className="inline-flex rounded-sm align-middle focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <EmployeeStatusIcon status={status} />
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>{label}</TooltipContent>
+            </Tooltip>
+          )
+        },
+      },
       {
         accessorKey: "employeeNumber",
         header: t("employees.employeeNumber"),
@@ -283,31 +346,6 @@ function EmployeesPage() {
         ),
       },
       {
-        accessorKey: "status",
-        header: t("employees.status"),
-        cell: ({ row }) => (
-          <select
-            aria-label={`${t("employees.status")} ${row.original.firstName} ${row.original.lastName}`}
-            value={row.original.status}
-            onChange={(event) =>
-              void changeStatus(
-                row.original.id,
-                parseEmployeeStatus(event.target.value)
-              )
-            }
-            className="h-8 rounded-md border bg-background px-2 text-sm"
-          >
-            {(["active", "on_leave", "suspended", "departed"] as const).map(
-              (status) => (
-                <option key={status} value={status}>
-                  {t(`employees.statuses.${status}`)}
-                </option>
-              )
-            )}
-          </select>
-        ),
-      },
-      {
         id: "hiredOn",
         header: t("employees.hiredOn"),
         accessorFn: (employee) => employee.hiredOn?.getTime() ?? 0,
@@ -327,6 +365,30 @@ function EmployeesPage() {
               <Pencil aria-hidden="true" />
               {t("common.edit")}
             </DropdownMenuItem>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <UserRoundCog aria-hidden="true" />
+                {t("employees.status")}
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuRadioGroup value={row.original.status}>
+                  {employeeStatuses.map((status) => (
+                    <DropdownMenuRadioItem
+                      key={status}
+                      value={status}
+                      onSelect={() => {
+                        if (status !== row.original.status) {
+                          void changeStatus(row.original.id, status)
+                        }
+                      }}
+                    >
+                      <EmployeeStatusIcon status={status} />
+                      {t(`employees.statuses.${status}`)}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
             <DataTableDestructiveAction
               label={t("common.delete")}
               title={t("common.moveToArchivesTitle", {
@@ -545,21 +607,21 @@ function EmployeesPage() {
                     archivedLabel={t("ui.records.archived")}
                   />
                 </Field>
-                <Field label={t("employees.status")}>
-                  <select
-                    name="status"
-                    defaultValue={editingEmployee?.status ?? "active"}
-                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                  >
-                    {(
-                      ["active", "on_leave", "suspended", "departed"] as const
-                    ).map((status) => (
-                      <option key={status} value={status}>
-                        {t(`employees.statuses.${status}`)}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
+                {!editingEmployee && (
+                  <Field label={t("employees.status")}>
+                    <select
+                      name="status"
+                      defaultValue="active"
+                      className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                    >
+                      {employeeStatuses.map((status) => (
+                        <option key={status} value={status}>
+                          {t(`employees.statuses.${status}`)}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                )}
                 <div className="flex items-end sm:col-span-2 lg:col-span-3">
                   {error && (
                     <p
@@ -610,6 +672,11 @@ function EmployeesPage() {
       <Outlet />
     </>
   )
+}
+
+function EmployeeStatusIcon({ status }: { status: EmployeeStatus }) {
+  const { icon: Icon, color } = employeeStatusAppearance[status]
+  return <Icon aria-hidden="true" className={`size-4 ${color}`} />
 }
 
 function Field({
