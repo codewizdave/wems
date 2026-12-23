@@ -4,17 +4,23 @@ export function ReferenceBadge({
   name,
   color,
   archivedLabel,
+  noWrap = false,
 }: {
   name: string | null
   color?: string
   archivedLabel?: string
+  noWrap?: boolean
 }) {
   if (!name) return <span className="text-muted-foreground">—</span>
 
   return (
     <Badge
       variant="outline"
-      className="h-auto min-h-5 rounded-sm whitespace-normal text-left"
+      className={
+        noWrap
+          ? "h-auto min-h-5 rounded-sm whitespace-nowrap text-left"
+          : "h-auto min-h-5 rounded-sm whitespace-normal text-left"
+      }
       style={
         color
           ? {
