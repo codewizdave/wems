@@ -4,6 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { useTranslation } from "react-i18next"
 import { Input } from "@electron-template/ui/components/input"
 import { DataTable, DataTableToolbar } from "@/components/data-table"
+import { CacesCategoryBadge } from "@/components/caces-category-badge"
 import type { DataTableFeatures } from "@/components/data-table.types"
 import { getORPCClient, initORPC } from "@/lib/orpc"
 
@@ -57,7 +58,16 @@ function CacesCategoriesPage() {
 
   const columns: Array<ColumnDef<DataTableFeatures, Category>> = [
     { accessorKey: "code", header: t("agencyWork.code") },
-    { accessorKey: "label", header: t("common.name") },
+    {
+      accessorKey: "label",
+      header: t("common.name"),
+      cell: ({ row }) => (
+        <CacesCategoryBadge
+          code={row.original.code}
+          label={row.original.label}
+        />
+      ),
+    },
     {
       accessorKey: "qualifications",
       header: t("ui.cacesCategories.qualifications"),
