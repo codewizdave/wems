@@ -34,6 +34,13 @@
     }
   },
   "common": {
+    "pagination": {
+      "label": "Paginación de la tabla",
+      "range": "Resultados {{first}} a {{last}} de {{total}}",
+      "empty": "0 resultados",
+      "previous": "Anterior",
+      "next": "Siguiente"
+    },
     "save": "Guardar",
     "saving": "Guardando...",
     "cancel": "Cancelar",
