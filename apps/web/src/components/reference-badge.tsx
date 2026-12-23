@@ -3,9 +3,11 @@ import { Badge } from "@electron-template/ui/components/badge"
 export function ReferenceBadge({
   name,
   color,
+  archivedLabel,
 }: {
   name: string | null
   color?: string
+  archivedLabel?: string
 }) {
   if (!name) return <span className="text-muted-foreground">—</span>
 
@@ -29,7 +31,12 @@ export function ReferenceBadge({
           style={{ backgroundColor: color }}
         />
       )}
-      {name}
+      <span>
+        {name}
+        {archivedLabel && (
+          <span className="text-muted-foreground"> · {archivedLabel}</span>
+        )}
+      </span>
     </Badge>
   )
 }
