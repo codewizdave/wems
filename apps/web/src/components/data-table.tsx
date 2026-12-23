@@ -4,12 +4,16 @@ import {
   CalendarDays,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   MoreVertical,
   Trash2,
   X,
 } from "lucide-react"
 import {
+  createPaginatedRowModel,
   createSortedRowModel,
+  rowPaginationFeature,
   rowSortingFeature,
   sortFn_alphanumeric,
   sortFn_text,
@@ -17,6 +21,7 @@ import {
   useTable,
 } from "@tanstack/react-table"
 import type { ColumnDef, RowData } from "@tanstack/react-table"
+import { useTranslation } from "react-i18next"
 import { Button } from "@electron-template/ui/components/button"
 import {
   Command,
@@ -50,7 +55,9 @@ import {
 } from "@electron-template/ui/components/dropdown-menu"
 
 export const dataTableFeatures = tableFeatures({
+  rowPaginationFeature,
   rowSortingFeature,
+  paginatedRowModel: createPaginatedRowModel(),
   sortedRowModel: createSortedRowModel(),
   sortFns: {
     alphanumeric: sortFn_alphanumeric,
@@ -410,6 +417,7 @@ export function DataTable<TData extends RowData>({
   searchLocale?: string
   getSearchText?: (row: TData) => string
 }) {
+  const { t, i18n } = useTranslation()
   const filteredData = useMemo(() => {
     const query = searchValue?.trim().toLocaleLowerCase(searchLocale)
     if (!query || !getSearchText) return data
@@ -422,55 +430,99 @@ export function DataTable<TData extends RowData>({
     columns,
     data: filteredData,
   })
+  const rows = table.getRowModel().rows
+  const total = table.getRowCount()
+  const { pageIndex, pageSize } = table.state.pagination
+  const first = pageIndex * pageSize + 1
+  const last = first + rows.length - 1
+  const numberFormat = new Intl.NumberFormat(i18n.resolvedLanguage)
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
-        <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
-          {table.getHeaderGroups().map((headerGroup) => (
-            <tr key={headerGroup.id}>
-              {headerGroup.headers.map((header) => (
-                <th key={header.id} className="px-5 py-3">
-                  {header.isPlaceholder ? null : (
-                    <button
-                      type="button"
-                      className="font-medium"
-                      onClick={header.column.getToggleSortingHandler()}
-                      disabled={!header.column.getCanSort()}
-                    >
-                      <table.FlexRender header={header} />
-                      {header.column.getIsSorted() === "asc" && " ↑"}
-                      {header.column.getIsSorted() === "desc" && " ↓"}
-                    </button>
-                  )}
-                </th>
-              ))}
-            </tr>
-          ))}
-        </thead>
-        <tbody className="divide-y">
-          {table.getRowModel().rows.length === 0 ? (
-            <tr>
-              <td
-                className="px-5 py-8 text-center text-muted-foreground"
-                colSpan={Math.max(columns.length, 1)}
-              >
-                {emptyMessage}
-              </td>
-            </tr>
-          ) : (
-            table.getRowModel().rows.map((row) => (
-              <tr key={row.id}>
-                {row.getAllCells().map((cell) => (
-                  <td key={cell.id} className="px-5 py-3">
-                    <table.FlexRender cell={cell} />
-                  </td>
+    <>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
+            {table.getHeaderGroups().map((headerGroup) => (
+              <tr key={headerGroup.id}>
+                {headerGroup.headers.map((header) => (
+                  <th key={header.id} className="px-5 py-3">
+                    {header.isPlaceholder ? null : (
+                      <button
+                        type="button"
+                        className="font-medium"
+                        onClick={header.column.getToggleSortingHandler()}
+                        disabled={!header.column.getCanSort()}
+                      >
+                        <table.FlexRender header={header} />
+                        {header.column.getIsSorted() === "asc" && " ↑"}
+                        {header.column.getIsSorted() === "desc" && " ↓"}
+                      </button>
+                    )}
+                  </th>
                 ))}
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
-    </div>
+            ))}
+          </thead>
+          <tbody className="divide-y">
+            {rows.length === 0 ? (
+              <tr>
+                <td
+                  className="px-5 py-8 text-center text-muted-foreground"
+                  colSpan={Math.max(columns.length, 1)}
+                >
+                  {emptyMessage}
+                </td>
+              </tr>
+            ) : (
+              rows.map((row) => (
+                <tr key={row.id}>
+                  {row.getAllCells().map((cell) => (
+                    <td key={cell.id} className="px-5 py-3">
+                      <table.FlexRender cell={cell} />
+                    </td>
+                  ))}
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t px-5 py-3">
+        <p className="text-sm text-muted-foreground" aria-live="polite">
+          {rows.length === 0
+            ? t("common.pagination.empty")
+            : t("common.pagination.range", {
+                first: numberFormat.format(first),
+                last: numberFormat.format(last),
+                total: numberFormat.format(total),
+              })}
+        </p>
+        <nav
+          aria-label={t("common.pagination.label")}
+          className="ml-auto flex items-center gap-2"
+        >
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={!table.getCanPreviousPage()}
+            onClick={() => table.previousPage()}
+          >
+            <ChevronLeft aria-hidden="true" />
+            {t("common.pagination.previous")}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={!table.getCanNextPage()}
+            onClick={() => table.nextPage()}
+          >
+            {t("common.pagination.next")}
+            <ChevronRight aria-hidden="true" />
+          </Button>
+        </nav>
+      </div>
+    </>
   )
 }
