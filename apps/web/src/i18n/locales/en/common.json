@@ -34,6 +34,13 @@
     }
   },
   "common": {
+    "pagination": {
+      "label": "Table pagination",
+      "range": "Showing {{first}}–{{last}} of {{total}}",
+      "empty": "0 results",
+      "previous": "Previous",
+      "next": "Next"
+    },
     "save": "Save",
     "saving": "Saving...",
     "cancel": "Cancel",
