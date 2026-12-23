@@ -236,6 +236,12 @@
     "invalidEmail": "Adresse email invalide"
   },
   "ui": {
+    "cacesCategories": {
+      "title": "Catégories CACES",
+      "description": "Consultez les catégories R489 et le nombre de CACES enregistrés pour chacune.",
+      "search": "Rechercher une catégorie",
+      "qualifications": "CACES enregistrés"
+    },
     "alerts": {
       "eyebrow": "Personnel · Vue d’ensemble",
       "title": "Alertes",
