@@ -22,6 +22,7 @@ import {
 } from "@tanstack/react-table"
 import type { ColumnDef, RowData } from "@tanstack/react-table"
 import { useTranslation } from "react-i18next"
+import { cn } from "@electron-template/ui/lib/utils"
 import { Button } from "@electron-template/ui/components/button"
 import {
   Command,
@@ -405,6 +406,7 @@ export function DataTableDestructiveAction({
 export function DataTable<TData extends RowData>({
   columns,
   data,
+  className,
   emptyMessage,
   searchValue,
   searchLocale,
@@ -412,6 +414,7 @@ export function DataTable<TData extends RowData>({
 }: {
   columns: Array<ColumnDef<typeof dataTableFeatures, TData>>
   data: Array<TData>
+  className?: string
   emptyMessage: string
   searchValue?: string
   searchLocale?: string
@@ -441,7 +444,7 @@ export function DataTable<TData extends RowData>({
     <div className="grid min-w-0 gap-3">
       <DataTableCard>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className={cn("w-full text-left text-sm", className)}>
             <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
               {table.getHeaderGroups().map((headerGroup) => (
                 <tr key={headerGroup.id}>
