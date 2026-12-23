@@ -35,6 +35,7 @@ import type {
 } from "@/components/data-table.types"
 import type { ColumnDef } from "@tanstack/react-table"
 import { getORPCClient, initORPC } from "@/lib/orpc"
+import { EmployeeLink } from "@/components/employee-link"
 import { strToU8, zipSync } from "fflate"
 
 export type RecordResource =
@@ -272,7 +273,16 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
   }, [resource])
 
   const columns: Array<ColumnDef<DataTableFeatures, Row>> = [
-    { accessorKey: "employee", header: t("ui.records.columns.employee") },
+    {
+      accessorKey: "employee",
+      header: t("ui.records.columns.employee"),
+      cell: ({ row }) => (
+        <EmployeeLink
+          employeeId={row.original.employeeId}
+          name={row.original.employee}
+        />
+      ),
+    },
     { accessorKey: "category", header: t("ui.records.columns.category") },
     {
       id: "validUntil",
@@ -916,8 +926,11 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
               >
                 <div>
                   <p className="font-medium">
-                    {restriction.employeeFirstName}{" "}
-                    {restriction.employeeLastName} ·{" "}
+                    <EmployeeLink
+                      employeeId={restriction.employeeId}
+                      name={`${restriction.employeeFirstName} ${restriction.employeeLastName}`}
+                    />
+                    {" · "}
                     {restriction.category ?? t("ui.records.allCategories")}
                   </p>
                   <p className="text-muted-foreground">{restriction.reason}</p>
