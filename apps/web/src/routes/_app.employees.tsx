@@ -9,7 +9,6 @@ import {
 import type { ColumnDef } from "@tanstack/react-table"
 import { useTranslation } from "react-i18next"
 import { Pencil } from "lucide-react"
-import { Badge } from "@electron-template/ui/components/badge"
 import { Button } from "@electron-template/ui/components/button"
 import { Input } from "@electron-template/ui/components/input"
 import {
@@ -35,6 +34,7 @@ import type {
   DataTableFeatures,
   DataTableFilterOption,
 } from "@/components/data-table.types"
+import { ReferenceBadge } from "@/components/reference-badge"
 import { getORPCClient, initORPC } from "@/lib/orpc"
 
 type EmployeeStatus = "active" | "on_leave" | "suspended" | "departed"
@@ -609,40 +609,6 @@ function EmployeesPage() {
       </main>
       <Outlet />
     </>
-  )
-}
-
-function ReferenceBadge({
-  name,
-  color,
-}: {
-  name: string | null
-  color?: string
-}) {
-  if (!name) return <span className="text-muted-foreground">—</span>
-
-  return (
-    <Badge
-      variant="outline"
-      className="h-auto min-h-5 rounded-sm whitespace-normal text-left"
-      style={
-        color
-          ? {
-              backgroundColor: `color-mix(in srgb, ${color} 15%, transparent)`,
-              borderColor: `color-mix(in srgb, ${color} 40%, transparent)`,
-            }
-          : undefined
-      }
-    >
-      {color && (
-        <span
-          aria-hidden="true"
-          className="size-1.5 shrink-0 rounded-full"
-          style={{ backgroundColor: color }}
-        />
-      )}
-      {name}
-    </Badge>
   )
 }
 
