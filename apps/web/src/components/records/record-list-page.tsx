@@ -290,7 +290,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
       header: t("ui.records.columns.category"),
       cell: ({ row }) => {
         const { category, categoryId } = row.original
-        if (categoryId === undefined || categoryId === null) return category
+        if (categoryId === undefined) return category
         return (
           <CacesCategoryBadge
             code={categories.find((item) => item.id === categoryId)?.code}
