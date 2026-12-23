@@ -311,30 +311,44 @@ function EmployeesPage() {
       {
         accessorKey: "position",
         header: t("employees.position"),
-        cell: ({ row }) => (
-          <ReferenceBadge
-            name={row.original.position}
-            color={
-              referenceData.positions.find(
-                (item) => item.id === row.original.positionId
-              )?.color
-            }
-          />
-        ),
+        cell: ({ row }) => {
+          const { position, positionId } = row.original
+          const reference = referenceData.positions.find(
+            (item) => item.id === positionId
+          )
+          return (
+            <ReferenceBadge
+              name={position}
+              color={reference?.color}
+              archivedLabel={
+                positionId !== null && !reference
+                  ? t("ui.records.archived")
+                  : undefined
+              }
+            />
+          )
+        },
       },
       {
         accessorKey: "department",
         header: t("employees.department"),
-        cell: ({ row }) => (
-          <ReferenceBadge
-            name={row.original.department}
-            color={
-              referenceData.departments.find(
-                (item) => item.id === row.original.departmentId
-              )?.color
-            }
-          />
-        ),
+        cell: ({ row }) => {
+          const { department, departmentId } = row.original
+          const reference = referenceData.departments.find(
+            (item) => item.id === departmentId
+          )
+          return (
+            <ReferenceBadge
+              name={department}
+              color={reference?.color}
+              archivedLabel={
+                departmentId !== null && !reference
+                  ? t("ui.records.archived")
+                  : undefined
+              }
+            />
+          )
+        },
       },
       {
         id: "hiredOn",
