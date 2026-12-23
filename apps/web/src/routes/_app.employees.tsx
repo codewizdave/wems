@@ -756,6 +756,7 @@ function EmployeesPage() {
           </DataTableCard>
         ) : (
           <DataTable
+            className="whitespace-nowrap [&_[data-slot=badge]]:whitespace-nowrap [&_td]:px-4 [&_th]:px-4"
             columns={columns}
             data={filteredEmployees}
             searchValue={query}
