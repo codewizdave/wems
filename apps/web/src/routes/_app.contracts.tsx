@@ -29,7 +29,7 @@ import type {
   DataTableFilterOption,
 } from "@/components/data-table.types"
 import { getORPCClient, initORPC } from "@/lib/orpc"
-import { endsWithin30Days, readAgencyId } from "@/lib/agency-assignments"
+import { endsWithin30Days, readReferenceId } from "@/lib/agency-assignments"
 
 type Employee = {
   id: number
@@ -76,16 +76,18 @@ export const Route = createFileRoute("/_app/contracts")({
   ): {
     agencyId?: number
     endsSoon?: boolean
+    activeTypeId?: number
   } => ({
-    agencyId: readAgencyId(search.agencyId),
+    agencyId: readReferenceId(search.agencyId),
     endsSoon: search.endsSoon === true ? true : undefined,
+    activeTypeId: readReferenceId(search.activeTypeId),
   }),
   component: ContractsPage,
 })
 
 function ContractsPage() {
   const { t, i18n } = useTranslation()
-  const { agencyId, endsSoon } = Route.useSearch()
+  const { agencyId, endsSoon, activeTypeId } = Route.useSearch()
   const navigate = Route.useNavigate()
   const [employees, setEmployees] = useState<Array<Employee>>([])
   const [contractTypes, setContractTypes] = useState<Array<ContractType>>([])
@@ -395,6 +397,11 @@ function ContractsPage() {
     label: t(`contracts.statuses.${status}`),
   }))
   const filteredContracts = contracts.filter((contract) => {
+    if (
+      activeTypeId !== undefined &&
+      (contract.contractTypeId !== activeTypeId || contract.status !== "active")
+    )
+      return false
     if (agencyId !== undefined && contract.agencyId !== agencyId) return false
     if (endsSoon && !endsWithin30Days(contract)) return false
     const periodEnd = contract.terminatedOn ?? contract.endsOn
@@ -413,6 +420,7 @@ function ContractsPage() {
     )
   })
   const hasContractFilters =
+    activeTypeId !== undefined ||
     agencyId !== undefined ||
     Boolean(endsSoon) ||
     Boolean(query.trim()) ||
@@ -647,7 +655,10 @@ function ContractsPage() {
           value={agencyId ?? ""}
           onChange={(event) =>
             void navigate({
-              search: { agencyId: readAgencyId(event.target.value), endsSoon },
+              search: (previous) => ({
+                ...previous,
+                agencyId: readReferenceId(event.target.value),
+              }),
             })
           }
         >
@@ -668,6 +679,14 @@ function ContractsPage() {
         {endsSoon && (
           <span className="text-sm text-muted-foreground">
             {t("agencyWork.endsSoon")}
+          </span>
+        )}
+        {activeTypeId !== undefined && (
+          <span className="text-sm text-muted-foreground">
+            {contractTypes.find((type) => type.id === activeTypeId)?.name ??
+              t("contracts.contractType")}
+            {" · "}
+            {t("contracts.statuses.active")}
           </span>
         )}
         <DataTableDateRangeFilter
