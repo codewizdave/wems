@@ -6,7 +6,6 @@ import { Button } from "@electron-template/ui/components/button"
 import { Input } from "@electron-template/ui/components/input"
 import {
   DataTable,
-  DataTableCard,
   DataTableClearFilters,
   DataTableDateRangeFilter,
   DataTableMultiSelectFilter,
@@ -360,13 +359,11 @@ function AlertsPage() {
           />
         )}
       </DataTableToolbar>
-      <DataTableCard>
-        <DataTable
-          columns={columns}
-          data={filteredAlerts}
-          emptyMessage={t("ui.alerts.empty")}
-        />
-      </DataTableCard>
+      <DataTable
+        columns={columns}
+        data={filteredAlerts}
+        emptyMessage={t("ui.alerts.empty")}
+      />
     </main>
   )
 }
