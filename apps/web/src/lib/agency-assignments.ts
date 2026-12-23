@@ -4,7 +4,7 @@ type Assignment = {
   endsOn: Date | null
 }
 
-export function readAgencyId(value: unknown) {
+export function readReferenceId(value: unknown) {
   if (typeof value !== "number" && typeof value !== "string") return undefined
   const id = Number(value)
   return Number.isSafeInteger(id) && id > 0 ? id : undefined
