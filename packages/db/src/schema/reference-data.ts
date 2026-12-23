@@ -50,7 +50,13 @@ export const contractTypes = sqliteTable(
 )
 export const positions = referenceTable('positions')
 export const departments = referenceTable('departments')
-export const workLocations = referenceTable('work_locations')
+export const workLocations = sqliteTable('work_locations', {
+  ...referenceColumns(),
+  city: text('city'),
+}, (table) => [
+  uniqueIndex('work_locations_code_uq').on(table.code),
+  uniqueIndex('work_locations_name_uq').on(table.name),
+])
 export const agencies = sqliteTable('agencies', {
   ...referenceColumns(),
   contactName: text('contact_name'),
