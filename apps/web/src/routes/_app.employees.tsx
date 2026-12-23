@@ -309,7 +309,7 @@ function EmployeesPage() {
         accessorFn: (employee) => `${employee.firstName} ${employee.lastName}`,
         cell: ({ row }) => (
           <Link
-            className="font-medium hover:underline"
+            className="font-medium underline decoration-muted-foreground/60 underline-offset-4 transition-colors hover:text-primary hover:decoration-primary focus-visible:text-primary focus-visible:decoration-primary"
             to="/employees/$employeeId"
             params={{ employeeId: String(row.original.id) }}
           >
