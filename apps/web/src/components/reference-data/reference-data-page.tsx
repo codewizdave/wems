@@ -13,7 +13,6 @@ import {
 import { DropdownMenuItem } from "@electron-template/ui/components/dropdown-menu"
 import {
   DataTable,
-  DataTableCard,
   DataTableClearFilters,
   DataTableDestructiveAction,
   DataTableMultiSelectFilter,
@@ -299,16 +298,14 @@ export function ReferenceDataPage({ kind }: { kind: ReferenceKind }) {
           />
         )}
       </DataTableToolbar>
-      <DataTableCard>
-        <DataTable
-          columns={columns}
-          data={filteredItems}
-          searchValue={query}
-          searchLocale={i18n.language}
-          getSearchText={(item) => `${item.name} ${item.detail}`}
-          emptyMessage={t("ui.reference.empty")}
-        />
-      </DataTableCard>
+      <DataTable
+        columns={columns}
+        data={filteredItems}
+        searchValue={query}
+        searchLocale={i18n.language}
+        getSearchText={(item) => `${item.name} ${item.detail}`}
+        emptyMessage={t("ui.reference.empty")}
+      />
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
