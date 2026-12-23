@@ -640,34 +640,34 @@ function EmployeesPage() {
           </DialogContent>
         </Dialog>
 
-        <DataTableCard>
-          {loading ? (
+        {loading ? (
+          <DataTableCard>
             <p className="px-5 py-8 text-center text-sm text-muted-foreground">
               {t("common.loading")}
             </p>
-          ) : (
-            <DataTable
-              columns={columns}
-              data={filteredEmployees}
-              searchValue={query}
-              searchLocale={i18n.language}
-              getSearchText={(employee) =>
-                [
-                  employee.firstName,
-                  employee.lastName,
-                  employee.employeeNumber,
-                  employee.email,
-                  employee.phone,
-                  t(`employees.statuses.${employee.status}`),
-                  employee.position,
-                  employee.department,
-                  employee.workLocation,
-                ].join(" ")
-              }
-              emptyMessage={t("employees.empty")}
-            />
-          )}
-        </DataTableCard>
+          </DataTableCard>
+        ) : (
+          <DataTable
+            columns={columns}
+            data={filteredEmployees}
+            searchValue={query}
+            searchLocale={i18n.language}
+            getSearchText={(employee) =>
+              [
+                employee.firstName,
+                employee.lastName,
+                employee.employeeNumber,
+                employee.email,
+                employee.phone,
+                t(`employees.statuses.${employee.status}`),
+                employee.position,
+                employee.department,
+                employee.workLocation,
+              ].join(" ")
+            }
+            emptyMessage={t("employees.empty")}
+          />
+        )}
       </main>
       <Outlet />
     </>
