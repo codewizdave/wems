@@ -17,9 +17,11 @@ import type {
   DataTableFilterOption,
 } from "@/components/data-table.types"
 import { getORPCClient, initORPC } from "@/lib/orpc"
+import { EmployeeLink } from "@/components/employee-link"
 
 type Alert = {
   id: string
+  employeeId: number
   employee: string
   record: AlertRecord
   date: Date
@@ -68,6 +70,7 @@ function AlertsPage() {
         const entries: Array<Alert> = [
           ...caces.map((item) => ({
             key: `caces-${item.id}`,
+            employeeId: item.employeeId,
             first: item.employeeFirstName,
             last: item.employeeLastName,
             record: { kind: "caces" as const, category: item.category },
@@ -75,6 +78,7 @@ function AlertsPage() {
           })),
           ...medical.map((item) => ({
             key: `medical-${item.id}`,
+            employeeId: item.employeeId,
             first: item.employeeFirstName,
             last: item.employeeLastName,
             record: { kind: "medical" as const, type: item.visitType },
@@ -82,6 +86,7 @@ function AlertsPage() {
           })),
           ...authorizations.map((item) => ({
             key: `authorization-${item.id}`,
+            employeeId: item.employeeId,
             first: item.employeeFirstName,
             last: item.employeeLastName,
             record: { kind: "authorization" as const, category: item.category },
@@ -89,6 +94,7 @@ function AlertsPage() {
           })),
           ...trainings.map((item) => ({
             key: `training-${item.id}`,
+            employeeId: item.employeeId,
             first: item.employeeFirstName,
             last: item.employeeLastName,
             record: { kind: "training" as const, category: item.category },
@@ -99,6 +105,7 @@ function AlertsPage() {
               ? [
                   {
                     key: `contract-${item.id}`,
+                    employeeId: item.employeeId,
                     first: item.employeeFirstName,
                     last: item.employeeLastName,
                     record: {
@@ -124,6 +131,7 @@ function AlertsPage() {
                   : "yellow"
             return {
               id: item.key,
+              employeeId: item.employeeId,
               employee: `${item.first} ${item.last}`,
               record: item.record,
               date,
@@ -210,7 +218,16 @@ function AlertsPage() {
         </span>
       ),
     },
-    { accessorKey: "employee", header: t("ui.alerts.employee") },
+    {
+      accessorKey: "employee",
+      header: t("ui.alerts.employee"),
+      cell: ({ row }) => (
+        <EmployeeLink
+          employeeId={row.original.employeeId}
+          name={row.original.employee}
+        />
+      ),
+    },
     {
       id: "record",
       header: t("ui.alerts.record"),
