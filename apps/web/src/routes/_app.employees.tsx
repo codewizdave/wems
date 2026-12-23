@@ -295,15 +295,6 @@ function EmployeesPage() {
         },
       },
       {
-        accessorKey: "employeeNumber",
-        header: t("employees.employeeNumber"),
-        cell: ({ getValue }) => (
-          <span className="text-muted-foreground">
-            {getValue<string | null>() || "—"}
-          </span>
-        ),
-      },
-      {
         id: "employee",
         header: t("employees.employee"),
         accessorFn: (employee) => `${employee.firstName} ${employee.lastName}`,
