@@ -1,11 +1,6 @@
 import type { FormEvent } from "react"
 import { useEffect, useMemo, useState } from "react"
-import {
-  Link,
-  Outlet,
-  createFileRoute,
-  useRouterState,
-} from "@tanstack/react-router"
+import { Outlet, createFileRoute, useRouterState } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
 import { useTranslation } from "react-i18next"
 import {
@@ -54,6 +49,7 @@ import type {
   DataTableFilterOption,
 } from "@/components/data-table.types"
 import { ReferenceBadge } from "@/components/reference-badge"
+import { EmployeeLink } from "@/components/employee-link"
 import { isCurrentAssignment, readReferenceId } from "@/lib/agency-assignments"
 import { getORPCClient, initORPC } from "@/lib/orpc"
 
@@ -403,13 +399,10 @@ function EmployeesPage() {
         header: t("employees.employee"),
         accessorFn: (employee) => `${employee.firstName} ${employee.lastName}`,
         cell: ({ row }) => (
-          <Link
-            className="font-medium underline decoration-muted-foreground/60 underline-offset-4 transition-colors hover:text-primary hover:decoration-primary focus-visible:text-primary focus-visible:decoration-primary"
-            to="/employees/$employeeId"
-            params={{ employeeId: String(row.original.id) }}
-          >
-            {row.original.firstName} {row.original.lastName}
-          </Link>
+          <EmployeeLink
+            employeeId={row.original.id}
+            name={`${row.original.firstName} ${row.original.lastName}`}
+          />
         ),
       },
       {
