@@ -828,36 +828,38 @@ function ContractsPage() {
         </DialogContent>
       </Dialog>
 
-      <DataTableCard>
-        {loading ? (
+      {loading ? (
+        <DataTableCard>
           <p className="px-5 py-8 text-center text-sm text-muted-foreground">
             {t("common.loading")}
           </p>
-        ) : (
-          <DataTable
-            columns={columns}
-            data={filteredContracts}
-            searchValue={query}
-            searchLocale={i18n.language}
-            getSearchText={(contract) =>
-              [
-                contract.employeeFirstName,
-                contract.employeeLastName,
-                contract.contractTypeName,
-                t(`contracts.statuses.${contract.status}`),
-                contract.contractReference,
-                contract.notes,
-              ].join(" ")
-            }
-            emptyMessage={
-              contracts.length === 0
-                ? t("contracts.empty")
-                : t("contracts.noMatches")
-            }
-          />
-        )}
-        {expandedHistoryId !== null && (
-          <div className="border-t bg-muted/20 px-5 py-4">
+        </DataTableCard>
+      ) : (
+        <DataTable
+          columns={columns}
+          data={filteredContracts}
+          searchValue={query}
+          searchLocale={i18n.language}
+          getSearchText={(contract) =>
+            [
+              contract.employeeFirstName,
+              contract.employeeLastName,
+              contract.contractTypeName,
+              t(`contracts.statuses.${contract.status}`),
+              contract.contractReference,
+              contract.notes,
+            ].join(" ")
+          }
+          emptyMessage={
+            contracts.length === 0
+              ? t("contracts.empty")
+              : t("contracts.noMatches")
+          }
+        />
+      )}
+      {expandedHistoryId !== null && (
+        <DataTableCard>
+          <div className="bg-muted/20 px-5 py-4">
             <p className="mb-2 text-sm font-medium">
               {t("contracts.statusHistory")}
             </p>
@@ -892,8 +894,8 @@ function ContractsPage() {
               </ol>
             )}
           </div>
-        )}
-      </DataTableCard>
+        </DataTableCard>
+      )}
     </main>
   )
 }
