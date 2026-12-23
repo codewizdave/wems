@@ -236,6 +236,12 @@
     "invalidEmail": "Dirección de correo inválida"
   },
   "ui": {
+    "cacesCategories": {
+      "title": "Categorías CACES",
+      "description": "Consulta las categorías R489 y el número de registros CACES de cada una.",
+      "search": "Buscar categorías",
+      "qualifications": "Registros CACES"
+    },
     "alerts": {
       "eyebrow": "Personal - Resumen",
       "title": "Alertas",
