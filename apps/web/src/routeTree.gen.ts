@@ -30,6 +30,7 @@ import { Route as AppReferenceDataWorkLocationsRouteImport } from './routes/_app
 import { Route as AppReferenceDataPositionsRouteImport } from './routes/_app.reference-data.positions'
 import { Route as AppReferenceDataDepartmentsRouteImport } from './routes/_app.reference-data.departments'
 import { Route as AppReferenceDataContractTypesRouteImport } from './routes/_app.reference-data.contract-types'
+import { Route as AppReferenceDataCacesCategoriesRouteImport } from './routes/_app.reference-data.caces-categories'
 import { Route as AppReferenceDataAgenciesRouteImport } from './routes/_app.reference-data.agencies'
 import { Route as AppEmployeesEmployeeIdRouteImport } from './routes/_app.employees.$employeeId'
 
@@ -143,6 +144,12 @@ const AppReferenceDataContractTypesRoute =
     path: '/reference-data/contract-types',
     getParentRoute: () => AppRoute,
   } as any)
+const AppReferenceDataCacesCategoriesRoute =
+  AppReferenceDataCacesCategoriesRouteImport.update({
+    id: '/reference-data/caces-categories',
+    path: '/reference-data/caces-categories',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppReferenceDataAgenciesRoute =
   AppReferenceDataAgenciesRouteImport.update({
     id: '/reference-data/agencies',
@@ -169,6 +176,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AppSettingsRouteWithChildren
   '/employees/$employeeId': typeof AppEmployeesEmployeeIdRoute
   '/reference-data/agencies': typeof AppReferenceDataAgenciesRoute
+  '/reference-data/caces-categories': typeof AppReferenceDataCacesCategoriesRoute
   '/reference-data/contract-types': typeof AppReferenceDataContractTypesRoute
   '/reference-data/departments': typeof AppReferenceDataDepartmentsRoute
   '/reference-data/positions': typeof AppReferenceDataPositionsRoute
@@ -192,6 +200,7 @@ export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/employees/$employeeId': typeof AppEmployeesEmployeeIdRoute
   '/reference-data/agencies': typeof AppReferenceDataAgenciesRoute
+  '/reference-data/caces-categories': typeof AppReferenceDataCacesCategoriesRoute
   '/reference-data/contract-types': typeof AppReferenceDataContractTypesRoute
   '/reference-data/departments': typeof AppReferenceDataDepartmentsRoute
   '/reference-data/positions': typeof AppReferenceDataPositionsRoute
@@ -218,6 +227,7 @@ export interface FileRoutesById {
   '/_app/': typeof AppIndexRoute
   '/_app/employees/$employeeId': typeof AppEmployeesEmployeeIdRoute
   '/_app/reference-data/agencies': typeof AppReferenceDataAgenciesRoute
+  '/_app/reference-data/caces-categories': typeof AppReferenceDataCacesCategoriesRoute
   '/_app/reference-data/contract-types': typeof AppReferenceDataContractTypesRoute
   '/_app/reference-data/departments': typeof AppReferenceDataDepartmentsRoute
   '/_app/reference-data/positions': typeof AppReferenceDataPositionsRoute
@@ -244,6 +254,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/employees/$employeeId'
     | '/reference-data/agencies'
+    | '/reference-data/caces-categories'
     | '/reference-data/contract-types'
     | '/reference-data/departments'
     | '/reference-data/positions'
@@ -267,6 +278,7 @@ export interface FileRouteTypes {
     | '/'
     | '/employees/$employeeId'
     | '/reference-data/agencies'
+    | '/reference-data/caces-categories'
     | '/reference-data/contract-types'
     | '/reference-data/departments'
     | '/reference-data/positions'
@@ -292,6 +304,7 @@ export interface FileRouteTypes {
     | '/_app/'
     | '/_app/employees/$employeeId'
     | '/_app/reference-data/agencies'
+    | '/_app/reference-data/caces-categories'
     | '/_app/reference-data/contract-types'
     | '/_app/reference-data/departments'
     | '/_app/reference-data/positions'
@@ -456,6 +469,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppReferenceDataContractTypesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/reference-data/caces-categories': {
+      id: '/_app/reference-data/caces-categories'
+      path: '/reference-data/caces-categories'
+      fullPath: '/reference-data/caces-categories'
+      preLoaderRoute: typeof AppReferenceDataCacesCategoriesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/reference-data/agencies': {
       id: '/_app/reference-data/agencies'
       path: '/reference-data/agencies'
@@ -518,6 +538,7 @@ interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
   AppReferenceDataAgenciesRoute: typeof AppReferenceDataAgenciesRoute
+  AppReferenceDataCacesCategoriesRoute: typeof AppReferenceDataCacesCategoriesRoute
   AppReferenceDataContractTypesRoute: typeof AppReferenceDataContractTypesRoute
   AppReferenceDataDepartmentsRoute: typeof AppReferenceDataDepartmentsRoute
   AppReferenceDataPositionsRoute: typeof AppReferenceDataPositionsRoute
@@ -537,6 +558,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
   AppReferenceDataAgenciesRoute: AppReferenceDataAgenciesRoute,
+  AppReferenceDataCacesCategoriesRoute: AppReferenceDataCacesCategoriesRoute,
   AppReferenceDataContractTypesRoute: AppReferenceDataContractTypesRoute,
   AppReferenceDataDepartmentsRoute: AppReferenceDataDepartmentsRoute,
   AppReferenceDataPositionsRoute: AppReferenceDataPositionsRoute,
