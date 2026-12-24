@@ -39,7 +39,12 @@ type Employee = {
   lastName: string
   status: string
 }
-type ContractType = { id: number; name: string; isFixedTerm: boolean }
+type ContractType = {
+  id: number
+  name: string
+  color: string
+  isFixedTerm: boolean
+}
 type ContractStatus =
   | "draft"
   | "scheduled"
@@ -446,7 +451,17 @@ function ContractsPage() {
     {
       accessorKey: "contractTypeName",
       header: t("contracts.contractType"),
-      cell: ({ row }) => <ReferenceBadge name={row.original.contractTypeName} />,
+      cell: ({ row }) => {
+        const contractType = contractTypes.find(
+          (item) => item.id === row.original.contractTypeId
+        )
+        return (
+          <ReferenceBadge
+            name={row.original.contractTypeName}
+            color={contractType?.color}
+          />
+        )
+      },
     },
     {
       accessorKey: "agencyName",
