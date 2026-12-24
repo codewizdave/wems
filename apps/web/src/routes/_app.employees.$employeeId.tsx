@@ -5,6 +5,11 @@ import { useTranslation } from "react-i18next"
 import { ArrowLeft, Download, Pencil } from "lucide-react"
 import { Button } from "@electron-template/ui/components/button"
 import {
+  Card,
+  CardContent,
+  CardHeader,
+} from "@electron-template/ui/components/card"
+import {
   Tabs,
   TabsContent,
   TabsList,
@@ -52,7 +57,7 @@ function EmployeeDetailPage() {
   const id = readReferenceId(employeeId)
 
   return (
-    <main className="mx-auto grid w-full min-w-0 max-w-6xl gap-5 p-6 lg:p-8">
+    <main className="@container mx-auto grid w-full min-w-0 max-w-7xl gap-5 p-6 lg:p-8">
       <Link
         to="/employees"
         className="inline-flex w-fit items-center gap-2 text-sm text-muted-foreground hover:text-foreground hover:underline"
@@ -395,8 +400,8 @@ function EmployeeProfileContent({ id }: { id: number }) {
   ]
 
   return (
-    <>
-      <header className="flex flex-wrap items-end justify-between gap-4">
+    <div className="grid min-w-0 items-start gap-x-6 gap-y-5 @5xl:grid-cols-[minmax(0,3fr)_minmax(16rem,1fr)]">
+      <header className="min-w-0 @5xl:col-start-1 @5xl:row-start-1">
         <div className="min-w-0">
           <h1 className="break-words text-3xl font-semibold tracking-tight">
             {employee.firstName} {employee.lastName}
@@ -435,7 +440,10 @@ function EmployeeProfileContent({ id }: { id: number }) {
             )}
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
+      </header>
+
+      <div className="grid min-w-0 gap-2 @5xl:col-start-2 @5xl:row-start-1 @5xl:self-end">
+        <div className="flex flex-wrap gap-2 @5xl:justify-end">
           <Button
             variant="outline"
             disabled={exporting}
@@ -451,13 +459,12 @@ function EmployeeProfileContent({ id }: { id: number }) {
             </Button>
           )}
         </div>
-      </header>
-
-      {(loadError || actionError) && (
-        <p role="alert" className="text-sm text-destructive">
-          {t(`ui.employee.${actionError ?? loadError}`)}
-        </p>
-      )}
+        {(loadError || actionError) && (
+          <p role="alert" className="text-sm text-destructive @5xl:text-right">
+            {t(`ui.employee.${actionError ?? loadError}`)}
+          </p>
+        )}
+      </div>
 
       <EmployeeFormDialog
         open={editing}
@@ -473,7 +480,7 @@ function EmployeeProfileContent({ id }: { id: number }) {
       <Tabs
         value={tab}
         onValueChange={setTab}
-        className="flex w-full min-w-0 flex-col gap-5"
+        className="flex w-full min-w-0 flex-col gap-5 @5xl:col-start-1 @5xl:row-start-2"
       >
         <div className="overflow-x-auto border-b pb-1">
           <TabsList variant="line" aria-label={t("ui.employee.record")}>
@@ -492,111 +499,46 @@ function EmployeeProfileContent({ id }: { id: number }) {
           value="overview"
           className="grid gap-6 data-[state=inactive]:hidden"
         >
-          <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-            {(
-              [
-                [
-                  "position",
-                  employee.position,
-                  findColor(references.positions, employee.positionId),
-                ],
-                [
-                  "department",
-                  employee.department,
-                  findColor(references.departments, employee.departmentId),
-                ],
-                [
-                  "location",
-                  employee.workLocation,
-                  findColor(references.workLocations, employee.workLocationId),
-                ],
-              ] as const
-            ).map(([label, name, color]) => (
-              <div key={label}>
-                <dt className="mb-1.5 text-muted-foreground">
-                  {t(`ui.employee.${label}`)}
-                </dt>
-                <dd>
-                  <ReferenceBadge name={name} color={color} />
-                </dd>
-              </div>
-            ))}
-            <div className="min-w-0">
-              <dt className="mb-1 text-muted-foreground">
-                {t("employees.email")}
-              </dt>
-              <dd className="break-words">{employee.email ?? "—"}</dd>
-            </div>
-            <div>
-              <dt className="mb-1 text-muted-foreground">
-                {t("employees.phone")}
-              </dt>
-              <dd>{employee.phone ?? "—"}</dd>
-            </div>
-            <div>
-              <dt className="mb-1 text-muted-foreground">
-                {t("employees.hiredOn")}
-              </dt>
-              <dd>{formatDate(employee.hiredOn)}</dd>
-            </div>
-          </dl>
-
-          <div className="grid gap-5 md:grid-cols-2">
-            <section className="grid content-start gap-3 border-t pt-4">
-              <h2 className="text-base font-semibold">
-                {t("ui.employee.currentContract")}
-              </h2>
-              {currentContracts.length ? (
-                currentContracts.map((contract) => (
-                  <div
-                    key={contract.id}
-                    className="flex flex-wrap items-center gap-2"
-                  >
-                    <ReferenceBadge
-                      name={contract.contractTypeName}
-                      color={findColor(
-                        references.contractTypes,
-                        contract.contractTypeId
-                      )}
-                      noWrap
-                    />
-                    <span>
-                      {formatDate(contract.startsOn)} –{" "}
-                      {contract.endsOn
-                        ? formatDate(contract.endsOn)
-                        : t("ui.employee.openEnded")}
-                    </span>
-                  </div>
-                ))
-              ) : (
-                <p className="text-muted-foreground">
-                  {t("ui.employee.noContracts")}
-                </p>
-              )}
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-fit"
-                onClick={() => setTab("contracts")}
-              >
-                {t("ui.employee.tabs.contracts")}
-              </Button>
-            </section>
-            <section className="grid content-start gap-3 border-t pt-4">
-              <h2 className="text-base font-semibold">
-                {t("ui.employee.nextExpiry")}
-              </h2>
-              {nextExpiry ? (
-                <p>
-                  {nextExpiry.label} · {formatDate(nextExpiry.date)}
-                </p>
-              ) : (
-                <p className="text-muted-foreground">
-                  {t("ui.employee.noUpcomingExpiry")}
-                </p>
-              )}
-            </section>
-          </div>
+          <section className="grid content-start gap-3">
+            <h2 className="text-base font-semibold">
+              {t("ui.employee.currentContract")}
+            </h2>
+            {currentContracts.length ? (
+              currentContracts.map((contract) => (
+                <div
+                  key={contract.id}
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  <ReferenceBadge
+                    name={contract.contractTypeName}
+                    color={findColor(
+                      references.contractTypes,
+                      contract.contractTypeId
+                    )}
+                    noWrap
+                  />
+                  <span>
+                    {formatDate(contract.startsOn)} –{" "}
+                    {contract.endsOn
+                      ? formatDate(contract.endsOn)
+                      : t("ui.employee.openEnded")}
+                  </span>
+                </div>
+              ))
+            ) : (
+              <p className="text-muted-foreground">
+                {t("ui.employee.noContracts")}
+              </p>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-fit"
+              onClick={() => setTab("contracts")}
+            >
+              {t("ui.employee.tabs.contracts")}
+            </Button>
+          </section>
           <section className="grid gap-3 border-t pt-4">
             <h2 className="text-base font-semibold">
               {t("ui.records.drivingEligibility")}
@@ -792,6 +734,89 @@ function EmployeeProfileContent({ id }: { id: number }) {
           )}
         </TabsContent>
       </Tabs>
-    </>
+
+      <aside className="grid min-w-0 gap-4 @5xl:col-start-2 @5xl:row-start-2">
+        <Card size="sm">
+          <CardHeader>
+            <h2 className="font-semibold">{t("ui.employee.record")}</h2>
+          </CardHeader>
+          <CardContent>
+            <dl className="grid gap-3 sm:grid-cols-2 @5xl:grid-cols-1">
+              {(
+                [
+                  [
+                    "position",
+                    employee.position,
+                    findColor(references.positions, employee.positionId),
+                  ],
+                  [
+                    "department",
+                    employee.department,
+                    findColor(references.departments, employee.departmentId),
+                  ],
+                  [
+                    "location",
+                    employee.workLocation,
+                    findColor(
+                      references.workLocations,
+                      employee.workLocationId
+                    ),
+                  ],
+                ] as const
+              ).map(([label, name, color]) => (
+                <div key={label}>
+                  <dt className="mb-1.5 text-muted-foreground">
+                    {t(`ui.employee.${label}`)}
+                  </dt>
+                  <dd>
+                    <ReferenceBadge name={name} color={color} />
+                  </dd>
+                </div>
+              ))}
+              <div className="min-w-0">
+                <dt className="mb-1 text-muted-foreground">
+                  {t("employees.email")}
+                </dt>
+                <dd className="break-words">{employee.email ?? "—"}</dd>
+              </div>
+              <div>
+                <dt className="mb-1 text-muted-foreground">
+                  {t("employees.phone")}
+                </dt>
+                <dd>{employee.phone ?? "—"}</dd>
+              </div>
+              <div>
+                <dt className="mb-1 text-muted-foreground">
+                  {t("employees.hiredOn")}
+                </dt>
+                <dd>{formatDate(employee.hiredOn)}</dd>
+              </div>
+            </dl>
+          </CardContent>
+        </Card>
+        <Card size="sm">
+          <CardHeader>
+            <h2 className="font-semibold">{t("ui.employee.nextExpiry")}</h2>
+          </CardHeader>
+          <CardContent>
+            {nextExpiry ? (
+              <div className="grid gap-1">
+                <time
+                  dateTime={nextExpiry.date.toISOString().slice(0, 10)}
+                  className="font-medium"
+                >
+                  {formatDate(nextExpiry.date)}
+                </time>
+                <p className="text-muted-foreground">{nextExpiry.label}</p>
+              </div>
+            ) : (
+              <p className="text-muted-foreground">
+                {t("ui.employee.noUpcomingExpiry")}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      </aside>
+    </div>
   )
 }
