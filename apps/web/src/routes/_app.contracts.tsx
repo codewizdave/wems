@@ -3,7 +3,14 @@ import { useEffect, useState } from "react"
 import { createFileRoute } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
 import { useTranslation } from "react-i18next"
-import { CalendarClock, CircleCheck, History, Pencil } from "lucide-react"
+import {
+  CalendarClock,
+  CircleCheck,
+  CircleDashed,
+  CircleMinus,
+  History,
+  Pencil,
+} from "lucide-react"
 import { Button } from "@electron-template/ui/components/button"
 import { Input } from "@electron-template/ui/components/input"
 import {
@@ -14,6 +21,11 @@ import {
   DialogTitle,
 } from "@electron-template/ui/components/dialog"
 import { DropdownMenuItem } from "@electron-template/ui/components/dropdown-menu"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@electron-template/ui/components/tooltip"
 import {
   DataTable,
   DataTableCard,
@@ -51,6 +63,19 @@ type ContractStatus =
   | "active"
   | "completed"
   | "terminated_early"
+const contractStatusAppearance = {
+  draft: { icon: CircleDashed, color: "text-slate-500 dark:text-slate-400" },
+  scheduled: {
+    icon: CalendarClock,
+    color: "text-blue-600 dark:text-blue-400",
+  },
+  active: { icon: CircleCheck, color: "text-emerald-600 dark:text-emerald-400" },
+  completed: { icon: CircleCheck, color: "text-slate-500 dark:text-slate-400" },
+  terminated_early: {
+    icon: CircleMinus,
+    color: "text-red-600 dark:text-red-400",
+  },
+}
 type Contract = {
   id: number
   employeeId: number
@@ -500,6 +525,26 @@ function ContractsPage() {
       id: "status",
       header: t("contracts.status"),
       accessorFn: (contract) => t(`contracts.statuses.${contract.status}`),
+      cell: ({ row }) => {
+        const label = t(`contracts.statuses.${row.original.status}`)
+        const { icon: Icon, color } =
+          contractStatusAppearance[row.original.status]
+        return (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span
+                role="img"
+                aria-label={label}
+                tabIndex={0}
+                className="inline-flex rounded-sm align-middle focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <Icon aria-hidden="true" className={`size-4 ${color}`} />
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>{label}</TooltipContent>
+          </Tooltip>
+        )
+      },
     },
     {
       accessorKey: "contractReference",
