@@ -247,6 +247,18 @@
       "title": "Alerts",
       "description": "Expiring or expired records within the configured {{yellow}}, {{orange}} and {{red}} day windows.",
       "empty": "No expiring records within the configured window.",
+      "deadline": "Deadline",
+      "dueToday": "Due today",
+      "expiredAgo_one": "Expired {{count}} day ago",
+      "expiredAgo_other": "Expired {{count}} days ago",
+      "dueIn_one": "Due in {{count}} day",
+      "dueIn_other": "Due in {{count}} days",
+      "urgentWindow_one": "Overdue or due within {{count}} day",
+      "urgentWindow_other": "Overdue or due within {{count}} days",
+      "upcomingWindow": "Due in {{from}}–{{to}} days",
+      "alreadyExpired_one": "{{count}} already expired",
+      "alreadyExpired_other": "{{count}} already expired",
+      "noMatches": "No alerts match these filters.",
       "level": "Level",
       "employee": "Employee",
       "record": "Record",
@@ -256,9 +268,9 @@
       "export": "Export alerts CSV",
       "loadFailed": "Alerts could not be loaded.",
       "levels": {
-        "red": "Red",
-        "orange": "Orange",
-        "yellow": "Yellow"
+        "red": "Urgent",
+        "orange": "Due soon",
+        "yellow": "Upcoming"
       },
       "recordTypes": {
         "caces": "CACES {{category}}",

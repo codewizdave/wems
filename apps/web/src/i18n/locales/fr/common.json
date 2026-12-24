@@ -247,6 +247,18 @@
       "title": "Alertes",
       "description": "Échéances dépassées ou à venir dans les périodes configurées : {{yellow}}, {{orange}} et {{red}} jours.",
       "empty": "Aucune échéance dans la période configurée.",
+      "deadline": "Échéance",
+      "dueToday": "Échéance aujourd’hui",
+      "expiredAgo_one": "Expiré il y a {{count}} jour",
+      "expiredAgo_other": "Expiré il y a {{count}} jours",
+      "dueIn_one": "Échéance dans {{count}} jour",
+      "dueIn_other": "Échéance dans {{count}} jours",
+      "urgentWindow_one": "Dépassée ou dans {{count}} jour au plus",
+      "urgentWindow_other": "Dépassée ou dans {{count}} jours au plus",
+      "upcomingWindow": "Échéance dans {{from}} à {{to}} jours",
+      "alreadyExpired_one": "{{count}} déjà expirée",
+      "alreadyExpired_other": "{{count}} déjà expirées",
+      "noMatches": "Aucune alerte ne correspond aux filtres.",
       "level": "Niveau",
       "employee": "Salarié",
       "record": "Élément",
@@ -256,9 +268,9 @@
       "export": "Exporter les alertes en CSV",
       "loadFailed": "Impossible de charger les alertes.",
       "levels": {
-        "red": "Rouge",
-        "orange": "Orange",
-        "yellow": "Jaune"
+        "red": "Urgent",
+        "orange": "À traiter bientôt",
+        "yellow": "À anticiper"
       },
       "recordTypes": {
         "caces": "CACES {{category}}",

@@ -247,6 +247,18 @@
       "title": "Alertas",
       "description": "Registros vencidos o próximos a vencer en los periodos configurados: {{yellow}}, {{orange}} y {{red}} días.",
       "empty": "No hay vencimientos en el periodo configurado.",
+      "deadline": "Vencimiento",
+      "dueToday": "Vence hoy",
+      "expiredAgo_one": "Venció hace {{count}} día",
+      "expiredAgo_other": "Venció hace {{count}} días",
+      "dueIn_one": "Vence en {{count}} día",
+      "dueIn_other": "Vence en {{count}} días",
+      "urgentWindow_one": "Vencida o en un plazo de {{count}} día",
+      "urgentWindow_other": "Vencida o en un plazo de {{count}} días",
+      "upcomingWindow": "Vence en {{from}}–{{to}} días",
+      "alreadyExpired_one": "{{count}} ya vencida",
+      "alreadyExpired_other": "{{count}} ya vencidas",
+      "noMatches": "Ninguna alerta coincide con los filtros.",
       "level": "Nivel",
       "employee": "Empleado",
       "record": "Registro",
@@ -256,9 +268,9 @@
       "export": "Exportar alertas CSV",
       "loadFailed": "No se pudieron cargar las alertas.",
       "levels": {
-        "red": "Rojo",
-        "orange": "Naranja",
-        "yellow": "Amarillo"
+        "red": "Urgente",
+        "orange": "Vence pronto",
+        "yellow": "Próxima"
       },
       "recordTypes": {
         "caces": "CACES {{category}}",
