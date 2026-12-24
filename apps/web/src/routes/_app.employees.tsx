@@ -1,58 +1,79 @@
-import type { FormEvent } from "react"
 import { useEffect, useMemo, useState } from "react"
-import {
-  Link,
-  Outlet,
-  createFileRoute,
-  useRouterState,
-} from "@tanstack/react-router"
+import { Outlet, createFileRoute, useRouterState } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
 import { useTranslation } from "react-i18next"
-import { Pencil } from "lucide-react"
+import { Pencil, UserRoundCog } from "lucide-react"
 import { Button } from "@electron-template/ui/components/button"
 import { Input } from "@electron-template/ui/components/input"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@electron-template/ui/components/dialog"
-import { DropdownMenuItem } from "@electron-template/ui/components/dropdown-menu"
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+} from "@electron-template/ui/components/dropdown-menu"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@electron-template/ui/components/tooltip"
 import {
   DataTable,
   DataTableCard,
+  DataTableClearFilters,
+  DataTableDateRangeFilter,
   DataTableDestructiveAction,
+  DataTableMultiSelectFilter,
   DataTableRowActions,
   DataTableToolbar,
+  isDateInRange,
 } from "@/components/data-table"
-import type { DataTableFeatures } from "@/components/data-table"
+import type {
+  DataTableFeatures,
+  DataTableFilterOption,
+} from "@/components/data-table.types"
+import { ReferenceBadge } from "@/components/reference-badge"
+import { EmployeeLink } from "@/components/employee-link"
+import { isCurrentAssignment, readReferenceId } from "@/lib/agency-assignments"
 import { getORPCClient, initORPC } from "@/lib/orpc"
 
-type EmployeeStatus = "active" | "on_leave" | "suspended" | "departed"
-type Employee = {
-  id: number
-  employeeNumber: string | null
-  firstName: string
-  lastName: string
-  email: string | null
-  phone: string | null
-  status: EmployeeStatus
-  positionId: number | null
-  departmentId: number | null
-  workLocationId: number | null
-  position: string | null
-  department: string | null
-  workLocation: string | null
-  hiredOn: Date | null
-}
+import {
+  EmployeeStatusIcon,
+  employeeStatuses,
+} from "@/components/employee-status-icon"
+import type { EmployeeStatus } from "@/components/employee-status-icon"
+import { EmployeeFormDialog } from "@/components/employee-form-dialog"
+import type { Employee } from "@/components/employee-form-dialog"
+
+type ColoredReference = { id: number; name: string; color: string }
 
 export const Route = createFileRoute("/_app/employees")({
+  validateSearch: (
+    search: Record<string, unknown>
+  ): {
+    agencyId?: number
+    positionId?: number
+    departmentId?: number
+    workLocationId?: number
+  } => ({
+    agencyId: readReferenceId(search.agencyId),
+    positionId: readReferenceId(search.positionId),
+    departmentId: readReferenceId(search.departmentId),
+    workLocationId: readReferenceId(search.workLocationId),
+  }),
   component: EmployeesPage,
 })
 
 function EmployeesPage() {
   const { t, i18n } = useTranslation()
+  const {
+    agencyId,
+    positionId: scopedPositionId,
+    departmentId: scopedDepartmentId,
+    workLocationId: scopedLocationId,
+  } = Route.useSearch()
+  const navigate = Route.useNavigate()
   const isEmployeeDetailRoute = useRouterState({
     select: (state) =>
       state.matches.some(
@@ -60,17 +81,30 @@ function EmployeesPage() {
       ),
   })
   const [employees, setEmployees] = useState<Array<Employee>>([])
+  const [assignments, setAssignments] = useState<
+    Array<{
+      employeeId: number
+      agencyId: number | null
+      agencyName: string | null
+    }>
+  >([])
+  const [engagementFilters, setEngagementFilters] = useState<Array<string>>([])
   const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
   const [query, setQuery] = useState("")
+  const [positionFilters, setPositionFilters] = useState<Array<string>>([])
+  const [departmentFilters, setDepartmentFilters] = useState<Array<string>>([])
+  const [statusFilters, setStatusFilters] = useState<Array<string>>([])
+  const [hiredFrom, setHiredFrom] = useState("")
+  const [hiredTo, setHiredTo] = useState("")
   const [error, setError] = useState("")
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null)
   const [referenceData, setReferenceData] = useState<{
-    positions: Array<{ id: number; name: string }>
-    departments: Array<{ id: number; name: string }>
+    positions: Array<ColoredReference>
+    departments: Array<ColoredReference>
     workLocations: Array<{ id: number; name: string }>
-  }>({ positions: [], departments: [], workLocations: [] })
+    agencies: Array<ColoredReference>
+  }>({ positions: [], departments: [], workLocations: [], agencies: [] })
 
   const loadEmployees = async () => {
     setLoading(true)
@@ -79,12 +113,17 @@ function EmployeesPage() {
       await initORPC()
       const client = getORPCClient()
       const references = await client.listReferenceData()
-      const employeeRows = await client.listEmployees()
+      const [employeeRows, contracts] = await Promise.all([
+        client.listEmployees(),
+        client.listContracts(),
+      ])
       setEmployees(employeeRows)
+      setAssignments(contracts.filter(isCurrentAssignment))
       setReferenceData({
         positions: references.positions,
         departments: references.departments,
         workLocations: references.workLocations,
+        agencies: references.agencies,
       })
     } catch {
       setError(t("employees.loadFailed"))
@@ -98,50 +137,8 @@ function EmployeesPage() {
     void loadEmployees()
   }, [isEmployeeDetailRoute])
 
-  const handleCreate = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const form = event.currentTarget
-    const data = new FormData(form)
-    setSaving(true)
-    setError("")
-    try {
-      await initORPC()
-      const client = getORPCClient()
-      const input = {
-        employeeNumber: optionalValue(data, "employeeNumber"),
-        firstName: String(data.get("firstName") ?? "").trim(),
-        lastName: String(data.get("lastName") ?? "").trim(),
-        email: optionalValue(data, "email"),
-        phone: optionalValue(data, "phone"),
-        status: parseEmployeeStatus(data.get("status")),
-        positionId: optionalId(data, "positionId"),
-        departmentId: optionalId(data, "departmentId"),
-        workLocationId: optionalId(data, "workLocationId"),
-        hiredOn: optionalValue(data, "hiredOn"),
-      }
-      if (editingEmployee) {
-        await client.updateEmployee({
-          ...input,
-          id: editingEmployee.id,
-          positionId: input.positionId ?? null,
-          departmentId: input.departmentId ?? null,
-          workLocationId: input.workLocationId ?? null,
-        })
-      } else {
-        await client.createEmployee(input)
-      }
-      form.reset()
-      setEditingEmployee(null)
-      setDialogOpen(false)
-      await loadEmployees()
-    } catch {
-      setError(t("employees.saveFailed"))
-    } finally {
-      setSaving(false)
-    }
-  }
-
   const changeStatus = async (employeeId: number, status: EmployeeStatus) => {
+    setError("")
     try {
       await initORPC()
       await getORPCClient().changeEmployeeStatus({ id: employeeId, status })
@@ -176,57 +173,204 @@ function EmployeesPage() {
       dateStyle: "medium",
     }).format(new Date(date))
   }
+  const referenceFilterOptions = (values: Array<string | null>) =>
+    [...new Set(values.map((value) => value ?? "__unassigned__"))]
+      .map((value) => ({
+        value,
+        label: value === "__unassigned__" ? t("common.unassigned") : value,
+      }))
+      .sort((left, right) =>
+        left.label.localeCompare(right.label, i18n.language)
+      )
+  const positionOptions = referenceFilterOptions(
+    employees.map((employee) => employee.position)
+  )
+  const departmentOptions = referenceFilterOptions(
+    employees.map((employee) => employee.department)
+  )
+  const statusOptions: Array<DataTableFilterOption> = employeeStatuses.map(
+    (status) => ({
+      value: status,
+      label: t(`employees.statuses.${status}`),
+    })
+  )
+  const assignmentByEmployee = useMemo(() => {
+    const result = new Map<number, Array<(typeof assignments)[number]>>()
+    for (const assignment of assignments) {
+      const current = result.get(assignment.employeeId) ?? []
+      current.push(assignment)
+      result.set(assignment.employeeId, current)
+    }
+    return result
+  }, [assignments])
+  const engagementOptions = ["internal", "temporary", "unassigned"] as const
+  const workerAgencyOptions = new Map(
+    referenceData.agencies.map((agency) => [agency.id, agency.name])
+  )
+  for (const assignment of assignments) {
+    if (assignment.agencyId !== null && assignment.agencyName) {
+      workerAgencyOptions.set(assignment.agencyId, assignment.agencyName)
+    }
+  }
+  const filteredEmployees = employees.filter((employee) => {
+    if (
+      scopedPositionId !== undefined &&
+      employee.positionId !== scopedPositionId
+    )
+      return false
+    if (
+      scopedDepartmentId !== undefined &&
+      employee.departmentId !== scopedDepartmentId
+    )
+      return false
+    if (
+      scopedLocationId !== undefined &&
+      employee.workLocationId !== scopedLocationId
+    )
+      return false
+    const currentAssignments = assignmentByEmployee.get(employee.id) ?? []
+    const matchesEngagement =
+      engagementFilters.length === 0 ||
+      engagementFilters.some((engagement) => {
+        if (engagement === "unassigned") return currentAssignments.length === 0
+        return currentAssignments.some((assignment) =>
+          engagement === "internal"
+            ? assignment.agencyId === null
+            : assignment.agencyId !== null
+        )
+      })
+    const position = employee.position ?? "__unassigned__"
+    const department = employee.department ?? "__unassigned__"
+    return (
+      matchesEngagement &&
+      (agencyId === undefined ||
+        currentAssignments.some(
+          (assignment) => assignment.agencyId === agencyId
+        )) &&
+      (positionFilters.length === 0 || positionFilters.includes(position)) &&
+      (departmentFilters.length === 0 ||
+        departmentFilters.includes(department)) &&
+      (statusFilters.length === 0 || statusFilters.includes(employee.status)) &&
+      isDateInRange(employee.hiredOn, hiredFrom, hiredTo)
+    )
+  })
+  const linkedFilters = [
+    {
+      id: scopedPositionId,
+      rows: referenceData.positions,
+      label: t("employees.position"),
+    },
+    {
+      id: scopedDepartmentId,
+      rows: referenceData.departments,
+      label: t("employees.department"),
+    },
+    {
+      id: scopedLocationId,
+      rows: referenceData.workLocations,
+      label: t("employees.workLocation"),
+    },
+  ].filter((filter) => filter.id !== undefined)
+  const hasEmployeeFilters =
+    linkedFilters.length > 0 ||
+    engagementFilters.length > 0 ||
+    agencyId !== undefined ||
+    Boolean(query.trim()) ||
+    positionFilters.length > 0 ||
+    departmentFilters.length > 0 ||
+    statusFilters.length > 0 ||
+    Boolean(hiredFrom || hiredTo)
   const columns = useMemo<Array<ColumnDef<DataTableFeatures, Employee>>>(
     () => [
+      {
+        accessorKey: "status",
+        header: t("employees.status"),
+        cell: ({ row }) => {
+          const { status } = row.original
+          const label = t(`employees.statuses.${status}`)
+
+          return (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span
+                  role="img"
+                  aria-label={label}
+                  tabIndex={0}
+                  className="inline-flex rounded-sm align-middle focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <EmployeeStatusIcon status={status} />
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>{label}</TooltipContent>
+            </Tooltip>
+          )
+        },
+      },
       {
         id: "employee",
         header: t("employees.employee"),
         accessorFn: (employee) => `${employee.firstName} ${employee.lastName}`,
         cell: ({ row }) => (
-          <Link
-            className="font-medium hover:underline"
-            to="/employees/$employeeId"
-            params={{ employeeId: String(row.original.id) }}
-          >
-            {row.original.firstName} {row.original.lastName}
-          </Link>
+          <EmployeeLink
+            employeeId={row.original.id}
+            name={`${row.original.firstName} ${row.original.lastName}`}
+          />
         ),
       },
       {
-        accessorKey: "employeeNumber",
-        header: t("employees.employeeNumber"),
-        cell: ({ getValue }) => (
-          <span className="text-muted-foreground">
-            {getValue<string | null>() || "—"}
-          </span>
-        ),
+        accessorKey: "position",
+        header: t("employees.position"),
+        cell: ({ row }) => {
+          const { position, positionId } = row.original
+          const reference = referenceData.positions.find(
+            (item) => item.id === positionId
+          )
+          return (
+            <ReferenceBadge
+              name={position}
+              color={reference?.color}
+              archivedLabel={
+                positionId !== null && !reference
+                  ? t("ui.records.archived")
+                  : undefined
+              }
+            />
+          )
+        },
       },
-      { accessorKey: "position", header: t("employees.position") },
-      { accessorKey: "department", header: t("employees.department") },
       {
-        accessorKey: "status",
-        header: t("employees.status"),
-        cell: ({ row }) => (
-          <select
-            aria-label={`${t("employees.status")} ${row.original.firstName} ${row.original.lastName}`}
-            value={row.original.status}
-            onChange={(event) =>
-              void changeStatus(
-                row.original.id,
-                parseEmployeeStatus(event.target.value)
-              )
-            }
-            className="h-8 rounded-md border bg-background px-2 text-sm"
-          >
-            {(["active", "on_leave", "suspended", "departed"] as const).map(
-              (status) => (
-                <option key={status} value={status}>
-                  {t(`employees.statuses.${status}`)}
-                </option>
-              )
-            )}
-          </select>
-        ),
+        accessorKey: "department",
+        header: t("employees.department"),
+        cell: ({ row }) => {
+          const { department, departmentId } = row.original
+          const reference = referenceData.departments.find(
+            (item) => item.id === departmentId
+          )
+          return (
+            <ReferenceBadge
+              name={department}
+              color={reference?.color}
+              archivedLabel={
+                departmentId !== null && !reference
+                  ? t("ui.records.archived")
+                  : undefined
+              }
+            />
+          )
+        },
+      },
+      {
+        id: "engagement",
+        header: t("agencyWork.engagement"),
+        accessorFn: (employee) => {
+          const current = assignmentByEmployee.get(employee.id) ?? []
+          if (!current.length) return t("agencyWork.unassigned")
+          return [
+            ...new Set(
+              current.map((item) => item.agencyName ?? t("agencyWork.internal"))
+            ),
+          ].join(", ")
+        },
       },
       {
         id: "hiredOn",
@@ -248,6 +392,30 @@ function EmployeesPage() {
               <Pencil aria-hidden="true" />
               {t("common.edit")}
             </DropdownMenuItem>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <UserRoundCog aria-hidden="true" />
+                {t("employees.status")}
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuRadioGroup value={row.original.status}>
+                  {employeeStatuses.map((status) => (
+                    <DropdownMenuRadioItem
+                      key={status}
+                      value={status}
+                      onSelect={() => {
+                        if (status !== row.original.status) {
+                          void changeStatus(row.original.id, status)
+                        }
+                      }}
+                    >
+                      <EmployeeStatusIcon status={status} />
+                      {t(`employees.statuses.${status}`)}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
             <DataTableDestructiveAction
               label={t("common.delete")}
               title={t("common.moveToArchivesTitle", {
@@ -262,7 +430,7 @@ function EmployeesPage() {
         ),
       },
     ],
-    [changeStatus, i18n.language, t]
+    [assignmentByEmployee, changeStatus, i18n.language, referenceData, t]
   )
   if (isEmployeeDetailRoute) return <Outlet />
 
@@ -292,269 +460,153 @@ function EmployeesPage() {
           search={
             <Input
               aria-label={t("employees.search")}
-              className="w-full max-w-xs"
               placeholder={t("employees.search")}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
           }
+          actions={
+            <>
+              <Button onClick={() => setDialogOpen(true)}>
+                {t("employees.add")}
+              </Button>
+            </>
+          }
         >
-          <Button onClick={() => setDialogOpen(true)}>
-            {t("employees.add")}
-          </Button>
+          {linkedFilters.map(({ id, rows, label }) => (
+            <span key={label} className="text-sm text-muted-foreground">
+              {rows.find((item) => item.id === id)?.name ?? label}
+            </span>
+          ))}
+          <DataTableMultiSelectFilter
+            label={t("agencyWork.engagement")}
+            searchPlaceholder={t("common.filterSearch")}
+            emptyMessage={t("common.noFilterOptions")}
+            clearLabel={t("common.clearFilters")}
+            options={engagementOptions.map((value) => ({
+              value,
+              label: t(`agencyWork.${value}`),
+            }))}
+            value={engagementFilters}
+            onChange={setEngagementFilters}
+          />
+          <select
+            aria-label={t("agencyWork.agency")}
+            className="h-9 max-w-full rounded-md border bg-background px-2 text-sm"
+            value={agencyId ?? ""}
+            onChange={(event) =>
+              void navigate({
+                search: (previous) => ({
+                  ...previous,
+                  agencyId: readReferenceId(event.target.value),
+                }),
+              })
+            }
+          >
+            <option value="">{t("agencyWork.allAgencies")}</option>
+            {agencyId !== undefined && !workerAgencyOptions.has(agencyId) && (
+              <option value={agencyId}>{t("agencyWork.agency")}</option>
+            )}
+            {[...workerAgencyOptions].map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <DataTableMultiSelectFilter
+            label={t("employees.position")}
+            searchPlaceholder={t("common.filterSearch")}
+            emptyMessage={t("common.noFilterOptions")}
+            clearLabel={t("common.clearFilters")}
+            options={positionOptions}
+            value={positionFilters}
+            onChange={setPositionFilters}
+          />
+          <DataTableMultiSelectFilter
+            label={t("employees.department")}
+            searchPlaceholder={t("common.filterSearch")}
+            emptyMessage={t("common.noFilterOptions")}
+            clearLabel={t("common.clearFilters")}
+            options={departmentOptions}
+            value={departmentFilters}
+            onChange={setDepartmentFilters}
+          />
+          <DataTableMultiSelectFilter
+            label={t("employees.status")}
+            searchPlaceholder={t("common.filterSearch")}
+            emptyMessage={t("common.noFilterOptions")}
+            clearLabel={t("common.clearFilters")}
+            options={statusOptions}
+            value={statusFilters}
+            onChange={setStatusFilters}
+          />
+          <DataTableDateRangeFilter
+            label={t("employees.hiredOn")}
+            fromLabel={t("common.from")}
+            toLabel={t("common.to")}
+            from={hiredFrom}
+            to={hiredTo}
+            onFromChange={setHiredFrom}
+            onToChange={setHiredTo}
+          />
+          {hasEmployeeFilters && (
+            <DataTableClearFilters
+              label={t("common.clearFilters")}
+              onClick={() => {
+                setQuery("")
+                setPositionFilters([])
+                setDepartmentFilters([])
+                setStatusFilters([])
+                setHiredFrom("")
+                setHiredTo("")
+                setEngagementFilters([])
+                void navigate({ search: {} })
+              }}
+            />
+          )}
         </DataTableToolbar>
-        <Dialog
+        <EmployeeFormDialog
+          editingEmployee={editingEmployee}
           open={dialogOpen}
           onOpenChange={(open) => {
             setDialogOpen(open)
             if (!open) setEditingEmployee(null)
           }}
-        >
-          <DialogContent className="max-w-3xl">
-            <DialogHeader>
-              <DialogTitle>
-                {editingEmployee ? t("common.edit") : t("employees.addTitle")}
-              </DialogTitle>
-              <DialogDescription>
-                {t("employees.requiredHint")}
-              </DialogDescription>
-            </DialogHeader>
-            {error && (
-              <p role="alert" className="text-sm text-destructive">
-                {error}
-              </p>
-            )}
-            <section className="rounded-xl border bg-card p-5 shadow-sm">
-              <div className="mb-5">
-                <h2 className="text-lg font-medium">
-                  {t("employees.addTitle")}
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                  {t("employees.requiredHint")}
-                </p>
-              </div>
-              <form
-                className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                onSubmit={handleCreate}
-              >
-                <Field label={t("employees.firstName")} required>
-                  <Input
-                    name="firstName"
-                    autoComplete="given-name"
-                    defaultValue={editingEmployee?.firstName ?? ""}
-                    required
-                  />
-                </Field>
-                <Field label={t("employees.lastName")} required>
-                  <Input
-                    name="lastName"
-                    autoComplete="family-name"
-                    defaultValue={editingEmployee?.lastName ?? ""}
-                    required
-                  />
-                </Field>
-                <Field label={t("employees.employeeNumber")}>
-                  <Input
-                    name="employeeNumber"
-                    defaultValue={editingEmployee?.employeeNumber ?? ""}
-                  />
-                </Field>
-                <Field label={t("employees.email")}>
-                  <Input
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    defaultValue={editingEmployee?.email ?? ""}
-                  />
-                </Field>
-                <Field label={t("employees.phone")}>
-                  <Input
-                    name="phone"
-                    type="tel"
-                    autoComplete="tel"
-                    defaultValue={editingEmployee?.phone ?? ""}
-                  />
-                </Field>
-                <Field label={t("employees.hiredOn")}>
-                  <Input
-                    name="hiredOn"
-                    type="date"
-                    defaultValue={
-                      editingEmployee?.hiredOn?.toISOString().slice(0, 10) ?? ""
-                    }
-                  />
-                </Field>
-                <Field label={t("employees.position")}>
-                  <ReferenceSelect
-                    name="positionId"
-                    items={referenceData.positions}
-                    selectedId={editingEmployee?.positionId ?? null}
-                    selectedLabel={editingEmployee?.position ?? null}
-                    archivedReferenceLabel={t("ui.records.archivedReference")}
-                    archivedLabel={t("ui.records.archived")}
-                  />
-                </Field>
-                <Field label={t("employees.department")}>
-                  <ReferenceSelect
-                    name="departmentId"
-                    items={referenceData.departments}
-                    selectedId={editingEmployee?.departmentId ?? null}
-                    selectedLabel={editingEmployee?.department ?? null}
-                    archivedReferenceLabel={t("ui.records.archivedReference")}
-                    archivedLabel={t("ui.records.archived")}
-                  />
-                </Field>
-                <Field label={t("employees.workLocation")}>
-                  <ReferenceSelect
-                    name="workLocationId"
-                    items={referenceData.workLocations}
-                    selectedId={editingEmployee?.workLocationId ?? null}
-                    selectedLabel={editingEmployee?.workLocation ?? null}
-                    archivedReferenceLabel={t("ui.records.archivedReference")}
-                    archivedLabel={t("ui.records.archived")}
-                  />
-                </Field>
-                <Field label={t("employees.status")}>
-                  <select
-                    name="status"
-                    defaultValue={editingEmployee?.status ?? "active"}
-                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                  >
-                    {(
-                      ["active", "on_leave", "suspended", "departed"] as const
-                    ).map((status) => (
-                      <option key={status} value={status}>
-                        {t(`employees.statuses.${status}`)}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <div className="flex items-end sm:col-span-2 lg:col-span-3">
-                  {error && (
-                    <p
-                      role="alert"
-                      className="text-sm text-destructive sm:col-span-2 lg:col-span-3"
-                    >
-                      {error}
-                    </p>
-                  )}
-                  <Button type="submit" disabled={saving}>
-                    {saving ? t("common.saving") : t("employees.add")}
-                  </Button>
-                </div>
-              </form>
-            </section>
-          </DialogContent>
-        </Dialog>
+          onSaved={() => void loadEmployees()}
+          referenceData={referenceData}
+        />
 
-        <DataTableCard>
-          {loading ? (
+        {loading ? (
+          <DataTableCard>
             <p className="px-5 py-8 text-center text-sm text-muted-foreground">
               {t("common.loading")}
             </p>
-          ) : (
-            <DataTable
-              columns={columns}
-              data={employees}
-              searchValue={query}
-              searchLocale={i18n.language}
-              getSearchText={(employee) =>
-                [
-                  employee.firstName,
-                  employee.lastName,
-                  employee.employeeNumber,
-                  employee.email,
-                  employee.phone,
-                  t(`employees.statuses.${employee.status}`),
-                  employee.position,
-                  employee.department,
-                  employee.workLocation,
-                ].join(" ")
-              }
-              emptyMessage={t("employees.empty")}
-            />
-          )}
-        </DataTableCard>
+          </DataTableCard>
+        ) : (
+          <DataTable
+            className="whitespace-nowrap [&_[data-slot=badge]]:whitespace-nowrap [&_td]:px-4 [&_th]:px-4"
+            columns={columns}
+            data={filteredEmployees}
+            searchValue={query}
+            searchLocale={i18n.language}
+            getSearchText={(employee) =>
+              [
+                employee.firstName,
+                employee.lastName,
+                employee.employeeNumber,
+                employee.email,
+                employee.phone,
+                t(`employees.statuses.${employee.status}`),
+                employee.position,
+                employee.department,
+                employee.workLocation,
+              ].join(" ")
+            }
+            emptyMessage={t("employees.empty")}
+          />
+        )}
       </main>
       <Outlet />
     </>
   )
-}
-
-function Field({
-  label,
-  required,
-  children,
-}: {
-  label: string
-  required?: boolean
-  children: React.ReactNode
-}) {
-  return (
-    <label className="grid gap-1.5 text-sm">
-      <span className="font-medium">
-        {label}
-        {required && <span className="ml-1 text-destructive">*</span>}
-      </span>
-      {children}
-    </label>
-  )
-}
-
-function optionalValue(data: FormData, key: string) {
-  const value = String(data.get(key) ?? "").trim()
-  return value || undefined
-}
-
-function optionalId(data: FormData, key: string) {
-  const value = String(data.get(key) ?? "")
-  return value ? Number(value) : null
-}
-
-function ReferenceSelect({
-  name,
-  items,
-  selectedId,
-  selectedLabel,
-  archivedReferenceLabel,
-  archivedLabel,
-}: {
-  name: string
-  items: Array<{ id: number; name: string }>
-  selectedId: number | null
-  selectedLabel: string | null
-  archivedReferenceLabel: string
-  archivedLabel: string
-}) {
-  return (
-    <select
-      name={name}
-      defaultValue={selectedId === null ? "" : String(selectedId)}
-      className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-    >
-      <option value="">—</option>
-      {selectedId !== null && !items.some((item) => item.id === selectedId) && (
-        <option value={selectedId}>
-          {selectedLabel ?? archivedReferenceLabel} ({archivedLabel})
-        </option>
-      )}
-      {items.map((item) => (
-        <option key={item.id} value={item.id}>
-          {item.name}
-        </option>
-      ))}
-    </select>
-  )
-}
-
-function parseEmployeeStatus(value: FormDataEntryValue | null): EmployeeStatus {
-  switch (value) {
-    case "on_leave":
-    case "suspended":
-    case "departed":
-      return value
-    case "active":
-    default:
-      return "active"
-  }
 }

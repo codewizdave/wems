@@ -14,15 +14,26 @@ import {
   DialogTitle,
 } from "@electron-template/ui/components/dialog"
 import { DropdownMenuItem } from "@electron-template/ui/components/dropdown-menu"
+import { ContractStatusIcon } from "@/components/contract-status-icon"
+import type { ContractStatus } from "@/components/contract-status-icon"
 import {
   DataTable,
   DataTableCard,
+  DataTableClearFilters,
+  DataTableDateRangeFilter,
   DataTableDestructiveAction,
+  DataTableMultiSelectFilter,
   DataTableRowActions,
   DataTableToolbar,
 } from "@/components/data-table"
-import type { DataTableFeatures } from "@/components/data-table"
+import type {
+  DataTableFeatures,
+  DataTableFilterOption,
+} from "@/components/data-table.types"
 import { getORPCClient, initORPC } from "@/lib/orpc"
+import { EmployeeLink } from "@/components/employee-link"
+import { ReferenceBadge } from "@/components/reference-badge"
+import { endsWithin30Days, readReferenceId } from "@/lib/agency-assignments"
 
 type Employee = {
   id: number
@@ -30,20 +41,23 @@ type Employee = {
   lastName: string
   status: string
 }
-type ContractType = { id: number; name: string; isFixedTerm: boolean }
-type ContractStatus =
-  | "draft"
-  | "scheduled"
-  | "active"
-  | "completed"
-  | "terminated_early"
+type ContractType = {
+  id: number
+  name: string
+  color: string
+  isFixedTerm: boolean
+}
 type Contract = {
   id: number
   employeeId: number
   employeeFirstName: string
   employeeLastName: string
+  employeeArchivedAt: Date | null
   contractTypeId: number
   contractTypeName: string
+  agencyId: number | null
+  agencyName: string | null
+  agencyArchivedAt: Date | null
   status: ContractStatus
   startsOn: Date
   endsOn: Date | null
@@ -60,13 +74,32 @@ type StatusHistoryEntry = {
 }
 
 export const Route = createFileRoute("/_app/contracts")({
+  validateSearch: (
+    search: Record<string, unknown>
+  ): {
+    employeeId?: number
+    agencyId?: number
+    endsSoon?: boolean
+    activeTypeId?: number
+  } => ({
+    employeeId: readReferenceId(search.employeeId),
+    agencyId: readReferenceId(search.agencyId),
+    endsSoon: search.endsSoon === true ? true : undefined,
+    activeTypeId: readReferenceId(search.activeTypeId),
+  }),
   component: ContractsPage,
 })
 
 function ContractsPage() {
   const { t, i18n } = useTranslation()
+  const { employeeId, agencyId, endsSoon, activeTypeId } = Route.useSearch()
+  const navigate = Route.useNavigate()
   const [employees, setEmployees] = useState<Array<Employee>>([])
   const [contractTypes, setContractTypes] = useState<Array<ContractType>>([])
+  const [agencies, setAgencies] = useState<
+    Array<{ id: number; name: string; color?: string | null }>
+  >([])
+  const [selectedAgencyId, setSelectedAgencyId] = useState("")
   const [contracts, setContracts] = useState<Array<Contract>>([])
   const [editingContract, setEditingContract] = useState<Contract | null>(null)
   const [loading, setLoading] = useState(true)
@@ -78,7 +111,11 @@ function ContractsPage() {
   const [terminatingId, setTerminatingId] = useState<number | null>(null)
   const [terminationDate, setTerminationDate] = useState("")
   const [query, setQuery] = useState("")
-  const [statusFilter, setStatusFilter] = useState("all")
+  const [statusFilters, setStatusFilters] = useState<Array<string>>([])
+  const [employeeFilters, setEmployeeFilters] = useState<Array<string>>([])
+  const [typeFilters, setTypeFilters] = useState<Array<string>>([])
+  const [periodFrom, setPeriodFrom] = useState("")
+  const [periodTo, setPeriodTo] = useState("")
   const [expandedHistoryId, setExpandedHistoryId] = useState<number | null>(
     null
   )
@@ -132,14 +169,17 @@ function ContractsPage() {
     try {
       await initORPC()
       const client = getORPCClient()
-      const [employeeRows, typeRows, contractRows] = await Promise.all([
-        client.listEmployees(),
-        client.listContractTypes(),
-        client.listContracts(),
-      ])
+      const [employeeRows, typeRows, contractRows, references] =
+        await Promise.all([
+          client.listEmployees(),
+          client.listContractTypes(),
+          client.listContracts(),
+          client.listReferenceData(),
+        ])
       setEmployees(employeeRows)
       setContractTypes(typeRows)
       setContracts(contractRows)
+      setAgencies(references.agencies)
     } catch {
       setError(t("contracts.loadFailed"))
     } finally {
@@ -163,6 +203,7 @@ function ContractsPage() {
       const input = {
         employeeId: Number(data.get("employeeId")),
         contractTypeId: Number(data.get("contractTypeId")),
+        agencyId: selectedAgencyId ? Number(selectedAgencyId) : null,
         startsOn: String(data.get("startsOn") ?? ""),
         endsOn: optionalValue(data, "endsOn"),
         contractReference: optionalValue(data, "contractReference"),
@@ -185,7 +226,12 @@ function ContractsPage() {
               ...created,
               employeeFirstName: employee.firstName,
               employeeLastName: employee.lastName,
+              employeeArchivedAt: null,
               contractTypeName: contractType.name,
+              agencyName:
+                agencies.find((item) => item.id === created.agencyId)?.name ??
+                null,
+              agencyArchivedAt: null,
             },
             ...current,
           ])
@@ -200,6 +246,7 @@ function ContractsPage() {
     setDialogOpen(false)
     setEditingContract(null)
     setSelectedContractTypeId("")
+    setSelectedAgencyId("")
     setSaving(false)
     await refreshLists()
   }
@@ -326,22 +373,125 @@ function ContractsPage() {
   const selectedContractType = contractTypes.find(
     (type) => String(type.id) === selectedContractTypeId
   )
+  const employeeOptions: Array<DataTableFilterOption> = [
+    ...new Map(
+      contracts.map((contract) => [
+        String(contract.employeeId),
+        {
+          value: String(contract.employeeId),
+          label: `${contract.employeeFirstName} ${contract.employeeLastName}`,
+        },
+      ])
+    ).values(),
+  ].sort((left, right) => left.label.localeCompare(right.label, i18n.language))
+  const contractTypeOptions: Array<DataTableFilterOption> = [
+    ...new Map(
+      contracts.map((contract) => [
+        String(contract.contractTypeId),
+        {
+          value: String(contract.contractTypeId),
+          label: contract.contractTypeName,
+        },
+      ])
+    ).values(),
+  ].sort((left, right) => left.label.localeCompare(right.label, i18n.language))
+  const statusOptions: Array<DataTableFilterOption> = (
+    ["draft", "scheduled", "active", "completed", "terminated_early"] as const
+  ).map((status) => ({
+    value: status,
+    label: t(`contracts.statuses.${status}`),
+  }))
   const filteredContracts = contracts.filter((contract) => {
-    return statusFilter === "all" || contract.status === statusFilter
+    if (employeeId !== undefined && contract.employeeId !== employeeId)
+      return false
+    if (
+      activeTypeId !== undefined &&
+      (contract.contractTypeId !== activeTypeId || contract.status !== "active")
+    )
+      return false
+    if (agencyId !== undefined && contract.agencyId !== agencyId) return false
+    if (endsSoon && !endsWithin30Days(contract)) return false
+    const periodEnd = contract.terminatedOn ?? contract.endsOn
+    const periodMatches =
+      (!periodFrom ||
+        (periodEnd !== null && dateInputValue(periodEnd) >= periodFrom) ||
+        (periodEnd === null && contract.status !== "completed")) &&
+      (!periodTo || dateInputValue(contract.startsOn) <= periodTo)
+    return (
+      (employeeFilters.length === 0 ||
+        employeeFilters.includes(String(contract.employeeId))) &&
+      (typeFilters.length === 0 ||
+        typeFilters.includes(String(contract.contractTypeId))) &&
+      (statusFilters.length === 0 || statusFilters.includes(contract.status)) &&
+      periodMatches
+    )
   })
+  const hasContractFilters =
+    activeTypeId !== undefined ||
+    employeeId !== undefined ||
+    agencyId !== undefined ||
+    Boolean(endsSoon) ||
+    Boolean(query.trim()) ||
+    employeeFilters.length > 0 ||
+    typeFilters.length > 0 ||
+    statusFilters.length > 0 ||
+    Boolean(periodFrom || periodTo)
   const columns: Array<ColumnDef<DataTableFeatures, Contract>> = [
+    {
+      id: "status",
+      header: t("contracts.status"),
+      accessorFn: (contract) => t(`contracts.statuses.${contract.status}`),
+      cell: ({ row }) => <ContractStatusIcon status={row.original.status} />,
+    },
     {
       id: "employee",
       header: t("contracts.employee"),
       accessorFn: (contract) =>
         `${contract.employeeLastName} ${contract.employeeFirstName}`,
       cell: ({ row }) => (
-        <span className="font-medium">
-          {row.original.employeeFirstName} {row.original.employeeLastName}
-        </span>
+        <EmployeeLink
+          employeeId={row.original.employeeId}
+          name={`${row.original.employeeFirstName} ${row.original.employeeLastName}`}
+        />
       ),
     },
-    { accessorKey: "contractTypeName", header: t("contracts.contractType") },
+    {
+      accessorKey: "contractTypeName",
+      header: t("contracts.contractType"),
+      cell: ({ row }) => {
+        const contractType = contractTypes.find(
+          (item) => item.id === row.original.contractTypeId
+        )
+        return (
+          <ReferenceBadge
+            name={row.original.contractTypeName}
+            color={contractType?.color}
+          />
+        )
+      },
+    },
+    {
+      accessorKey: "agencyName",
+      header: t("agencyWork.agency"),
+      cell: ({ row }) => {
+        const agency = agencies.find(
+          (item) => item.id === row.original.agencyId
+        )
+        return row.original.agencyName ? (
+          <ReferenceBadge
+            name={row.original.agencyName}
+            color={agency?.color ?? undefined}
+            archivedLabel={
+              row.original.agencyArchivedAt
+                ? t("ui.records.archived")
+                : undefined
+            }
+          />
+        ) : (
+          <ReferenceBadge name={t("agencyWork.internal")} />
+        )
+      },
+    },
     {
       id: "period",
       header: t("contracts.period"),
@@ -350,20 +500,6 @@ function ContractsPage() {
         <span className="whitespace-nowrap">
           {formatDate(row.original.startsOn)} –{" "}
           {formatDate(row.original.terminatedOn ?? row.original.endsOn)}
-        </span>
-      ),
-    },
-    {
-      id: "status",
-      header: t("contracts.status"),
-      accessorFn: (contract) => t(`contracts.statuses.${contract.status}`),
-    },
-    {
-      accessorKey: "contractReference",
-      header: t("contracts.reference"),
-      cell: ({ getValue }) => (
-        <span className="text-muted-foreground">
-          {getValue<string | null>() || "—"}
         </span>
       ),
     },
@@ -401,6 +537,9 @@ function ContractsPage() {
                 setError("")
                 setEditingContract(contract)
                 setSelectedContractTypeId(String(contract.contractTypeId))
+                setSelectedAgencyId(
+                  contract.agencyId === null ? "" : String(contract.agencyId)
+                )
                 setDialogOpen(true)
               }}
             >
@@ -490,47 +629,126 @@ function ContractsPage() {
 
       <DataTableToolbar
         search={
+          <Input
+            aria-label={t("contracts.search")}
+            placeholder={t("contracts.search")}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        }
+        actions={
           <>
-            <Input
-              aria-label={t("contracts.search")}
-              className="w-full max-w-xs"
-              placeholder={t("contracts.search")}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-            <select
-              aria-label={t("contracts.filterStatus")}
-              value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
-              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            <Button
+              onClick={() => {
+                setEditingContract(null)
+                setSelectedContractTypeId("")
+                setSelectedAgencyId("")
+                setDialogOpen(true)
+              }}
             >
-              <option value="all">{t("contracts.allStatuses")}</option>
-              {(
-                [
-                  "draft",
-                  "scheduled",
-                  "active",
-                  "completed",
-                  "terminated_early",
-                ] as const
-              ).map((status) => (
-                <option key={status} value={status}>
-                  {t(`contracts.statuses.${status}`)}
-                </option>
-              ))}
-            </select>
+              {t("contracts.add")}
+            </Button>
           </>
         }
       >
-        <Button
-          onClick={() => {
-            setEditingContract(null)
-            setSelectedContractTypeId("")
-            setDialogOpen(true)
-          }}
+        {employeeId === undefined ? (
+          <DataTableMultiSelectFilter
+            label={t("contracts.employee")}
+            searchPlaceholder={t("common.filterSearch")}
+            emptyMessage={t("common.noFilterOptions")}
+            clearLabel={t("common.clearFilters")}
+            options={employeeOptions}
+            value={employeeFilters}
+            onChange={setEmployeeFilters}
+          />
+        ) : (
+          <span className="self-center text-sm text-muted-foreground">
+            {employeeOptions.find(
+              (option) => option.value === String(employeeId)
+            )?.label ?? t("ui.employee.scopedEmployee")}
+          </span>
+        )}
+        <DataTableMultiSelectFilter
+          label={t("contracts.contractType")}
+          searchPlaceholder={t("common.filterSearch")}
+          emptyMessage={t("common.noFilterOptions")}
+          clearLabel={t("common.clearFilters")}
+          options={contractTypeOptions}
+          value={typeFilters}
+          onChange={setTypeFilters}
+        />
+        <DataTableMultiSelectFilter
+          label={t("contracts.filterStatus")}
+          searchPlaceholder={t("common.filterSearch")}
+          emptyMessage={t("common.noFilterOptions")}
+          clearLabel={t("common.clearFilters")}
+          options={statusOptions}
+          value={statusFilters}
+          onChange={setStatusFilters}
+        />
+        <select
+          aria-label={t("agencyWork.agency")}
+          className="h-9 max-w-full rounded-md border bg-background px-2 text-sm"
+          value={agencyId ?? ""}
+          onChange={(event) =>
+            void navigate({
+              search: (previous) => ({
+                ...previous,
+                agencyId: readReferenceId(event.target.value),
+              }),
+            })
+          }
         >
-          {t("contracts.add")}
-        </Button>
+          <option value="">{t("agencyWork.allAgencies")}</option>
+          {agencyId !== undefined &&
+            !agencies.some((agency) => agency.id === agencyId) && (
+              <option value={agencyId}>
+                {contracts.find((contract) => contract.agencyId === agencyId)
+                  ?.agencyName ?? t("agencyWork.agency")}
+              </option>
+            )}
+          {agencies.map((agency) => (
+            <option key={agency.id} value={agency.id}>
+              {agency.name}
+            </option>
+          ))}
+        </select>
+        {endsSoon && (
+          <span className="text-sm text-muted-foreground">
+            {t("agencyWork.endsSoon")}
+          </span>
+        )}
+        {activeTypeId !== undefined && (
+          <span className="text-sm text-muted-foreground">
+            {contractTypes.find((type) => type.id === activeTypeId)?.name ??
+              t("contracts.contractType")}
+            {" · "}
+            {t("contracts.statuses.active")}
+          </span>
+        )}
+        <DataTableDateRangeFilter
+          label={t("contracts.period")}
+          fromLabel={t("common.from")}
+          toLabel={t("common.to")}
+          from={periodFrom}
+          to={periodTo}
+          onFromChange={setPeriodFrom}
+          onToChange={setPeriodTo}
+        />
+        {hasContractFilters && (
+          <DataTableClearFilters
+            label={t("common.clearFilters")}
+            onClick={() => {
+              setQuery("")
+              setEmployeeFilters([])
+              setTypeFilters([])
+              setStatusFilters([])
+              setPeriodFrom("")
+              setPeriodTo("")
+              void navigate({ search: {} })
+            }}
+          />
+        )}
       </DataTableToolbar>
       <Dialog
         open={dialogOpen}
@@ -581,9 +799,9 @@ function ContractsPage() {
                   <select
                     name="employeeId"
                     required
-                    defaultValue={
-                      editingContract ? String(editingContract.employeeId) : ""
-                    }
+                    defaultValue={String(
+                      editingContract?.employeeId ?? employeeId ?? ""
+                    )}
                     className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                   >
                     <option value="" disabled>
@@ -634,6 +852,31 @@ function ContractsPage() {
                     ))}
                   </select>
                 </Field>
+                <Field label={t("agencyWork.engagement")}>
+                  <select
+                    className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                    value={selectedAgencyId}
+                    onChange={(event) =>
+                      setSelectedAgencyId(event.target.value)
+                    }
+                  >
+                    <option value="">{t("agencyWork.internal")}</option>
+                    {editingContract?.agencyId &&
+                      !agencies.some(
+                        (agency) => agency.id === editingContract.agencyId
+                      ) && (
+                        <option value={editingContract.agencyId}>
+                          {editingContract.agencyName} ·{" "}
+                          {t("ui.records.archived")}
+                        </option>
+                      )}
+                    {agencies.map((agency) => (
+                      <option key={agency.id} value={agency.id}>
+                        {agency.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
                 <Field label={t("contracts.startsOn")} required>
                   <Input
                     name="startsOn"
@@ -649,7 +892,7 @@ function ContractsPage() {
                 <Field
                   label={t("contracts.endsOn")}
                   hint={
-                    selectedContractType?.isFixedTerm
+                    selectedContractType?.isFixedTerm || selectedAgencyId
                       ? t("contracts.endsOnRequired")
                       : t("contracts.endsOnHint")
                   }
@@ -662,7 +905,10 @@ function ContractsPage() {
                         ? dateInputValue(editingContract.endsOn)
                         : ""
                     }
-                    required={selectedContractType?.isFixedTerm}
+                    required={
+                      selectedContractType?.isFixedTerm ||
+                      Boolean(selectedAgencyId)
+                    }
                   />
                 </Field>
                 <Field label={t("contracts.reference")}>
@@ -742,36 +988,39 @@ function ContractsPage() {
         </DialogContent>
       </Dialog>
 
-      <DataTableCard>
-        {loading ? (
+      {loading ? (
+        <DataTableCard>
           <p className="px-5 py-8 text-center text-sm text-muted-foreground">
             {t("common.loading")}
           </p>
-        ) : (
-          <DataTable
-            columns={columns}
-            data={filteredContracts}
-            searchValue={query}
-            searchLocale={i18n.language}
-            getSearchText={(contract) =>
-              [
-                contract.employeeFirstName,
-                contract.employeeLastName,
-                contract.contractTypeName,
-                t(`contracts.statuses.${contract.status}`),
-                contract.contractReference,
-                contract.notes,
-              ].join(" ")
-            }
-            emptyMessage={
-              contracts.length === 0
-                ? t("contracts.empty")
-                : t("contracts.noMatches")
-            }
-          />
-        )}
-        {expandedHistoryId !== null && (
-          <div className="border-t bg-muted/20 px-5 py-4">
+        </DataTableCard>
+      ) : (
+        <DataTable
+          columns={columns}
+          data={filteredContracts}
+          searchValue={query}
+          searchLocale={i18n.language}
+          getSearchText={(contract) =>
+            [
+              contract.employeeFirstName,
+              contract.employeeLastName,
+              contract.contractTypeName,
+              contract.agencyName ?? t("agencyWork.internal"),
+              t(`contracts.statuses.${contract.status}`),
+              contract.contractReference,
+              contract.notes,
+            ].join(" ")
+          }
+          emptyMessage={
+            contracts.length === 0
+              ? t("contracts.empty")
+              : t("contracts.noMatches")
+          }
+        />
+      )}
+      {expandedHistoryId !== null && (
+        <DataTableCard>
+          <div className="bg-muted/20 px-5 py-4">
             <p className="mb-2 text-sm font-medium">
               {t("contracts.statusHistory")}
             </p>
@@ -806,8 +1055,8 @@ function ContractsPage() {
               </ol>
             )}
           </div>
-        )}
-      </DataTableCard>
+        </DataTableCard>
+      )}
     </main>
   )
 }

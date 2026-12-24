@@ -3,7 +3,7 @@
   "private": true,
   "main": "out/main/index.mjs",
   "scripts": {
-    "dev": "pnpm run rebuild:native && electron-vite dev",
+    "dev": "pnpm --filter @electron-template/api... run build && pnpm run rebuild:native && electron-vite dev",
     "build": "electron-vite build && node -e \"require('fs').cpSync('../web/dist', 'out/renderer', {recursive: true})\"",
     "preview": "electron-vite preview",
     "release": "pnpm run build && electron-builder --win nsis --x64 --publish never",

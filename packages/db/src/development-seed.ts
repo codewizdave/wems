@@ -35,6 +35,13 @@ const DEMO_EMPLOYEES = [
 
 const R489_CODES = ['1A', '1B', '2A', '2B', '3', '4', '5', '6', '7'] as const
 const seedMarker = '.development-seed-v1'
+const expandedSeedMarker = '.development-seed-v2'
+const agencySeedMarker = '.development-seed-v3-agencies'
+
+const staffingAgencyFixtures = [
+  { code: 'DEV-INTERIM-MERIDIAN', name: 'Intérim Méridien (démo)', color: '#0d9488', contactName: 'Manon Rivière', contactEmail: 'contact.meridien@example.test' },
+  { code: 'DEV-INTERIM-HORIZON', name: 'Intérim Horizon (démo)', color: '#2563eb', contactName: 'Nicolas Aubert', contactEmail: 'contact.horizon@example.test' },
+]
 
 function dateOffset(days: number): Date {
   const date = new Date()
@@ -77,6 +84,23 @@ function samplePdf(label: string): Buffer {
  * The caller must only invoke this in an unpackaged Electron application.
  */
 export async function seedDevelopmentData(db: AppDatabase, dataPath: string): Promise<void> {
+  await seedInitialScenario(db, dataPath)
+
+  const markerPath = join(dataPath, expandedSeedMarker)
+  if (!existsSync(markerPath)) {
+    await seedExpandedWorkforce(db, dataPath, 'workforce')
+    await writeFile(markerPath, 'seeded expanded development workforce\n', { flag: 'wx' })
+  }
+
+  const agencyMarkerPath = join(dataPath, agencySeedMarker)
+  if (!existsSync(agencyMarkerPath)) {
+    db.insert(agencies).values(staffingAgencyFixtures).onConflictDoNothing().run()
+    await seedExpandedWorkforce(db, dataPath, 'agency')
+    await writeFile(agencyMarkerPath, 'seeded development agency assignments\n', { flag: 'wx' })
+  }
+}
+
+async function seedInitialScenario(db: AppDatabase, dataPath: string): Promise<void> {
   const markerPath = join(dataPath, seedMarker)
   if (existsSync(markerPath)) return
 
@@ -249,7 +273,9 @@ export async function seedDevelopmentData(db: AppDatabase, dataPath: string): Pr
         const departmentId = requireId(departmentByCode.get(fixture.department), fixture.department)
         const workLocationId = requireId(locationByCode.get(fixture.location), fixture.location)
         const contractTypeId = requireId(contractTypeByCode.get(fixture.contract), fixture.contract)
-        requireId(agencyByCode.get(fixture.agency), fixture.agency)
+        const agencyId = fixture.contract === 'DEV-CDD'
+          ? requireId(agencyByCode.get(fixture.agency), fixture.agency)
+          : null
 
         const hiredOn = dateOffset(-900)
         const terminatedOn = fixture.status === 'departed' ? dateOffset(-10) : null
@@ -271,6 +297,7 @@ export async function seedDevelopmentData(db: AppDatabase, dataPath: string): Pr
           .values({
             employeeId: employee.id,
             contractTypeId,
+            agencyId,
             status: fixture.status === 'departed' ? 'completed' : 'active',
             startsOn,
             endsOn: fixture.status === 'departed' ? dateOffset(-10) : fixture.contract === 'DEV-CDD' ? dateOffset(60) : null,
@@ -391,4 +418,148 @@ export async function seedDevelopmentData(db: AppDatabase, dataPath: string): Pr
   }
 
   await writeFile(markerPath, 'seeded development scenario v1\n', { flag: 'wx' })
+}
+
+async function seedExpandedWorkforce(db: AppDatabase, dataPath: string, scenario: 'workforce' | 'agency'): Promise<void> {
+  const firstNames = ['Alexandre', 'Amine', 'Anaïs', 'Chloé', 'Emma', 'Jade', 'Lucas', 'Mehdi', 'Sarah', 'Thomas']
+  const lastNames = ['Benoît', 'Caron', 'Diallo', 'Faure', 'Garnier', 'Lefèvre', 'Martin', 'Nguyen', 'Renaud', 'Traoré']
+  const employeeStatuses = ['active', 'active', 'active', 'on_leave', 'suspended', 'departed'] as const
+  const expiryOffsets = [-12, 12, 42, 75, 180] as const
+  const existingNumbers = new Set(db.select({ number: employees.employeeNumber }).from(employees).all().map(row => row.number))
+  const staffingScenario = scenario === 'agency'
+  const fixtures = Array.from({ length: staffingScenario ? 18 : 75 }, (_, offset) => {
+    const index = staffingScenario ? 75 + offset : offset
+    const number = `DEV-${String(index + 6).padStart(3, '0')}`
+    return {
+      index,
+      number,
+      firstName: firstNames[index % firstNames.length]!,
+      lastName: lastNames[Math.floor(index / firstNames.length)]!,
+      storageKey: `development-${number.toLowerCase()}-record.pdf`,
+      file: samplePdf(`Demo employee record for ${number}`),
+    }
+  }).filter(({ number }) => !existingNumbers.has(number))
+  if (fixtures.length === 0) return
+
+  const positionIds = db.select({ id: positions.id }).from(positions).where(inArray(positions.code, ['DEV-CARISTE', 'DEV-AGENT', 'DEV-RESP'])).orderBy(positions.code).all()
+  const departmentIds = db.select({ id: departments.id }).from(departments).where(inArray(departments.code, ['DEV-RECEPTION', 'DEV-STOCK', 'DEV-EXPEDITION'])).orderBy(departments.code).all()
+  const locationIds = db.select({ id: workLocations.id }).from(workLocations).where(inArray(workLocations.code, ['DEV-NORD', 'DEV-SUD'])).orderBy(workLocations.code).all()
+  const categoryIds = new Map(db.select().from(r489Categories).all().map(row => [row.code, row.id]))
+  const contractTypeIds = new Map(db.select().from(contractTypes).all().map(row => [row.code, row.id]))
+  const agencyCodes = staffingScenario
+    ? staffingAgencyFixtures.map(({ code }) => code)
+    : ['DEV-LYON', 'DEV-LILLE']
+  const agencyIds = db.select({ id: agencies.id }).from(agencies)
+    .where(inArray(agencies.code, agencyCodes)).orderBy(agencies.code).all()
+  if (staffingScenario && agencyIds.length !== agencyCodes.length) {
+    throw new Error('Missing development staffing agencies')
+  }
+
+  const documentDirectory = join(dataPath, 'documents')
+  await mkdir(documentDirectory, { recursive: true })
+  const writtenFiles: Array<string> = []
+  try {
+    for (const fixture of fixtures) {
+      const path = join(documentDirectory, fixture.storageKey)
+      try {
+        await writeFile(path, fixture.file, { flag: 'wx' })
+        writtenFiles.push(path)
+      } catch (error) {
+        // A previous interrupted run may already have written this sample.
+        if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST')) throw error
+      }
+    }
+
+    db.transaction((tx) => {
+      for (const { index, number, firstName, lastName, storageKey, file } of fixtures) {
+        const status = employeeStatuses[index % employeeStatuses.length]!
+        const hiredOn = dateOffset(-150 - (index * 19) % 950)
+        const terminatedOn = status === 'departed' ? dateOffset(-20) : null
+        const archivedAt = status === 'departed' ? dateOffset(-5) : null
+        const employee = tx.insert(employees).values({
+          employeeNumber: number,
+          firstName,
+          lastName,
+          email: `${number.toLowerCase()}@example.test`,
+          status,
+          positionId: positionIds[index % positionIds.length]?.id ?? null,
+          departmentId: departmentIds[Math.floor(index / 3) % departmentIds.length]?.id ?? null,
+          workLocationId: locationIds[index % locationIds.length]?.id ?? null,
+          hiredOn,
+          terminatedOn,
+          archivedAt,
+        }).onConflictDoNothing({ target: employees.employeeNumber }).returning({ id: employees.id }).get()
+        if (!employee) continue
+
+        const employeeId = employee.id
+        const scheduled = !terminatedOn && index % 9 === 0
+        const fixedTerm = staffingScenario || Boolean(terminatedOn) || index % 3 === 0
+        const contractType = fixedTerm ? 'DEV-CDD' : 'DEV-CDI'
+        const agencyId = fixedTerm ? agencyIds[index % agencyIds.length]?.id ?? null : null
+        tx.insert(contracts).values({
+          employeeId,
+          contractTypeId: requireId(contractTypeIds.get(contractType), contractType),
+          agencyId,
+          status: terminatedOn ? 'completed' : scheduled ? 'scheduled' : 'active',
+          startsOn: scheduled ? dateOffset(15) : hiredOn,
+          endsOn: terminatedOn ?? (staffingScenario
+            ? dateOffset(scheduled ? 50 : 8 + (index - 75) * 3)
+            : fixedTerm ? dateOffset(21 + index % 42) : null),
+          contractReference: `DEV-CON-${number.slice(-3)}`,
+        }).run()
+
+        const expiry = expiryOffsets[index % expiryOffsets.length]!
+        tx.insert(medicalVisits).values({
+          employeeId,
+          visitType: index % 4 === 0 ? 'Pre-employment visit' : 'Periodic visit',
+          status: 'completed',
+          visitedOn: dateOffset(-120 - index),
+          validUntil: dateOffset(expiry),
+          outcome: 'fit',
+        }).run()
+
+        for (let categoryOffset = 0; categoryOffset < 2; categoryOffset++) {
+          const code = R489_CODES[(index + categoryOffset * 3) % R489_CODES.length]!
+          const categoryId = requireId(categoryIds.get(code), code)
+          const validUntil = dateOffset(expiry + categoryOffset * 15)
+          tx.insert(cacesQualifications).values({
+            employeeId,
+            categoryId,
+            certificateNumber: `DEV-CACES-${number}-${code}`,
+            obtainedOn: dateOffset(-150 - index),
+            validUntil,
+          }).run()
+
+          if (categoryOffset === 0 || index % 5 !== 0) {
+            tx.insert(trainingRecords).values({
+              employeeId,
+              categoryId,
+              completedOn: dateOffset(-90 - index),
+              validUntil,
+              provider: index % 2 === 0 ? 'WEMS internal development sample' : 'WEMS refresher training sample',
+            }).run()
+          }
+          tx.insert(drivingAuthorizations).values({
+            employeeId,
+            categoryId,
+            issuedOn: dateOffset(-85 - index),
+            validUntil,
+          }).run()
+        }
+
+        const document = tx.insert(documents).values({
+          originalName: `Sample employee record ${number}.pdf`,
+          storageKey,
+          mimeType: 'application/pdf',
+          sizeBytes: file.byteLength,
+          uploadedAt: dateOffset(-index),
+          archivedAt,
+        }).returning({ id: documents.id }).get()
+        tx.insert(documentLinks).values({ documentId: document.id, entityType: 'employee', entityId: employeeId }).run()
+      }
+    })
+  } catch (error) {
+    await Promise.all(writtenFiles.map(path => unlink(path).catch(() => undefined)))
+    throw error
+  }
 }

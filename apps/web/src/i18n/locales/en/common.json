@@ -33,7 +33,32 @@
       "agencies": "Agencies"
     }
   },
+  "agencyWork": {
+    "agency": "Staffing agency",
+    "allAgencies": "All agencies",
+    "engagement": "Engagement",
+    "internal": "Direct hire",
+    "temporary": "Agency worker",
+    "unassigned": "No current assignment",
+    "activeWorkers": "Workers on assignment",
+    "endsSoon": "Assignments ending within 30 days",
+    "contact": "Contact",
+    "contactName": "Contact name",
+    "contactEmail": "Contact email",
+    "contactPhone": "Contact phone",
+    "code": "Reference code",
+    "viewAssignments": "View assignments",
+    "archiveInUse_one": "This agency has {{count}} active assignment. Archiving the agency preserves the assignment and removes the agency from the choices for new assignments.",
+    "archiveInUse_other": "This agency has {{count}} active assignments. Archiving the agency preserves the assignments and removes the agency from the choices for new assignments."
+  },
   "common": {
+    "pagination": {
+      "label": "Table pagination",
+      "range": "Showing {{first}}–{{last}} of {{total}}",
+      "empty": "0 results",
+      "previous": "Previous",
+      "next": "Next"
+    },
     "save": "Save",
     "saving": "Saving...",
     "cancel": "Cancel",
@@ -54,7 +79,13 @@
     "moveToArchivesTitle": "Delete {{item}}?",
     "moveToArchivesDescription": "This removes the item from active lists and moves it to Archives, where it can be restored.",
     "permanentDeleteDescription": "This permanently removes the item and cannot be undone.",
-    "name": "Name"
+    "name": "Name",
+    "clearFilters": "Clear filters",
+    "filterSearch": "Search options",
+    "noFilterOptions": "No matching options",
+    "from": "From",
+    "to": "To",
+    "unassigned": "Unassigned"
   },
   "users": {
     "title": "Users",
@@ -205,6 +236,12 @@
     "invalidEmail": "Invalid email address"
   },
   "ui": {
+    "cacesCategories": {
+      "title": "CACES categories",
+      "description": "View the R489 categories and the number of CACES records in each.",
+      "search": "Search categories",
+      "qualifications": "CACES records"
+    },
     "alerts": {
       "eyebrow": "Workforce - Overview",
       "title": "Alerts",
@@ -229,6 +266,13 @@
         "authorization": "Employer authorization {{category}}",
         "training": "Online training {{category}}",
         "contract": "Contract: {{type}}"
+      },
+      "recordKinds": {
+        "caces": "CACES",
+        "medical": "Medical visit",
+        "authorization": "Driving authorization",
+        "training": "Online training",
+        "contract": "Contract"
       }
     },
     "archives": {
@@ -296,6 +340,10 @@
       "pageDescription": "Manage {{type}} used in employee and contract records.",
       "search": "Search {{type}}",
       "detail": "Details",
+      "duration": "Duration",
+      "city": "City",
+      "assignedEmployees": "Assigned employees",
+      "activeContracts": "Active contracts",
       "addType": "Add {{type}}",
       "editType": "Edit {{type}}",
       "fixedTerm": "Fixed-term contract",
@@ -373,6 +421,7 @@
         "documents": "Upload a document"
       },
       "search": "Search records",
+      "export": "Export",
       "exportCsv": "Export CSV",
       "exportExcel": "Export Excel",
       "addRecord": "Add record",
@@ -391,6 +440,8 @@
       "saving": "Saving...",
       "record": "Record",
       "file": "File",
+      "fileType": "File type",
+      "uploadedAt": "Uploaded on",
       "visitType": "Visit type",
       "visitedOn": "Visit date",
       "documentName": "Document name",
@@ -408,6 +459,39 @@
       "fileTypes": "File (PDF, JPG, PNG, DOCX, XLSX; 25 MB maximum)"
     },
     "employee": {
+      "export": "Export employee file",
+      "assignment": "Current assignment",
+      "currentContract": "Current contracts",
+      "nextContract": "Next scheduled contract",
+      "nextExpiry": "Next expiry",
+      "noUpcomingExpiry": "No upcoming expiry.",
+      "noContractHistory": "No contracts recorded.",
+      "noQualifications": "No driving qualifications recorded.",
+      "drivingSuspended": "Driving suspended",
+      "notAssessed": "Eligibility unavailable",
+      "manageDocuments": "Manage documents",
+      "downloadFailed": "Could not download the document.",
+      "missing": "Missing",
+      "expiredOn": "Expired on {{date}}",
+      "requirementMissing": "{{label}} missing",
+      "requirementExpired": "{{label}} expired on {{date}}",
+      "requirementValid": "{{label}} valid until {{date}}",
+      "scopedEmployee": "Employee",
+      "historyArchived": "Employee archived",
+      "historyRestored": "Employee restored",
+      "tabs": {
+        "overview": "Overview",
+        "contracts": "Contracts",
+        "qualifications": "Qualifications",
+        "documents": "Documents",
+        "history": "History"
+      },
+      "requirements": {
+        "certificate": "CACES certificate",
+        "training": "Online training",
+        "authorization": "Employer authorization",
+        "medical": "Medical fitness"
+      },
       "notFound": "Employee not found",
       "eligible": "Authorized to drive",
       "notEligible": "Not authorized to drive",

@@ -13,7 +13,7 @@ import { z } from 'zod'
 const employeeStatus = z.enum(['active', 'on_leave', 'suspended', 'departed'])
 
 export function createEmployeesRoutes(db: AppDatabase) {
-  const listEmployees = os.handler(() =>
+  const employeeQuery = () =>
     db
       .select({
         id: employees.id,
@@ -37,10 +37,15 @@ export function createEmployeesRoutes(db: AppDatabase) {
       .leftJoin(positions, eq(employees.positionId, positions.id))
       .leftJoin(departments, eq(employees.departmentId, departments.id))
       .leftJoin(workLocations, eq(employees.workLocationId, workLocations.id))
-      .where(isNull(employees.archivedAt))
+
+  const listEmployees = os.handler(() =>
+    employeeQuery().where(isNull(employees.archivedAt))
       .orderBy(asc(employees.lastName), asc(employees.firstName))
       .all(),
   )
+  const getEmployee = os
+    .input(z.object({ id: z.number().int().positive() }))
+    .handler(({ input }) => employeeQuery().where(eq(employees.id, input.id)).get() ?? null)
 
   const createEmployee = os
     .input(
@@ -133,5 +138,5 @@ export function createEmployeesRoutes(db: AppDatabase) {
 
   const listEmployeeStatusHistory = os.input(z.object({ id: z.number().int().positive() })).handler(({ input }) => db.select().from(recordHistory).where(and(eq(recordHistory.recordType, 'employee'), eq(recordHistory.recordId, input.id))).orderBy(asc(recordHistory.occurredAt)).all())
 
-  return { listEmployees, createEmployee, updateEmployee, changeEmployeeStatus, listEmployeeStatusHistory }
+  return { listEmployees, getEmployee, createEmployee, updateEmployee, changeEmployeeStatus, listEmployeeStatusHistory }
 }

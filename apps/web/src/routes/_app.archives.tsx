@@ -7,13 +7,20 @@ import { DropdownMenuItem } from "@electron-template/ui/components/dropdown-menu
 import { Input } from "@electron-template/ui/components/input"
 import {
   DataTable,
-  DataTableCard,
+  DataTableClearFilters,
+  DataTableDateRangeFilter,
   DataTableDestructiveAction,
+  DataTableMultiSelectFilter,
   DataTableRowActions,
   DataTableToolbar,
+  isDateInRange,
 } from "@/components/data-table"
-import type { DataTableFeatures } from "@/components/data-table"
+import type {
+  DataTableFeatures,
+  DataTableFilterOption,
+} from "@/components/data-table.types"
 import { getORPCClient, initORPC } from "@/lib/orpc"
+import { EmployeeLink } from "@/components/employee-link"
 
 type ArchiveType =
   | "employee"
@@ -33,6 +40,7 @@ type ArchiveRow = {
   type: ArchiveType
   label: string
   detail: string
+  employeeId?: number
   archivedAt: Date
 }
 export const Route = createFileRoute("/_app/archives")({
@@ -46,6 +54,9 @@ function ArchivesPage() {
   })
   const [rows, setRows] = useState<Array<ArchiveRow>>([])
   const [query, setQuery] = useState("")
+  const [typeFilters, setTypeFilters] = useState<Array<string>>([])
+  const [archivedFrom, setArchivedFrom] = useState("")
+  const [archivedTo, setArchivedTo] = useState("")
   const [error, setError] = useState("")
   const load = async () => {
     await initORPC()
@@ -54,6 +65,9 @@ function ArchivesPage() {
       [
         ...archives.employees.map((row) => ({
           ...row,
+          label: `${row.label} ${row.detail}`,
+          detail: "",
+          employeeId: row.id,
           type: "employee" as const,
         })),
         ...archives.contracts.map((row) => ({
@@ -100,13 +114,34 @@ function ArchivesPage() {
         })),
       ]
         .filter((row) => row.archivedAt !== null)
-        .map((row) => ({ ...row, archivedAt: new Date(row.archivedAt ?? 0) }))
+        .map((row) => ({
+          ...row,
+          label:
+            "employeeLastName" in row
+              ? `${row.label} ${row.employeeLastName}`
+              : row.label,
+          archivedAt: new Date(row.archivedAt ?? 0),
+        }))
     )
   }
   useEffect(() => {
     setError("")
     void load().catch(() => setError(t("ui.archives.loadFailed")))
   }, [locationPath])
+  const typeOptions: Array<DataTableFilterOption> = [
+    ...new Set(rows.map((row) => row.type)),
+  ].map((type) => ({
+    value: type,
+    label: t(`ui.archives.types.${type}`),
+  }))
+  const filteredRows = rows.filter(
+    (row) =>
+      (typeFilters.length === 0 || typeFilters.includes(row.type)) &&
+      isDateInRange(row.archivedAt, archivedFrom, archivedTo)
+  )
+  const hasArchiveFilters =
+    typeFilters.length > 0 ||
+    Boolean(query.trim() || archivedFrom || archivedTo)
   const restore = async (row: ArchiveRow) => {
     try {
       await initORPC()
@@ -132,6 +167,18 @@ function ArchivesPage() {
     {
       accessorFn: (row) => `${row.label} ${row.detail}`,
       header: t("ui.archives.record"),
+      cell: ({ row }) =>
+        row.original.employeeId === undefined ? (
+          `${row.original.label} ${row.original.detail}`
+        ) : (
+          <>
+            <EmployeeLink
+              employeeId={row.original.employeeId}
+              name={row.original.label}
+            />
+            {row.original.detail && ` · ${row.original.detail}`}
+          </>
+        ),
     },
     {
       accessorKey: "type",
@@ -194,27 +241,54 @@ function ArchivesPage() {
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t("ui.archives.search")}
             aria-label={t("ui.archives.search")}
-            className="w-full sm:max-w-sm"
           />
         }
-      />
-      <DataTableCard>
-        <DataTable
-          columns={columns}
-          data={rows}
-          searchValue={query}
-          searchLocale={i18n.language}
-          getSearchText={(row) =>
-            [
-              row.label,
-              row.detail,
-              t(`ui.archives.types.${row.type}`),
-              row.archivedAt.toLocaleDateString(i18n.language),
-            ].join(" ")
-          }
-          emptyMessage={t("ui.archives.empty")}
+      >
+        <DataTableMultiSelectFilter
+          label={t("ui.archives.type")}
+          searchPlaceholder={t("common.filterSearch")}
+          emptyMessage={t("common.noFilterOptions")}
+          clearLabel={t("common.clearFilters")}
+          options={typeOptions}
+          value={typeFilters}
+          onChange={setTypeFilters}
         />
-      </DataTableCard>
+        <DataTableDateRangeFilter
+          label={t("ui.archives.archived")}
+          fromLabel={t("common.from")}
+          toLabel={t("common.to")}
+          from={archivedFrom}
+          to={archivedTo}
+          onFromChange={setArchivedFrom}
+          onToChange={setArchivedTo}
+        />
+        {hasArchiveFilters && (
+          <DataTableClearFilters
+            label={t("common.clearFilters")}
+            onClick={() => {
+              setQuery("")
+              setTypeFilters([])
+              setArchivedFrom("")
+              setArchivedTo("")
+            }}
+          />
+        )}
+      </DataTableToolbar>
+      <DataTable
+        columns={columns}
+        data={filteredRows}
+        searchValue={query}
+        searchLocale={i18n.language}
+        getSearchText={(row) =>
+          [
+            row.label,
+            row.detail,
+            t(`ui.archives.types.${row.type}`),
+            row.archivedAt.toLocaleDateString(i18n.language),
+          ].join(" ")
+        }
+        emptyMessage={t("ui.archives.empty")}
+      />
     </main>
   )
 }

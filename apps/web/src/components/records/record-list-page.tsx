@@ -12,17 +12,31 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@electron-template/ui/components/dialog"
-import { DropdownMenuItem } from "@electron-template/ui/components/dropdown-menu"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@electron-template/ui/components/dropdown-menu"
 import {
   DataTable,
   DataTableCard,
+  DataTableClearFilters,
+  DataTableDateRangeFilter,
   DataTableDestructiveAction,
+  DataTableMultiSelectFilter,
   DataTableRowActions,
   DataTableToolbar,
+  isDateInRange,
 } from "@/components/data-table"
-import type { DataTableFeatures } from "@/components/data-table"
+import type {
+  DataTableFeatures,
+  DataTableFilterOption,
+} from "@/components/data-table.types"
 import type { ColumnDef } from "@tanstack/react-table"
 import { getORPCClient, initORPC } from "@/lib/orpc"
+import { EmployeeLink } from "@/components/employee-link"
+import { CacesCategoryBadge } from "@/components/caces-category-badge"
 import { strToU8, zipSync } from "fflate"
 
 export type RecordResource =
@@ -46,6 +60,7 @@ type Row = {
   validUntil: Date | null
   reference: string
   eligibility?: string
+  eligible?: boolean
   certificateNumber?: string | null
   obtainedOn?: Date | null
   visitedOn?: Date | null
@@ -54,6 +69,8 @@ type Row = {
   issuedOn?: Date | null
   completedOn?: Date | null
   provider?: string | null
+  fileType?: string
+  uploadedAt?: Date
 }
 type Restriction = {
   id: number
@@ -100,16 +117,29 @@ const config: Record<
   },
 }
 
-export function RecordListPage({ resource }: { resource: RecordResource }) {
+export function RecordListPage({
+  resource,
+  employeeId,
+  onClearEmployeeScope,
+}: {
+  resource: RecordResource
+  employeeId?: number
+  onClearEmployeeScope?: () => void
+}) {
   const { t, i18n } = useTranslation()
   const [rows, setRows] = useState<Array<Row>>([])
   const [employees, setEmployees] = useState<
     Array<{ id: number; firstName: string; lastName: string }>
   >([])
   const [categories, setCategories] = useState<
-    Array<{ id: number; label: string }>
+    Array<{ id: number; code: string; label: string }>
   >([])
   const [query, setQuery] = useState("")
+  const [employeeFilters, setEmployeeFilters] = useState<Array<string>>([])
+  const [categoryFilters, setCategoryFilters] = useState<Array<string>>([])
+  const [detailFilters, setDetailFilters] = useState<Array<string>>([])
+  const [dateFrom, setDateFrom] = useState("")
+  const [dateTo, setDateTo] = useState("")
   const [open, setOpen] = useState(false)
   const [editingRow, setEditingRow] = useState<Row | null>(null)
   const [error, setError] = useState("")
@@ -118,6 +148,9 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
   const [refreshFailed, setRefreshFailed] = useState(false)
   const [restrictions, setRestrictions] = useState<Array<Restriction>>([])
   const page = config[resource]
+  const scopedRestrictions = restrictions.filter(
+    (item) => employeeId === undefined || item.employeeId === employeeId
+  )
 
   const reload = async () => {
     await initORPC()
@@ -136,6 +169,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
     setCategories(
       references.categories.map((category) => ({
         id: category.id,
+        code: category.code,
         label: category.label,
       }))
     )
@@ -158,6 +192,11 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
           certificateNumber: item.certificateNumber,
           obtainedOn: item.obtainedOn,
           notes: item.notes,
+          eligible: eligibility.find(
+            (entry) =>
+              entry.employeeId === item.employeeId &&
+              entry.categoryId === item.categoryId
+          )?.eligible,
           reference: item.certificateNumber ?? "—",
           eligibility: eligibility.find(
             (entry) =>
@@ -233,6 +272,8 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
           category: item.originalName,
           validUntil: null,
           reference: `${item.sizeBytes} bytes`,
+          fileType: item.mimeType,
+          uploadedAt: item.uploadedAt,
         }))
       )
     setLoading(false)
@@ -245,18 +286,41 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
   }, [resource])
 
   const columns: Array<ColumnDef<DataTableFeatures, Row>> = [
-    { accessorKey: "employee", header: t("ui.records.columns.employee") },
-    { accessorKey: "category", header: t("ui.records.columns.category") },
+    {
+      accessorKey: "employee",
+      header: t("ui.records.columns.employee"),
+      cell: ({ row }) => (
+        <EmployeeLink
+          employeeId={row.original.employeeId}
+          name={row.original.employee}
+        />
+      ),
+    },
+    {
+      accessorKey: "category",
+      header: t("ui.records.columns.category"),
+      cell: ({ row }) => {
+        const { category, categoryId } = row.original
+        if (categoryId === undefined) return category
+        return (
+          <CacesCategoryBadge
+            code={categories.find((item) => item.id === categoryId)?.code}
+            label={category}
+          />
+        )
+      },
+    },
     {
       id: "validUntil",
-      header: t("ui.records.columns.validUntil"),
-      accessorFn: (row) => row.validUntil?.getTime() ?? 0,
-      cell: ({ row }) =>
-        row.original.validUntil
-          ? new Intl.DateTimeFormat(i18n.language).format(
-              row.original.validUntil
-            )
-          : "—",
+      header:
+        resource === "documents"
+          ? t("ui.records.uploadedAt")
+          : t("ui.records.columns.validUntil"),
+      accessorFn: (row) => getRecordDate(row, resource)?.getTime() ?? 0,
+      cell: ({ row }) => {
+        const date = getRecordDate(row.original, resource)
+        return date ? new Intl.DateTimeFormat(i18n.language).format(date) : "—"
+      },
     },
     { accessorKey: "reference", header: t("ui.records.columns.reference") },
     ...(resource === "caces"
@@ -318,14 +382,14 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
     try {
       await initORPC()
       const client = getORPCClient()
-      const employeeId = Number(data.get("employeeId"))
+      const selectedEmployeeId = Number(data.get("employeeId"))
       const categoryId = Number(data.get("categoryId"))
       const validUntil = String(data.get("validUntil"))
       const optional = (key: string) =>
         String(data.get(key) ?? "").trim() || undefined
       if (resource === "caces") {
         const input = {
-          employeeId,
+          employeeId: selectedEmployeeId,
           categoryId,
           validUntil,
           certificateNumber: optional("certificateNumber"),
@@ -340,7 +404,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
         } else await client.createCaces(input)
       } else if (resource === "medical-visits") {
         const input = {
-          employeeId,
+          employeeId: selectedEmployeeId,
           visitType: String(data.get("category")),
           validUntil,
           visitedOn: optional("visitedOn"),
@@ -355,7 +419,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
         } else await client.createMedicalVisit(input)
       } else if (resource === "driving-authorizations") {
         const input = {
-          employeeId,
+          employeeId: selectedEmployeeId,
           categoryId,
           validUntil,
           issuedOn: optional("issuedOn"),
@@ -368,7 +432,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
         } else await client.createAuthorization(input)
       } else if (resource === "online-trainings") {
         const input = {
-          employeeId,
+          employeeId: selectedEmployeeId,
           categoryId,
           validUntil,
           completedOn: optional("completedOn"),
@@ -383,7 +447,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
       } else if (editingRow) {
         await client.updateDocument({
           id: editingRow.id,
-          employeeId,
+          employeeId: selectedEmployeeId,
           originalName: String(data.get("originalName") ?? "").trim(),
         })
       } else {
@@ -395,7 +459,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
         )
           throw new Error(t("ui.records.fileLimit"))
         await client.createDocument({
-          employeeId,
+          employeeId: selectedEmployeeId,
           originalName: file.name,
           mimeType: file.type,
           contentBase64: await encodeFile(file),
@@ -473,17 +537,122 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
     }
   }
 
-  const filtered = rows.filter((row) =>
-    `${row.employee} ${row.category} ${row.reference} ${row.eligibility ?? ""}`
-      .toLocaleLowerCase(i18n.language)
-      .includes(query.trim().toLocaleLowerCase(i18n.language))
-  )
+  const employeeOptions: Array<DataTableFilterOption> = [
+    ...new Map(
+      rows.map((row) => [
+        row.employeeId === null ? "__unassigned__" : String(row.employeeId),
+        {
+          value:
+            row.employeeId === null ? "__unassigned__" : String(row.employeeId),
+          label:
+            row.employeeId === null ? t("common.unassigned") : row.employee,
+        },
+      ])
+    ).values(),
+  ].sort((left, right) => left.label.localeCompare(right.label, i18n.language))
+  const categoryOptions: Array<DataTableFilterOption> = [
+    ...new Map(
+      rows.map((row) => [
+        row.category,
+        { value: row.category, label: row.category },
+      ])
+    ).values(),
+  ].sort((left, right) => left.label.localeCompare(right.label, i18n.language))
+  const detailOptions: Array<DataTableFilterOption> =
+    resource === "documents"
+      ? [...new Set(rows.map((row) => row.fileType).filter(Boolean))]
+          .map((value) => ({
+            value: value ?? "",
+            label: fileTypeLabel(value ?? ""),
+          }))
+          .sort((left, right) =>
+            left.label.localeCompare(right.label, i18n.language)
+          )
+      : resource === "medical-visits"
+        ? [...new Set(rows.map((row) => row.outcome ?? "__unassigned__"))]
+            .map((value) => ({
+              value,
+              label:
+                value === "__unassigned__" ? t("common.unassigned") : value,
+            }))
+            .sort((left, right) =>
+              left.label.localeCompare(right.label, i18n.language)
+            )
+        : resource === "online-trainings"
+          ? [...new Set(rows.map((row) => row.provider ?? "__unassigned__"))]
+              .map((value) => ({
+                value,
+                label:
+                  value === "__unassigned__" ? t("common.unassigned") : value,
+              }))
+              .sort((left, right) =>
+                left.label.localeCompare(right.label, i18n.language)
+              )
+          : resource === "caces"
+            ? [
+                { value: "eligible", label: t("ui.records.eligible") },
+                { value: "incomplete", label: t("ui.records.incomplete") },
+              ]
+            : []
+  const detailFilterLabel =
+    resource === "documents"
+      ? t("ui.records.fileType")
+      : resource === "medical-visits"
+        ? t("ui.records.outcome")
+        : resource === "online-trainings"
+          ? t("ui.records.provider")
+          : t("ui.records.columns.eligibility")
+  const filtered = rows.filter((row) => {
+    if (employeeId !== undefined && row.employeeId !== employeeId) return false
+    const employeeValue =
+      row.employeeId === null ? "__unassigned__" : String(row.employeeId)
+    const detailValue =
+      resource === "documents"
+        ? (row.fileType ?? "")
+        : resource === "medical-visits"
+          ? (row.outcome ?? "__unassigned__")
+          : resource === "online-trainings"
+            ? (row.provider ?? "__unassigned__")
+            : resource === "caces"
+              ? row.eligible
+                ? "eligible"
+                : "incomplete"
+              : ""
+    const date =
+      resource === "documents" ? (row.uploadedAt ?? null) : row.validUntil
+    const searchText = `${row.employee} ${row.category} ${row.reference} ${row.eligibility ?? ""}`
+    return (
+      (employeeFilters.length === 0 ||
+        employeeFilters.includes(employeeValue)) &&
+      (resource === "documents" ||
+        categoryFilters.length === 0 ||
+        categoryFilters.includes(row.category)) &&
+      (detailFilters.length === 0 || detailFilters.includes(detailValue)) &&
+      isDateInRange(date, dateFrom, dateTo) &&
+      searchText
+        .toLocaleLowerCase(i18n.language)
+        .includes(query.trim().toLocaleLowerCase(i18n.language))
+    )
+  })
+  const hasRecordFilters =
+    Boolean(query.trim()) ||
+    employeeId !== undefined ||
+    employeeFilters.length > 0 ||
+    categoryFilters.length > 0 ||
+    detailFilters.length > 0 ||
+    Boolean(dateFrom || dateTo)
+  const dateFilterLabel =
+    resource === "documents"
+      ? t("ui.records.uploadedAt")
+      : t("ui.records.columns.validUntil")
 
   const exportCsv = () => {
     const exportColumns = [
       t("ui.records.columns.employee"),
       t("ui.records.columns.category"),
-      t("ui.records.columns.validUntil"),
+      resource === "documents"
+        ? t("ui.records.uploadedAt")
+        : t("ui.records.columns.validUntil"),
       t("ui.records.columns.reference"),
     ]
     const values = [
@@ -491,7 +660,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
       ...filtered.map((row) => [
         row.employee,
         row.category,
-        row.validUntil?.toISOString().slice(0, 10) ?? "",
+        getRecordDate(row, resource)?.toISOString().slice(0, 10) ?? "",
         row.reference,
       ]),
     ]
@@ -515,7 +684,9 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
     const exportColumns = [
       t("ui.records.columns.employee"),
       t("ui.records.columns.category"),
-      t("ui.records.columns.validUntil"),
+      resource === "documents"
+        ? t("ui.records.uploadedAt")
+        : t("ui.records.columns.validUntil"),
       t("ui.records.columns.reference"),
     ]
     const headers =
@@ -527,7 +698,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
       ...filtered.map((row) => [
         row.employee,
         row.category,
-        row.validUntil?.toISOString().slice(0, 10) ?? "",
+        getRecordDate(row, resource)?.toISOString().slice(0, 10) ?? "",
         row.reference,
         row.eligibility ?? "",
       ]),
@@ -595,31 +766,111 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
         search={
           <Input
             aria-label={t("ui.records.search")}
-            className="w-full max-w-xs"
             placeholder={t("ui.records.search")}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
         }
+        actions={
+          <>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  aria-label={t("ui.records.export")}
+                  title={t("ui.records.export")}
+                >
+                  <Download aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={exportCsv}>
+                  {t("ui.records.exportCsv")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={exportExcel}>
+                  {t("ui.records.exportExcel")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button
+              onClick={() => {
+                setEditingRow(null)
+                setError("")
+                setOpen(true)
+              }}
+            >
+              <Plus />{" "}
+              {resource === "documents"
+                ? t("ui.records.upload")
+                : t("ui.records.addRecord")}
+            </Button>
+          </>
+        }
       >
-        <Button variant="outline" onClick={exportCsv}>
-          <Download /> {t("ui.records.exportCsv")}
-        </Button>
-        <Button variant="outline" onClick={exportExcel}>
-          <Download /> {t("ui.records.exportExcel")}
-        </Button>
-        <Button
-          onClick={() => {
-            setEditingRow(null)
-            setError("")
-            setOpen(true)
-          }}
-        >
-          <Plus />{" "}
-          {resource === "documents"
-            ? t("ui.records.upload")
-            : t("ui.records.addRecord")}
-        </Button>
+        {employeeId === undefined ? (
+          <DataTableMultiSelectFilter
+            label={t("ui.records.columns.employee")}
+            searchPlaceholder={t("common.filterSearch")}
+            emptyMessage={t("common.noFilterOptions")}
+            clearLabel={t("common.clearFilters")}
+            options={employeeOptions}
+            value={employeeFilters}
+            onChange={setEmployeeFilters}
+          />
+        ) : (
+          <span className="self-center text-sm text-muted-foreground">
+            {employeeOptions.find(
+              (option) => option.value === String(employeeId)
+            )?.label ?? t("ui.employee.scopedEmployee")}
+          </span>
+        )}
+        {resource !== "documents" && (
+          <DataTableMultiSelectFilter
+            label={t("ui.records.columns.category")}
+            searchPlaceholder={t("common.filterSearch")}
+            emptyMessage={t("common.noFilterOptions")}
+            clearLabel={t("common.clearFilters")}
+            options={categoryOptions}
+            value={categoryFilters}
+            onChange={setCategoryFilters}
+          />
+        )}
+        {detailOptions.length > 0 && (
+          <DataTableMultiSelectFilter
+            label={detailFilterLabel}
+            searchPlaceholder={t("common.filterSearch")}
+            emptyMessage={t("common.noFilterOptions")}
+            clearLabel={t("common.clearFilters")}
+            options={detailOptions}
+            value={detailFilters}
+            onChange={setDetailFilters}
+          />
+        )}
+        <DataTableDateRangeFilter
+          label={dateFilterLabel}
+          fromLabel={t("common.from")}
+          toLabel={t("common.to")}
+          from={dateFrom}
+          to={dateTo}
+          onFromChange={setDateFrom}
+          onToChange={setDateTo}
+        />
+        {hasRecordFilters && (
+          <DataTableClearFilters
+            label={t("common.clearFilters")}
+            onClick={() => {
+              setQuery("")
+              onClearEmployeeScope?.()
+              setEmployeeFilters([])
+              setCategoryFilters([])
+              setDetailFilters([])
+              setDateFrom("")
+              setDateTo("")
+            }}
+          />
+        )}
       </DataTableToolbar>
       {refreshFailed && (
         <div
@@ -643,24 +894,19 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
           </Button>
         </div>
       )}
-      <DataTableCard>
-        {loading ? (
+      {loading ? (
+        <DataTableCard>
           <p className="px-5 py-8 text-center text-sm text-muted-foreground">
             {t("common.loading")}
           </p>
-        ) : (
-          <DataTable
-            columns={columns}
-            data={rows}
-            searchValue={query}
-            searchLocale={i18n.language}
-            getSearchText={(row) =>
-              `${row.employee} ${row.category} ${row.reference} ${row.eligibility ?? ""}`
-            }
-            emptyMessage={t("ui.records.empty")}
-          />
-        )}
-      </DataTableCard>
+        </DataTableCard>
+      ) : (
+        <DataTable
+          columns={columns}
+          data={filtered}
+          emptyMessage={t("ui.records.empty")}
+        />
+      )}
       {resource === "driving-authorizations" && (
         <section className="grid gap-4 rounded-xl border bg-card p-5">
           <div>
@@ -678,7 +924,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
             <select
               required
               name="employeeId"
-              defaultValue=""
+              defaultValue={String(employeeId ?? "")}
               className="h-9 rounded-md border bg-background px-3 text-sm"
             >
               <option value="" disabled>
@@ -710,15 +956,18 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
             <Button type="submit">{t("ui.records.suspend")}</Button>
           </form>
           <div className="divide-y">
-            {restrictions.map((restriction) => (
+            {scopedRestrictions.map((restriction) => (
               <div
                 key={restriction.id}
                 className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
               >
                 <div>
                   <p className="font-medium">
-                    {restriction.employeeFirstName}{" "}
-                    {restriction.employeeLastName} ·{" "}
+                    <EmployeeLink
+                      employeeId={restriction.employeeId}
+                      name={`${restriction.employeeFirstName} ${restriction.employeeLastName}`}
+                    />
+                    {" · "}
                     {restriction.category ?? t("ui.records.allCategories")}
                   </p>
                   <p className="text-muted-foreground">{restriction.reason}</p>
@@ -732,7 +981,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
                 </Button>
               </div>
             ))}
-            {restrictions.length === 0 && (
+            {scopedRestrictions.length === 0 && (
               <p className="py-3 text-sm text-muted-foreground">
                 {t("ui.records.noSuspensions")}
               </p>
@@ -774,7 +1023,9 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
               <select
                 required
                 name="employeeId"
-                defaultValue={String(editingRow?.employeeId ?? "")}
+                defaultValue={String(
+                  editingRow?.employeeId ?? employeeId ?? ""
+                )}
                 className="h-9 rounded-md border bg-background px-3 font-normal"
               >
                 <option value="" disabled>
@@ -968,6 +1219,22 @@ async function encodeFile(file: File) {
 
 function dateInputValue(date: Date) {
   return date.toISOString().slice(0, 10)
+}
+
+function getRecordDate(row: Row, resource: RecordResource) {
+  return resource === "documents" ? (row.uploadedAt ?? null) : row.validUntil
+}
+
+function fileTypeLabel(mimeType: string) {
+  const labels: Record<string, string> = {
+    "application/pdf": "PDF",
+    "image/jpeg": "JPEG",
+    "image/png": "PNG",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+      "DOCX",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "XLSX",
+  }
+  return labels[mimeType] ?? mimeType
 }
 
 function toDateInputValue(date: Date | null | undefined) {

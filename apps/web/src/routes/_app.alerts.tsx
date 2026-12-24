@@ -6,14 +6,22 @@ import { Button } from "@electron-template/ui/components/button"
 import { Input } from "@electron-template/ui/components/input"
 import {
   DataTable,
-  DataTableCard,
+  DataTableClearFilters,
+  DataTableDateRangeFilter,
+  DataTableMultiSelectFilter,
   DataTableToolbar,
+  isDateInRange,
 } from "@/components/data-table"
-import type { DataTableFeatures } from "@/components/data-table"
+import type {
+  DataTableFeatures,
+  DataTableFilterOption,
+} from "@/components/data-table.types"
 import { getORPCClient, initORPC } from "@/lib/orpc"
+import { EmployeeLink } from "@/components/employee-link"
 
 type Alert = {
   id: string
+  employeeId: number
   employee: string
   record: AlertRecord
   date: Date
@@ -32,6 +40,11 @@ function AlertsPage() {
   const { i18n, t } = useTranslation()
   const [alerts, setAlerts] = useState<Array<Alert>>([])
   const [query, setQuery] = useState("")
+  const [levelFilters, setLevelFilters] = useState<Array<string>>([])
+  const [employeeFilters, setEmployeeFilters] = useState<Array<string>>([])
+  const [recordTypeFilters, setRecordTypeFilters] = useState<Array<string>>([])
+  const [expiryFrom, setExpiryFrom] = useState("")
+  const [expiryTo, setExpiryTo] = useState("")
   const [error, setError] = useState("")
   useEffect(() => {
     void (async () => {
@@ -57,6 +70,7 @@ function AlertsPage() {
         const entries: Array<Alert> = [
           ...caces.map((item) => ({
             key: `caces-${item.id}`,
+            employeeId: item.employeeId,
             first: item.employeeFirstName,
             last: item.employeeLastName,
             record: { kind: "caces" as const, category: item.category },
@@ -64,6 +78,7 @@ function AlertsPage() {
           })),
           ...medical.map((item) => ({
             key: `medical-${item.id}`,
+            employeeId: item.employeeId,
             first: item.employeeFirstName,
             last: item.employeeLastName,
             record: { kind: "medical" as const, type: item.visitType },
@@ -71,6 +86,7 @@ function AlertsPage() {
           })),
           ...authorizations.map((item) => ({
             key: `authorization-${item.id}`,
+            employeeId: item.employeeId,
             first: item.employeeFirstName,
             last: item.employeeLastName,
             record: { kind: "authorization" as const, category: item.category },
@@ -78,6 +94,7 @@ function AlertsPage() {
           })),
           ...trainings.map((item) => ({
             key: `training-${item.id}`,
+            employeeId: item.employeeId,
             first: item.employeeFirstName,
             last: item.employeeLastName,
             record: { kind: "training" as const, category: item.category },
@@ -88,6 +105,7 @@ function AlertsPage() {
               ? [
                   {
                     key: `contract-${item.id}`,
+                    employeeId: item.employeeId,
                     first: item.employeeFirstName,
                     last: item.employeeLastName,
                     record: {
@@ -113,6 +131,7 @@ function AlertsPage() {
                   : "yellow"
             return {
               id: item.key,
+              employeeId: item.employeeId,
               employee: `${item.first} ${item.last}`,
               record: item.record,
               date,
@@ -145,18 +164,48 @@ function AlertsPage() {
         return t("ui.alerts.recordTypes.contract", { type: record.type })
     }
   }
-  const filteredAlerts = alerts.filter((alert) =>
-    [
-      alert.employee,
-      formatRecord(alert.record),
-      alert.date.toLocaleDateString(i18n.language, { timeZone: "UTC" }),
-      String(alert.days),
-      t(`ui.alerts.levels.${alert.level}`),
-    ]
-      .join(" ")
-      .toLocaleLowerCase(i18n.language)
-      .includes(query.trim().toLocaleLowerCase(i18n.language))
+  const levelOptions: Array<DataTableFilterOption> = (
+    ["red", "orange", "yellow"] as const
+  ).map((level) => ({
+    value: level,
+    label: t(`ui.alerts.levels.${level}`),
+  }))
+  const employeeOptions: Array<DataTableFilterOption> = [
+    ...new Set(alerts.map((alert) => alert.employee)),
+  ]
+    .map((employee) => ({ value: employee, label: employee }))
+    .sort((left, right) => left.label.localeCompare(right.label, i18n.language))
+  const recordTypeOptions: Array<DataTableFilterOption> = [
+    ...new Set(alerts.map((alert) => alert.record.kind)),
+  ].map((kind) => ({
+    value: kind,
+    label: t(`ui.alerts.recordKinds.${kind}`),
+  }))
+  const filteredAlerts = alerts.filter(
+    (alert) =>
+      (levelFilters.length === 0 || levelFilters.includes(alert.level)) &&
+      (employeeFilters.length === 0 ||
+        employeeFilters.includes(alert.employee)) &&
+      (recordTypeFilters.length === 0 ||
+        recordTypeFilters.includes(alert.record.kind)) &&
+      isDateInRange(alert.date, expiryFrom, expiryTo) &&
+      [
+        alert.employee,
+        formatRecord(alert.record),
+        alert.date.toLocaleDateString(i18n.language, { timeZone: "UTC" }),
+        String(alert.days),
+        t(`ui.alerts.levels.${alert.level}`),
+      ]
+        .join(" ")
+        .toLocaleLowerCase(i18n.language)
+        .includes(query.trim().toLocaleLowerCase(i18n.language))
   )
+  const hasAlertFilters =
+    Boolean(query.trim()) ||
+    levelFilters.length > 0 ||
+    employeeFilters.length > 0 ||
+    recordTypeFilters.length > 0 ||
+    Boolean(expiryFrom || expiryTo)
   const columns: Array<ColumnDef<DataTableFeatures, Alert>> = [
     {
       accessorKey: "level",
@@ -169,7 +218,16 @@ function AlertsPage() {
         </span>
       ),
     },
-    { accessorKey: "employee", header: t("ui.alerts.employee") },
+    {
+      accessorKey: "employee",
+      header: t("ui.alerts.employee"),
+      cell: ({ row }) => (
+        <EmployeeLink
+          employeeId={row.original.employeeId}
+          name={row.original.employee}
+        />
+      ),
+    },
     {
       id: "record",
       header: t("ui.alerts.record"),
@@ -222,68 +280,107 @@ function AlertsPage() {
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t("ui.alerts.search")}
             aria-label={t("ui.alerts.search")}
-            className="w-full sm:max-w-sm"
           />
         }
+        actions={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => {
+                const body = [
+                  [
+                    t("ui.alerts.level"),
+                    t("ui.alerts.employee"),
+                    t("ui.alerts.record"),
+                    t("ui.alerts.validUntil"),
+                    t("ui.alerts.days"),
+                  ]
+                    .map((value) => `"${value.replaceAll('"', '""')}"`)
+                    .join(","),
+                  ...filteredAlerts.map((item) =>
+                    [
+                      t(`ui.alerts.levels.${item.level}`),
+                      item.employee,
+                      formatRecord(item.record),
+                      item.date.toISOString().slice(0, 10),
+                      item.days,
+                    ]
+                      .map(
+                        (value) => `"${String(value).replaceAll('"', '""')}"`
+                      )
+                      .join(",")
+                  ),
+                ].join("\r\n")
+                const url = URL.createObjectURL(
+                  new Blob([body], { type: "text/csv" })
+                )
+                const link = document.createElement("a")
+                link.href = url
+                link.download = "alerts.csv"
+                link.click()
+                URL.revokeObjectURL(url)
+              }}
+            >
+              {t("ui.alerts.export")}
+            </Button>
+          </>
+        }
       >
-        <Button
-          variant="outline"
-          onClick={() => {
-            const body = [
-              [
-                t("ui.alerts.level"),
-                t("ui.alerts.employee"),
-                t("ui.alerts.record"),
-                t("ui.alerts.validUntil"),
-                t("ui.alerts.days"),
-              ]
-                .map((value) => `"${value.replaceAll('"', '""')}"`)
-                .join(","),
-              ...filteredAlerts.map((item) =>
-                [
-                  t(`ui.alerts.levels.${item.level}`),
-                  item.employee,
-                  formatRecord(item.record),
-                  item.date.toISOString().slice(0, 10),
-                  item.days,
-                ]
-                  .map((value) => `"${String(value).replaceAll('"', '""')}"`)
-                  .join(",")
-              ),
-            ].join("\r\n")
-            const url = URL.createObjectURL(
-              new Blob([body], { type: "text/csv" })
-            )
-            const link = document.createElement("a")
-            link.href = url
-            link.download = "alerts.csv"
-            link.click()
-            URL.revokeObjectURL(url)
-          }}
-        >
-          {t("ui.alerts.export")}
-        </Button>
-      </DataTableToolbar>
-      <DataTableCard>
-        <DataTable
-          columns={columns}
-          data={alerts}
-          searchValue={query}
-          searchLocale={i18n.language}
-          getSearchText={(alert) =>
-            [
-              alert.employee,
-              formatRecord(alert.record),
-              alert.date.toLocaleDateString(i18n.language, {
-                timeZone: "UTC",
-              }),
-              String(alert.days),
-              t(`ui.alerts.levels.${alert.level}`),
-            ].join(" ")
-          }
-          emptyMessage={t("ui.alerts.empty")}
+        <DataTableMultiSelectFilter
+          label={t("ui.alerts.level")}
+          searchPlaceholder={t("common.filterSearch")}
+          emptyMessage={t("common.noFilterOptions")}
+          clearLabel={t("common.clearFilters")}
+          options={levelOptions}
+          value={levelFilters}
+          onChange={setLevelFilters}
         />
-      </DataTableCard>
+        <DataTableMultiSelectFilter
+          label={t("ui.alerts.employee")}
+          searchPlaceholder={t("common.filterSearch")}
+          emptyMessage={t("common.noFilterOptions")}
+          clearLabel={t("common.clearFilters")}
+          options={employeeOptions}
+          value={employeeFilters}
+          onChange={setEmployeeFilters}
+        />
+        <DataTableMultiSelectFilter
+          label={t("ui.alerts.record")}
+          searchPlaceholder={t("common.filterSearch")}
+          emptyMessage={t("common.noFilterOptions")}
+          clearLabel={t("common.clearFilters")}
+          options={recordTypeOptions}
+          value={recordTypeFilters}
+          onChange={setRecordTypeFilters}
+        />
+        <DataTableDateRangeFilter
+          label={t("ui.alerts.validUntil")}
+          fromLabel={t("common.from")}
+          toLabel={t("common.to")}
+          from={expiryFrom}
+          to={expiryTo}
+          onFromChange={setExpiryFrom}
+          onToChange={setExpiryTo}
+        />
+        {hasAlertFilters && (
+          <DataTableClearFilters
+            label={t("common.clearFilters")}
+            onClick={() => {
+              setQuery("")
+              setLevelFilters([])
+              setEmployeeFilters([])
+              setRecordTypeFilters([])
+              setExpiryFrom("")
+              setExpiryTo("")
+            }}
+          />
+        )}
+      </DataTableToolbar>
+      <DataTable
+        columns={columns}
+        data={filteredAlerts}
+        emptyMessage={t("ui.alerts.empty")}
+      />
     </main>
   )
 }

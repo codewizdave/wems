@@ -33,7 +33,32 @@
       "agencies": "Agences"
     }
   },
+  "agencyWork": {
+    "agency": "Agence d’intérim",
+    "allAgencies": "Toutes les agences",
+    "engagement": "Affectation",
+    "internal": "Interne",
+    "temporary": "Intérim",
+    "unassigned": "Aucune affectation en cours",
+    "activeWorkers": "Intérimaires en mission",
+    "endsSoon": "Fins de mission à 30 jours",
+    "contact": "Contact",
+    "contactName": "Nom du contact",
+    "contactEmail": "E-mail du contact",
+    "contactPhone": "Téléphone du contact",
+    "code": "Code de référence",
+    "viewAssignments": "Voir les missions",
+    "archiveInUse_one": "Cette agence a {{count}} mission en cours. Elle restera associée à cette mission et ne pourra plus être sélectionnée pour de nouvelles missions.",
+    "archiveInUse_other": "Cette agence a {{count}} missions en cours. Elle restera associée à ces missions et ne pourra plus être sélectionnée pour de nouvelles missions."
+  },
   "common": {
+    "pagination": {
+      "label": "Pagination du tableau",
+      "range": "Résultats {{first}} à {{last}} sur {{total}}",
+      "empty": "0 résultat",
+      "previous": "Précédent",
+      "next": "Suivant"
+    },
     "save": "Enregistrer",
     "saving": "Enregistrement...",
     "cancel": "Annuler",
@@ -54,7 +79,13 @@
     "moveToArchivesTitle": "Supprimer {{item}} ?",
     "moveToArchivesDescription": "L’élément sera retiré des listes actives et déplacé dans les archives, où il pourra être restauré.",
     "permanentDeleteDescription": "L’élément sera supprimé définitivement et ne pourra pas être récupéré.",
-    "name": "Nom"
+    "name": "Nom",
+    "clearFilters": "Effacer les filtres",
+    "filterSearch": "Rechercher une option",
+    "noFilterOptions": "Aucune option correspondante",
+    "from": "Du",
+    "to": "Au",
+    "unassigned": "Non renseigné"
   },
   "users": {
     "title": "Utilisateurs",
@@ -205,6 +236,12 @@
     "invalidEmail": "Adresse email invalide"
   },
   "ui": {
+    "cacesCategories": {
+      "title": "Catégories CACES",
+      "description": "Consultez les catégories R489 et le nombre de CACES enregistrés pour chacune.",
+      "search": "Rechercher une catégorie",
+      "qualifications": "CACES enregistrés"
+    },
     "alerts": {
       "eyebrow": "Personnel · Vue d’ensemble",
       "title": "Alertes",
@@ -229,6 +266,13 @@
         "authorization": "Autorisation employeur {{category}}",
         "training": "Formation en ligne {{category}}",
         "contract": "Contrat : {{type}}"
+      },
+      "recordKinds": {
+        "caces": "CACES",
+        "medical": "Visite médicale",
+        "authorization": "Autorisation de conduite",
+        "training": "Formation en ligne",
+        "contract": "Contrat"
       }
     },
     "archives": {
@@ -285,8 +329,8 @@
       "departments": "Services",
       "locations": "Lieux de travail",
       "agencies": "Agences",
-      "fixed": "CDD",
-      "open": "CDI",
+      "fixed": "Déterminée",
+      "open": "Indéterminée",
       "loadFailed": "Impossible de charger les données de référence.",
       "createFailed": "Impossible de créer cet élément. Vérifiez le nom.",
       "updateFailed": "Impossible d’enregistrer cet élément. Vérifiez le nom.",
@@ -297,6 +341,10 @@
       "pageDescription": "Gérez les {{type}} utilisés dans les dossiers des salariés et des contrats.",
       "search": "Rechercher {{type}}",
       "detail": "Détail",
+      "duration": "Durée",
+      "city": "Ville",
+      "assignedEmployees": "Salariés rattachés",
+      "activeContracts": "Contrats en cours",
       "addType": "Ajouter : {{type}}",
       "editType": "Modifier : {{type}}",
       "fixedTerm": "Contrat à durée déterminée",
@@ -364,6 +412,7 @@
         "actions": "Actions"
       },
       "search": "Rechercher dans les dossiers",
+      "export": "Exporter",
       "exportCsv": "Exporter en CSV",
       "exportExcel": "Exporter en Excel",
       "addRecord": "Ajouter un élément",
@@ -385,6 +434,8 @@
       "saving": "Enregistrement…",
       "record": "Enregistrement",
       "file": "Fichier",
+      "fileType": "Type de fichier",
+      "uploadedAt": "Importé le",
       "visitType": "Type de visite",
       "visitedOn": "Date de visite",
       "documentName": "Nom du document",
@@ -409,6 +460,39 @@
       "archiveConfirm": "Archiver {{category}} pour {{employee}} ?"
     },
     "employee": {
+      "export": "Exporter le dossier",
+      "assignment": "Affectation actuelle",
+      "currentContract": "Contrats en cours",
+      "nextContract": "Prochain contrat prévu",
+      "nextExpiry": "Prochaine échéance",
+      "noUpcomingExpiry": "Aucune échéance à venir.",
+      "noContractHistory": "Aucun contrat enregistré.",
+      "noQualifications": "Aucune qualification de conduite enregistrée.",
+      "drivingSuspended": "Conduite suspendue",
+      "notAssessed": "Aptitude non évaluée",
+      "manageDocuments": "Gérer les documents",
+      "downloadFailed": "Impossible de télécharger le document.",
+      "missing": "Manquant",
+      "expiredOn": "Expiration le {{date}}",
+      "requirementMissing": "{{label}} : pièce manquante",
+      "requirementExpired": "{{label}} : expiration le {{date}}",
+      "requirementValid": "{{label}} : valide jusqu’au {{date}}",
+      "scopedEmployee": "Salarié",
+      "historyArchived": "Salarié archivé",
+      "historyRestored": "Salarié restauré",
+      "tabs": {
+        "overview": "Vue d’ensemble",
+        "contracts": "Contrats",
+        "qualifications": "Qualifications",
+        "documents": "Documents",
+        "history": "Historique"
+      },
+      "requirements": {
+        "certificate": "Certificat CACES",
+        "training": "Formation en ligne",
+        "authorization": "Autorisation de l’employeur",
+        "medical": "Aptitude médicale"
+      },
       "notFound": "Salarié introuvable",
       "eligible": "Autorisé à conduire",
       "notEligible": "Non autorisé à conduire",
