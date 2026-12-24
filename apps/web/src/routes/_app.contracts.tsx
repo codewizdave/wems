@@ -548,15 +548,6 @@ function ContractsPage() {
     },
 
     {
-      accessorKey: "contractReference",
-      header: t("contracts.reference"),
-      cell: ({ getValue }) => (
-        <span className="text-muted-foreground">
-          {getValue<string | null>() || "—"}
-        </span>
-      ),
-    },
-    {
       id: "actions",
       header: t("contracts.actions"),
       enableSorting: false,
