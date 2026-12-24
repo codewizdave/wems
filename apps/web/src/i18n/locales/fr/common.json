@@ -463,6 +463,7 @@
       "export": "Exporter le dossier",
       "assignment": "Affectation actuelle",
       "currentContract": "Contrats en cours",
+      "nextContract": "Prochain contrat prévu",
       "nextExpiry": "Prochaine échéance",
       "noUpcomingExpiry": "Aucune échéance à venir.",
       "noContractHistory": "Aucun contrat enregistré.",

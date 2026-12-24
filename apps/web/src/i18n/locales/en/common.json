@@ -462,6 +462,7 @@
       "export": "Export employee file",
       "assignment": "Current assignment",
       "currentContract": "Current contracts",
+      "nextContract": "Next scheduled contract",
       "nextExpiry": "Next expiry",
       "noUpcomingExpiry": "No upcoming expiry.",
       "noContractHistory": "No contracts recorded.",

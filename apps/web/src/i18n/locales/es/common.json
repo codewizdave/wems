@@ -462,6 +462,7 @@
       "export": "Exportar expediente",
       "assignment": "Asignación actual",
       "currentContract": "Contratos vigentes",
+      "nextContract": "Próximo contrato previsto",
       "nextExpiry": "Próximo vencimiento",
       "noUpcomingExpiry": "No hay vencimientos próximos.",
       "noContractHistory": "No hay contratos registrados.",

@@ -2,7 +2,8 @@ import { useEffect, useState } from "react"
 import { Link, createFileRoute } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
 import { useTranslation } from "react-i18next"
-import { ArrowLeft, Download, Pencil } from "lucide-react"
+import { ArrowLeft, ArrowRight, Download, Pencil } from "lucide-react"
+import { Badge } from "@electron-template/ui/components/badge"
 import { Button } from "@electron-template/ui/components/button"
 import {
   Card,
@@ -120,6 +121,16 @@ function EmployeeProfileContent({ id }: { id: number }) {
     .filter(isCurrentAssignment)
     .sort((a, b) => b.startsOn.getTime() - a.startsOn.getTime())
   const current = currentContracts.at(0)
+  const nextContract = contracts
+    .filter((contract) => contract.status === "scheduled")
+    .sort((a, b) => a.startsOn.getTime() - b.startsOn.getTime())
+    .at(0)
+  const contractGroups = [
+    { label: "ui.employee.currentContract", items: currentContracts },
+    ...(nextContract
+      ? [{ label: "ui.employee.nextContract", items: [nextContract] }]
+      : []),
+  ]
   const today = new Date()
   today.setUTCHours(0, 0, 0, 0)
   const dateFormatter = new Intl.DateTimeFormat(i18n.language, {
@@ -194,15 +205,15 @@ function EmployeeProfileContent({ id }: { id: number }) {
     )
     .sort((a, b) => a.date.getTime() - b.date.getTime())
     .at(0)
-  const medicalNeedsAttention =
-    categories.some((row) => row.assessed) &&
-    (!medicalExpiry || medicalExpiry < today)
   const allCategorySuspensions = profile.restrictions.filter(
     (item) => item.categoryId === null
   )
-  const blockedCategories = categories.filter(
-    (row) => row.suspensionReasons.length > 0 || (row.assessed && !row.eligible)
-  )
+  const requirementStatus = (date: Date | null) => {
+    if (!date) return t("ui.employee.missing")
+    return date < today
+      ? t("ui.employee.expiredOn", { date: formatDate(date) })
+      : formatDate(date)
+  }
 
   const handleExport = async () => {
     setExporting(true)
@@ -497,118 +508,197 @@ function EmployeeProfileContent({ id }: { id: number }) {
         </div>
         <TabsContent
           value="overview"
-          className="grid gap-6 data-[state=inactive]:hidden"
+          className="grid gap-4 data-[state=inactive]:hidden"
         >
-          <section className="grid content-start gap-3">
-            <h2 className="text-base font-semibold">
-              {t("ui.employee.currentContract")}
-            </h2>
-            {currentContracts.length ? (
-              currentContracts.map((contract) => (
-                <div
-                  key={contract.id}
-                  className="flex flex-wrap items-center gap-2"
-                >
-                  <ReferenceBadge
-                    name={contract.contractTypeName}
-                    color={findColor(
-                      references.contractTypes,
-                      contract.contractTypeId
+          <Card className="gap-4">
+            <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-semibold">
+                {t("ui.employee.contracts")}
+              </h2>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setTab("contracts")}
+              >
+                {t("ui.employee.manageContracts")}
+                <ArrowRight aria-hidden="true" />
+              </Button>
+            </CardHeader>
+            <CardContent className="@container">
+              <div
+                className={
+                  nextContract ? "grid gap-4 @lg:grid-cols-2" : "grid gap-4"
+                }
+              >
+                {contractGroups.map(({ label, items }) => (
+                  <section key={label} className="grid content-start gap-2">
+                    <h3 className="text-sm font-medium">{t(label)}</h3>
+                    {items.length > 0 ? (
+                      <ul className="grid gap-2">
+                        {items.map((contract) => (
+                          <li key={contract.id} className="grid gap-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <ReferenceBadge
+                                name={contract.contractTypeName}
+                                color={findColor(
+                                  references.contractTypes,
+                                  contract.contractTypeId
+                                )}
+                                noWrap
+                              />
+                              <ReferenceBadge
+                                name={
+                                  contract.agencyName ??
+                                  t("agencyWork.internal")
+                                }
+                                color={findColor(
+                                  references.agencies,
+                                  contract.agencyId
+                                )}
+                                archivedLabel={
+                                  contract.agencyArchivedAt
+                                    ? t("ui.records.archived")
+                                    : undefined
+                                }
+                              />
+                            </div>
+                            <p className="text-muted-foreground">
+                              {formatDate(contract.startsOn)} –{" "}
+                              {contract.endsOn
+                                ? formatDate(contract.endsOn)
+                                : t("ui.employee.openEnded")}
+                            </p>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-muted-foreground">
+                        {t("ui.employee.noContracts")}
+                      </p>
                     )}
-                    noWrap
-                  />
-                  <span>
-                    {formatDate(contract.startsOn)} –{" "}
-                    {contract.endsOn
-                      ? formatDate(contract.endsOn)
-                      : t("ui.employee.openEnded")}
-                  </span>
+                  </section>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="gap-4">
+            <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-semibold">
+                {t("ui.records.drivingEligibility")}
+              </h2>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setTab("qualifications")}
+              >
+                {t("ui.employee.tabs.qualifications")}
+                <ArrowRight aria-hidden="true" />
+              </Button>
+            </CardHeader>
+            <CardContent className="@container grid gap-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-md border px-3 py-2.5">
+                <h3 className="font-medium">
+                  {t("ui.records.titles.medical")}
+                </h3>
+                <span
+                  className={
+                    medicalExpiry && medicalExpiry >= today
+                      ? "text-muted-foreground"
+                      : "text-destructive"
+                  }
+                >
+                  {requirementStatus(medicalExpiry)}
+                </span>
+              </div>
+              {allCategorySuspensions.map((item) => (
+                <div
+                  key={item.id}
+                  className="grid gap-1 rounded-md border border-destructive/25 bg-destructive/5 px-3 py-2.5"
+                >
+                  <p className="font-medium text-destructive">
+                    {t("ui.employee.drivingSuspended")} ·{" "}
+                    {t("ui.records.allCategories")}
+                  </p>
+                  <p>{item.reason}</p>
                 </div>
-              ))
-            ) : (
-              <p className="text-muted-foreground">
-                {t("ui.employee.noContracts")}
-              </p>
-            )}
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-fit"
-              onClick={() => setTab("contracts")}
-            >
-              {t("ui.employee.tabs.contracts")}
-            </Button>
-          </section>
-          <section className="grid gap-3 border-t pt-4">
-            <h2 className="text-base font-semibold">
-              {t("ui.records.drivingEligibility")}
-            </h2>
-            {allCategorySuspensions.map((item) => (
-              <p key={item.id} className="text-destructive">
-                <strong>
-                  {t("ui.employee.drivingSuspended")} ·{" "}
-                  {t("ui.records.allCategories")}
-                </strong>{" "}
-                · {item.reason}
-              </p>
-            ))}
-            {medicalNeedsAttention && (
-              <p className="text-destructive">
-                {expiryLabel(t("ui.records.titles.medical"), medicalExpiry)}
-              </p>
-            )}
-            {blockedCategories.length > 0 && (
-              <ul className="grid gap-2">
-                {blockedCategories.map((row) => {
-                  const blockers = requirements
-                    .filter(
-                      ({ expiry }) =>
-                        (expiry(row)?.getTime() ?? -Infinity) < today.getTime()
+              ))}
+              {categories.length > 0 ? (
+                <ul className="grid gap-3 @lg:grid-cols-2">
+                  {categories.map((row) => {
+                    const suspensions = profile.restrictions.filter(
+                      (item) => item.categoryId === row.id
                     )
-                    .map(({ key, expiry }) =>
-                      expiryLabel(
-                        t(`ui.employee.requirements.${key}`),
-                        expiry(row)
-                      )
+                    const statusBlocksDriving =
+                      row.assessed && employee.status !== "active"
+                    return (
+                      <li key={row.id} className="min-w-0 rounded-md border">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2.5">
+                          <CacesCategoryBadge
+                            code={row.code}
+                            label={row.label}
+                          />
+                          <Badge
+                            variant={
+                              row.suspensionReasons.length > 0 ||
+                              (row.assessed && !row.eligible)
+                                ? "destructive"
+                                : "outline"
+                            }
+                            className={
+                              row.eligible
+                                ? "rounded-sm border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                                : "rounded-sm"
+                            }
+                          >
+                            {drivingStatus(row)}
+                          </Badge>
+                        </div>
+                        <dl className="grid gap-2 px-3 py-3">
+                          {requirements.map(({ key, expiry }) => {
+                            const date = expiry(row)
+                            return (
+                              <div
+                                key={key}
+                                className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"
+                              >
+                                <dt>{t(`ui.employee.requirements.${key}`)}</dt>
+                                <dd
+                                  className={
+                                    date && date >= today
+                                      ? "text-muted-foreground"
+                                      : "text-destructive"
+                                  }
+                                >
+                                  {requirementStatus(date)}
+                                </dd>
+                              </div>
+                            )
+                          })}
+                        </dl>
+                        {(statusBlocksDriving || suspensions.length > 0) && (
+                          <ul className="grid gap-1 border-t px-3 py-2.5 text-sm text-muted-foreground">
+                            {statusBlocksDriving && (
+                              <li>
+                                {t("employees.status")} · {statusLabel}
+                              </li>
+                            )}
+                            {suspensions.map((item) => (
+                              <li key={item.id}>{item.reason}</li>
+                            ))}
+                          </ul>
+                        )}
+                      </li>
                     )
-                  if (allCategorySuspensions.length === 0)
-                    blockers.push(...row.suspensionReasons)
-                  if (row.assessed && employee.status !== "active")
-                    blockers.push(statusLabel)
-                  return (
-                    <li
-                      key={row.id}
-                      className="flex flex-wrap items-baseline gap-2"
-                    >
-                      <CacesCategoryBadge code={row.code} label={row.label} />
-                      <span className="font-medium">{drivingStatus(row)}</span>
-                      {blockers.length > 0 && (
-                        <span className="text-muted-foreground">
-                          {blockers.join(" · ")}
-                        </span>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-            {blockedCategories.length === 0 &&
-              allCategorySuspensions.length === 0 && (
+                  })}
+                </ul>
+              ) : (
                 <p className="text-muted-foreground">
-                  {categories.some((item) => item.eligible)
-                    ? t("ui.employee.eligible")
-                    : t("ui.employee.noQualifications")}
+                  {t("ui.employee.noQualifications")}
                 </p>
               )}
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-fit"
-              onClick={() => setTab("qualifications")}
-            >
-              {t("ui.employee.tabs.qualifications")}
-            </Button>
-          </section>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent
