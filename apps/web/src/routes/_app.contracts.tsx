@@ -462,6 +462,31 @@ function ContractsPage() {
     Boolean(periodFrom || periodTo)
   const columns: Array<ColumnDef<DataTableFeatures, Contract>> = [
     {
+      id: "status",
+      header: t("contracts.status"),
+      accessorFn: (contract) => t(`contracts.statuses.${contract.status}`),
+      cell: ({ row }) => {
+        const label = t(`contracts.statuses.${row.original.status}`)
+        const { icon: Icon, color } =
+          contractStatusAppearance[row.original.status]
+        return (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span
+                role="img"
+                aria-label={label}
+                tabIndex={0}
+                className="inline-flex rounded-sm align-middle focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <Icon aria-hidden="true" className={`size-4 ${color}`} />
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>{label}</TooltipContent>
+          </Tooltip>
+        )
+      },
+    },
+    {
       id: "employee",
       header: t("contracts.employee"),
       accessorFn: (contract) =>
@@ -521,31 +546,7 @@ function ContractsPage() {
         </span>
       ),
     },
-    {
-      id: "status",
-      header: t("contracts.status"),
-      accessorFn: (contract) => t(`contracts.statuses.${contract.status}`),
-      cell: ({ row }) => {
-        const label = t(`contracts.statuses.${row.original.status}`)
-        const { icon: Icon, color } =
-          contractStatusAppearance[row.original.status]
-        return (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span
-                role="img"
-                aria-label={label}
-                tabIndex={0}
-                className="inline-flex rounded-sm align-middle focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                <Icon aria-hidden="true" className={`size-4 ${color}`} />
-              </span>
-            </TooltipTrigger>
-            <TooltipContent>{label}</TooltipContent>
-          </Tooltip>
-        )
-      },
-    },
+
     {
       accessorKey: "contractReference",
       header: t("contracts.reference"),
