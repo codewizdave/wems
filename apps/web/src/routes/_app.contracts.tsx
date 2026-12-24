@@ -30,6 +30,7 @@ import type {
 } from "@/components/data-table.types"
 import { getORPCClient, initORPC } from "@/lib/orpc"
 import { EmployeeLink } from "@/components/employee-link"
+import { ReferenceBadge } from "@/components/reference-badge"
 import { endsWithin30Days, readReferenceId } from "@/lib/agency-assignments"
 
 type Employee = {
@@ -92,9 +93,9 @@ function ContractsPage() {
   const navigate = Route.useNavigate()
   const [employees, setEmployees] = useState<Array<Employee>>([])
   const [contractTypes, setContractTypes] = useState<Array<ContractType>>([])
-  const [agencies, setAgencies] = useState<Array<{ id: number; name: string }>>(
-    []
-  )
+  const [agencies, setAgencies] = useState<
+    Array<{ id: number; name: string; color?: string | null }>
+  >([])
   const [selectedAgencyId, setSelectedAgencyId] = useState("")
   const [contracts, setContracts] = useState<Array<Contract>>([])
   const [editingContract, setEditingContract] = useState<Contract | null>(null)
@@ -442,14 +443,32 @@ function ContractsPage() {
         />
       ),
     },
-    { accessorKey: "contractTypeName", header: t("contracts.contractType") },
+    {
+      accessorKey: "contractTypeName",
+      header: t("contracts.contractType"),
+      cell: ({ row }) => <ReferenceBadge name={row.original.contractTypeName} />,
+    },
     {
       accessorKey: "agencyName",
       header: t("agencyWork.agency"),
-      cell: ({ row }) =>
-        row.original.agencyName
-          ? `${row.original.agencyName}${row.original.agencyArchivedAt ? ` · ${t("ui.records.archived")}` : ""}`
-          : t("agencyWork.internal"),
+      cell: ({ row }) => {
+        const agency = agencies.find(
+          (item) => item.id === row.original.agencyId
+        )
+        return row.original.agencyName ? (
+          <ReferenceBadge
+            name={row.original.agencyName}
+            color={agency?.color ?? undefined}
+            archivedLabel={
+              row.original.agencyArchivedAt
+                ? t("ui.records.archived")
+                : undefined
+            }
+          />
+        ) : (
+          <ReferenceBadge name={t("agencyWork.internal")} />
+        )
+      },
     },
     {
       id: "period",
