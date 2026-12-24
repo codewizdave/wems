@@ -1,363 +1,797 @@
 import { useEffect, useState } from "react"
 import { Link, createFileRoute } from "@tanstack/react-router"
+import type { ColumnDef } from "@tanstack/react-table"
 import { useTranslation } from "react-i18next"
+import { ArrowLeft, Download, Pencil } from "lucide-react"
 import { Button } from "@electron-template/ui/components/button"
-import { jsPDF } from "jspdf"
-import { zipSync } from "fflate"
-import { getORPCClient, initORPC } from "@/lib/orpc"
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@electron-template/ui/components/tabs"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@electron-template/ui/components/tooltip"
+import { DataTable } from "@/components/data-table"
+import type { DataTableFeatures } from "@/components/data-table.types"
+import { CacesCategoryBadge } from "@/components/caces-category-badge"
+import { ContractStatusIcon } from "@/components/contract-status-icon"
+import { EmployeeStatusIcon } from "@/components/employee-status-icon"
+import { EmployeeFormDialog } from "@/components/employee-form-dialog"
+import { ReferenceBadge } from "@/components/reference-badge"
+import { isCurrentAssignment, readReferenceId } from "@/lib/agency-assignments"
+import {
+  downloadEmployeeDocument,
+  exportEmployeeProfile,
+  getEmployeeQualifications,
+  loadEmployeeProfile,
+} from "@/lib/employee-profile"
+import type {
+  EmployeeProfile,
+  EmployeeQualification,
+} from "@/lib/employee-profile"
 
 export const Route = createFileRoute("/_app/employees/$employeeId")({
   component: EmployeeDetailPage,
 })
 
+const tabs = [
+  "overview",
+  "contracts",
+  "qualifications",
+  "documents",
+  "history",
+] as const
+
 function EmployeeDetailPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { employeeId } = Route.useParams()
-  const id = Number(employeeId)
-  const [employee, setEmployee] = useState<{
-    id: number
-    firstName: string
-    lastName: string
-    status: string
-    employeeNumber: string | null
-    email: string | null
-    phone: string | null
-    position: string | null
-    department: string | null
-    workLocation: string | null
-    archivedAt: Date | null
-  } | null>(null)
-  const [contracts, setContracts] = useState<
-    Array<{
-      id: number
-      contractTypeName: string
-      agencyName: string | null
-      agencyArchivedAt: Date | null
-      status: string
-      startsOn: Date
-      endsOn: Date | null
-    }>
-  >([])
-  const [records, setRecords] = useState<
-    Array<{ label: string; value: string; href: string }>
-  >([])
-  const [employeeDocuments, setEmployeeDocuments] = useState<
-    Array<{ id: number; originalName: string }>
-  >([])
-  const [history, setHistory] = useState<
-    Array<{
-      id: number
-      previousStatus: string | null
-      newStatus: string | null
-      occurredAt: Date
-      details: string | null
-    }>
-  >([])
-  const [error, setError] = useState("")
+  const id = readReferenceId(employeeId)
+
+  return (
+    <main className="mx-auto grid w-full min-w-0 max-w-6xl gap-5 p-6 lg:p-8">
+      <Link
+        to="/employees"
+        className="inline-flex w-fit items-center gap-2 text-sm text-muted-foreground hover:text-foreground hover:underline"
+      >
+        <ArrowLeft aria-hidden="true" className="size-4" />
+        {t("employees.title")}
+      </Link>
+      {id === undefined ? (
+        <p role="alert">{t("ui.employee.notFound")}</p>
+      ) : (
+        <EmployeeProfileContent key={id} id={id} />
+      )}
+    </main>
+  )
+}
+
+function EmployeeProfileContent({ id }: { id: number }) {
+  const { t, i18n } = useTranslation()
+  const [profile, setProfile] = useState<EmployeeProfile | null>(null)
+  const [loadError, setLoadError] = useState<"notFound" | "loadFailed" | null>(
+    null
+  )
+  const [actionError, setActionError] = useState<
+    "exportFailed" | "downloadFailed" | null
+  >(null)
+  const [revision, setRevision] = useState(0)
+  const [editing, setEditing] = useState(false)
+  const [exporting, setExporting] = useState(false)
+  const [tab, setTab] = useState<string>("overview")
+
   useEffect(() => {
     const request = new AbortController()
-    setEmployee(null)
-    setError("")
-    void (async () => {
-      await initORPC()
-      const client = getORPCClient()
-      const [
-        current,
-        allContracts,
-        caces,
-        medical,
-        training,
-        authorizations,
-        documents,
-        eligibility,
-        statusHistory,
-      ] = await Promise.all([
-        client.getEmployee({ id }),
-        client.listContracts(),
-        client.listCaces(),
-        client.listMedicalVisits(),
-        client.listTrainings(),
-        client.listAuthorizations(),
-        client.listDocuments(),
-        client.listDrivingEligibility(),
-        client.listEmployeeStatusHistory({ id }),
-      ])
-      if (request.signal.aborted) return
-      if (!current) {
-        setError(t("ui.employee.notFound"))
-        return
-      }
-      setEmployee(current)
-      setContracts(allContracts.filter((item) => item.employeeId === id))
-      setEmployeeDocuments(
-        documents
-          .filter((item) => item.employeeId === id)
-          .map((item) => ({ id: item.id, originalName: item.originalName }))
-      )
-      setHistory(statusHistory)
-      const values: Array<{ label: string; value: string; href: string }> = [
-        ...caces
-          .filter((item) => item.employeeId === id)
-          .map((item) => ({
-            label: `CACES ${item.category}`,
-            value: `${item.validUntil.toLocaleDateString(i18n.language)} · ${eligibility.find((result) => result.employeeId === id && result.categoryId === item.categoryId)?.eligible ? t("ui.employee.eligible") : t("ui.employee.notEligible")}`,
-            href: "/caces",
-          })),
-        ...medical
-          .filter((item) => item.employeeId === id)
-          .map((item) => ({
-            label: `Medical visit · ${item.visitType}`,
-            value: `Valid until ${item.validUntil.toLocaleDateString()}`,
-            href: "/medical-visits",
-          })),
-        ...training
-          .filter((item) => item.employeeId === id)
-          .map((item) => ({
-            label: `Online training · ${item.category}`,
-            value: `Valid until ${item.validUntil.toLocaleDateString()}`,
-            href: "/online-trainings",
-          })),
-        ...authorizations
-          .filter((item) => item.employeeId === id)
-          .map((item) => ({
-            label: `Employer authorization · ${item.category}`,
-            value: `Valid until ${item.validUntil.toLocaleDateString()}`,
-            href: "/driving-authorizations",
-          })),
-        ...documents
-          .filter((item) => item.employeeId === id)
-          .map((item) => ({
-            label: item.originalName,
-            value: `${item.mimeType} · ${item.sizeBytes} bytes`,
-            href: "/documents",
-          })),
-      ]
-      setRecords(values)
-    })().catch(() => {
-      if (!request.signal.aborted) setError(t("ui.employee.loadFailed"))
-    })
-    return () => {
-      request.abort()
-    }
-  }, [id])
-  if (error)
-    return (
-      <main className="p-8">
-        <p role="alert" className="text-destructive">
-          {error}
-        </p>
-      </main>
-    )
-  if (!employee)
-    return (
-      <main className="p-8 text-muted-foreground">
+    void loadEmployeeProfile(id, request.signal)
+      .then((value) => {
+        if (request.signal.aborted) return
+        setProfile(value)
+        setLoadError(value ? null : "notFound")
+      })
+      .catch(() => {
+        if (!request.signal.aborted) setLoadError("loadFailed")
+      })
+    return () => request.abort()
+  }, [id, revision])
+
+  if (!profile) {
+    return loadError ? (
+      <p role="alert" className="text-destructive">
+        {t(`ui.employee.${loadError}`)}
+      </p>
+    ) : (
+      <p role="status" className="text-muted-foreground">
         {t("ui.employee.loading")}
-      </main>
+      </p>
     )
-  const exportFolder = async () => {
+  }
+
+  const { employee, contracts, documents, history, references } = profile
+  const { categories, medicalExpiry } = getEmployeeQualifications(profile)
+  const currentContracts = contracts
+    .filter(isCurrentAssignment)
+    .sort((a, b) => b.startsOn.getTime() - a.startsOn.getTime())
+  const current = currentContracts.at(0)
+  const today = new Date()
+  today.setUTCHours(0, 0, 0, 0)
+  const dateFormatter = new Intl.DateTimeFormat(i18n.language, {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  })
+  const formatDate = (date: Date | null) =>
+    date ? dateFormatter.format(date) : "—"
+  const statusLabel = t(`employees.statuses.${employee.status}`)
+  const assignment =
+    current?.agencyName ??
+    (current ? t("agencyWork.internal") : t("agencyWork.unassigned"))
+  const findColor = (
+    items: Array<{ id: number; color: string }>,
+    referenceId: number | null
+  ) => items.find((item) => item.id === referenceId)?.color
+
+  const requirements = [
+    {
+      key: "certificate",
+      expiry: (row: EmployeeQualification) => row.cacesExpiry,
+    },
+    {
+      key: "training",
+      expiry: (row: EmployeeQualification) => row.trainingExpiry,
+    },
+    {
+      key: "authorization",
+      expiry: (row: EmployeeQualification) => row.authorizationExpiry,
+    },
+  ] as const
+  const expiryLabel = (label: string, expiry: Date | null) => {
+    if (!expiry) return t("ui.employee.requirementMissing", { label })
+    if (expiry < today)
+      return t("ui.employee.requirementExpired", {
+        label,
+        date: formatDate(expiry),
+      })
+    return t("ui.employee.requirementValid", {
+      label,
+      date: formatDate(expiry),
+    })
+  }
+  const drivingStatus = (row: EmployeeQualification) => {
+    if (row.suspensionReasons.length > 0)
+      return t("ui.employee.drivingSuspended")
+    if (!row.assessed) return t("ui.employee.notAssessed")
+    return t(row.eligible ? "ui.employee.eligible" : "ui.employee.notEligible")
+  }
+  const categoryRequirements = (row: EmployeeQualification) =>
+    requirements.map(({ key, expiry }) =>
+      expiryLabel(t(`ui.employee.requirements.${key}`), expiry(row))
+    )
+  const expiryCandidates = [
+    ...categories
+      .filter((row) => row.assessed)
+      .flatMap((row) =>
+        requirements.map(({ key, expiry }) => ({
+          label: `${row.label} · ${t(`ui.employee.requirements.${key}`)}`,
+          date: expiry(row),
+        }))
+      ),
+    { label: t("ui.records.titles.medical"), date: medicalExpiry },
+    ...currentContracts.map((contract) => ({
+      label: contract.contractTypeName,
+      date: contract.endsOn,
+    })),
+  ]
+  const nextExpiry = expiryCandidates
+    .flatMap((item) =>
+      item.date && item.date >= today ? [{ ...item, date: item.date }] : []
+    )
+    .sort((a, b) => a.date.getTime() - b.date.getTime())
+    .at(0)
+  const medicalNeedsAttention =
+    categories.some((row) => row.assessed) &&
+    (!medicalExpiry || medicalExpiry < today)
+  const allCategorySuspensions = profile.restrictions.filter(
+    (item) => item.categoryId === null
+  )
+  const blockedCategories = categories.filter(
+    (row) => row.suspensionReasons.length > 0 || (row.assessed && !row.eligible)
+  )
+
+  const handleExport = async () => {
+    setExporting(true)
+    setActionError(null)
     try {
-      await initORPC()
-      const client = getORPCClient()
-      const pdf = new jsPDF()
-      pdf.setFontSize(18)
-      pdf.text(`${employee.firstName} ${employee.lastName}`, 18, 20)
-      pdf.setFontSize(11)
-      pdf.text(
-        `${t("employees.employeeNumber")}: ${employee.employeeNumber || "—"}`,
-        18,
-        32
-      )
-      pdf.text(
-        `${t("employees.status")}: ${t(`employees.statuses.${employee.status}`)}`,
-        18,
-        40
-      )
-      pdf.text(
-        `${t("ui.employee.position")}: ${employee.position || "—"}`,
-        18,
-        48
-      )
-      pdf.text(`Department: ${employee.department || "—"}`, 18, 56)
-      pdf.text("Contracts", 18, 70)
-      contracts.forEach((item, index) =>
-        pdf.text(
-          `${item.contractTypeName} · ${item.status} · ${item.startsOn.toLocaleDateString()}`,
-          18,
-          78 + index * 7
-        )
-      )
-      const startY = 84 + contracts.length * 7
-      pdf.text("Records", 18, startY)
-      records.forEach((item, index) =>
-        pdf.text(
-          `${item.label} · ${item.value}`.slice(0, 100),
-          18,
-          startY + 8 + index * 7
-        )
-      )
-      const files: Record<string, Uint8Array> = {
-        "employee-record.pdf": new Uint8Array(pdf.output("arraybuffer")),
-      }
-      for (const [index, document] of employeeDocuments.entries()) {
-        const downloaded = await client.downloadDocument({ id: document.id })
-        const safeName = document.originalName
-          .replaceAll("<", "_")
-          .replaceAll(">", "_")
-          .replaceAll(":", "_")
-          .replaceAll('"', "_")
-          .replaceAll("/", "_")
-          .replaceAll("\\", "_")
-          .replaceAll("|", "_")
-          .replaceAll("?", "_")
-          .replaceAll("*", "_")
-        files[`documents/${String(index + 1).padStart(3, "0")}-${safeName}`] =
-          Uint8Array.from(atob(downloaded.contentBase64), (character) =>
-            character.charCodeAt(0)
+      await exportEmployeeProfile(profile, [
+        `${t("employees.employeeNumber")}: ${employee.employeeNumber ?? "—"}`,
+        `${t("employees.status")}: ${statusLabel}`,
+        `${t("employees.position")}: ${employee.position ?? "—"}`,
+        `${t("employees.department")}: ${employee.department ?? "—"}`,
+        `${t("employees.workLocation")}: ${employee.workLocation ?? "—"}`,
+        t("ui.employee.contracts"),
+        ...contracts.map(
+          (item) =>
+            `${item.contractTypeName} · ${t(`contracts.statuses.${item.status}`)} · ${formatDate(item.startsOn)} – ${formatDate(item.terminatedOn ?? item.endsOn)}`
+        ),
+        t("ui.employee.tabs.qualifications"),
+        ...allCategorySuspensions.map(
+          (item) => `${t("ui.employee.drivingSuspended")} · ${item.reason}`
+        ),
+        expiryLabel(t("ui.records.titles.medical"), medicalExpiry),
+        ...categories.flatMap((item) => [
+          `${item.label} · ${drivingStatus(item)}`,
+          ...categoryRequirements(item),
+          ...item.suspensionReasons,
+        ]),
+        ...profile.caces.map((item) =>
+          expiryLabel(
+            `${item.category} · ${t("ui.employee.requirements.certificate")}`,
+            item.validUntil
           )
-      }
-      const archive = zipSync(files, { level: 6 })
-      const url = URL.createObjectURL(
-        new Blob([archive], { type: "application/zip" })
-      )
-      const anchor = document.createElement("a")
-      anchor.href = url
-      anchor.download = `${employee.lastName}-${employee.firstName}-employee-folder.zip`
-      anchor.click()
-      URL.revokeObjectURL(url)
+        ),
+        ...profile.medical.map((item) =>
+          expiryLabel(item.visitType, item.validUntil)
+        ),
+        ...profile.training.map((item) =>
+          expiryLabel(
+            `${item.category} · ${t("ui.employee.requirements.training")}`,
+            item.validUntil
+          )
+        ),
+        ...profile.authorizations.map((item) =>
+          expiryLabel(
+            `${item.category} · ${t("ui.employee.requirements.authorization")}`,
+            item.validUntil
+          )
+        ),
+        t("ui.employee.tabs.documents"),
+        ...documents.map((item) => item.originalName),
+      ])
     } catch {
-      setError(t("ui.employee.exportFailed"))
+      setActionError("exportFailed")
+    } finally {
+      setExporting(false)
     }
   }
-  return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6 lg:p-8">
-      <div>
-        <Link to="/employees" className="text-sm text-muted-foreground">
-          ← Employees
-        </Link>
-        <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-sm text-muted-foreground">
-              {t("ui.employee.record")}
-            </p>
-            <h1 className="text-3xl font-semibold tracking-tight">
-              {employee.firstName} {employee.lastName}
-            </h1>
+
+  const contractColumns: Array<
+    ColumnDef<DataTableFeatures, EmployeeProfile["contracts"][number]>
+  > = [
+    {
+      id: "status",
+      accessorFn: (row) => t(`contracts.statuses.${row.status}`),
+      header: t("contracts.status"),
+      cell: ({ row }) => <ContractStatusIcon status={row.original.status} />,
+    },
+    {
+      accessorKey: "contractTypeName",
+      header: t("contracts.contractType"),
+      cell: ({ row }) => (
+        <ReferenceBadge
+          name={row.original.contractTypeName}
+          color={findColor(
+            references.contractTypes,
+            row.original.contractTypeId
+          )}
+          noWrap
+        />
+      ),
+    },
+    {
+      accessorKey: "agencyName",
+      header: t("ui.employee.assignment"),
+      cell: ({ row }) => (
+        <ReferenceBadge
+          name={row.original.agencyName ?? t("agencyWork.internal")}
+          color={findColor(references.agencies, row.original.agencyId)}
+          archivedLabel={
+            row.original.agencyArchivedAt ? t("ui.records.archived") : undefined
+          }
+          noWrap
+        />
+      ),
+    },
+    {
+      accessorKey: "startsOn",
+      header: t("contracts.startsOn"),
+      cell: ({ row }) => formatDate(row.original.startsOn),
+    },
+    {
+      accessorFn: (row) => row.terminatedOn ?? row.endsOn,
+      id: "endsOn",
+      header: t("contracts.endsOn"),
+      cell: ({ row }) =>
+        row.original.terminatedOn || row.original.endsOn
+          ? formatDate(row.original.terminatedOn ?? row.original.endsOn)
+          : t("ui.employee.openEnded"),
+    },
+  ]
+  const qualificationColumns: Array<
+    ColumnDef<DataTableFeatures, EmployeeQualification>
+  > = [
+    {
+      accessorKey: "label",
+      header: t("ui.records.columns.category"),
+      cell: ({ row }) => (
+        <CacesCategoryBadge
+          code={row.original.code}
+          label={row.original.label}
+        />
+      ),
+    },
+    {
+      accessorFn: drivingStatus,
+      id: "drivingStatus",
+      header: t("ui.records.drivingEligibility"),
+      cell: ({ row }) => (
+        <div>
+          <span
+            className={
+              row.original.eligible
+                ? "font-medium text-emerald-700 dark:text-emerald-400"
+                : "font-medium"
+            }
+          >
+            {drivingStatus(row.original)}
+          </span>
+          {row.original.suspensionReasons.length > 0 && (
             <p className="text-muted-foreground">
-              {t(`employees.statuses.${employee.status}`)} ·{" "}
-              {employee.employeeNumber || t("ui.employee.noNumber")}
-              {employee.archivedAt && ` · ${t("ui.records.archived")}`}
+              {row.original.suspensionReasons.join(" · ")}
             </p>
-          </div>
-          <Button onClick={() => void exportFolder()}>
-            {t("exports.employeeFolder")}
-          </Button>
+          )}
         </div>
-      </div>
-      <section className="grid gap-3 rounded-xl border bg-card p-5 sm:grid-cols-2 lg:grid-cols-3">
-        {[
-          [t("ui.employee.email"), employee.email],
-          [t("ui.employee.phone"), employee.phone],
-          [t("ui.employee.position"), employee.position],
-          [t("ui.employee.department"), employee.department],
-          [t("ui.employee.location"), employee.workLocation],
-        ].map(([label, value]) => (
-          <div key={label}>
-            <p className="text-xs uppercase text-muted-foreground">{label}</p>
-            <p className="mt-1 text-sm">{value || "—"}</p>
+      ),
+    },
+    ...requirements.map(({ key, expiry }) => ({
+      accessorFn: expiry,
+      id: key,
+      header: t(`ui.employee.requirements.${key}`),
+      cell: ({ row }: { row: { original: EmployeeQualification } }) => {
+        const date = expiry(row.original)
+        if (!date)
+          return (
+            <span className="text-destructive">{t("ui.employee.missing")}</span>
+          )
+        return (
+          <span className={date < today ? "text-destructive" : undefined}>
+            {date < today
+              ? t("ui.employee.expiredOn", { date: formatDate(date) })
+              : formatDate(date)}
+          </span>
+        )
+      },
+    })),
+  ]
+  const documentColumns: Array<
+    ColumnDef<DataTableFeatures, EmployeeProfile["documents"][number]>
+  > = [
+    { accessorKey: "originalName", header: t("ui.records.documentName") },
+    {
+      accessorKey: "uploadedAt",
+      header: t("ui.records.uploadedAt"),
+      cell: ({ row }) => formatDate(row.original.uploadedAt),
+    },
+    {
+      id: "actions",
+      header: t("ui.records.columns.actions"),
+      enableSorting: false,
+      cell: ({ row }) => (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            setActionError(null)
+            void downloadEmployeeDocument(row.original.id).catch(() =>
+              setActionError("downloadFailed")
+            )
+          }}
+        >
+          <Download aria-hidden="true" />
+          {t("ui.records.download")}
+        </Button>
+      ),
+    },
+  ]
+
+  return (
+    <>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="break-words text-3xl font-semibold tracking-tight">
+            {employee.firstName} {employee.lastName}
+          </h1>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span
+                  role="img"
+                  tabIndex={0}
+                  aria-label={statusLabel}
+                  className="inline-flex rounded-sm"
+                >
+                  <EmployeeStatusIcon status={employee.status} />
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>{statusLabel}</TooltipContent>
+            </Tooltip>
+            <ReferenceBadge
+              name={assignment}
+              color={findColor(references.agencies, current?.agencyId ?? null)}
+              archivedLabel={
+                current?.agencyArchivedAt ? t("ui.records.archived") : undefined
+              }
+              noWrap
+            />
+            {employee.employeeNumber && (
+              <span className="text-muted-foreground">
+                {employee.employeeNumber}
+              </span>
+            )}
+            {employee.archivedAt && (
+              <span className="font-medium text-muted-foreground">
+                {t("ui.records.archived")}
+              </span>
+            )}
           </div>
-        ))}
-      </section>
-      <section className="overflow-hidden rounded-xl border bg-card">
-        <header className="border-b px-5 py-4 font-medium">
-          {t("ui.employee.statusHistory")}
-        </header>
-        {history.length ? (
-          <ol className="divide-y">
-            {history.map((entry) => (
-              <li key={entry.id} className="px-5 py-3 text-sm">
-                <p>
-                  {entry.previousStatus ?? t("ui.employee.createdStatus")} →{" "}
-                  {entry.newStatus ?? "—"}
-                </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            disabled={exporting}
+            onClick={() => void handleExport()}
+          >
+            <Download aria-hidden="true" />
+            {exporting ? t("common.loading") : t("ui.employee.export")}
+          </Button>
+          {!employee.archivedAt && (
+            <Button onClick={() => setEditing(true)}>
+              <Pencil aria-hidden="true" />
+              {t("common.edit")}
+            </Button>
+          )}
+        </div>
+      </header>
+
+      {(loadError || actionError) && (
+        <p role="alert" className="text-sm text-destructive">
+          {t(`ui.employee.${actionError ?? loadError}`)}
+        </p>
+      )}
+
+      <EmployeeFormDialog
+        open={editing}
+        editingEmployee={employee}
+        referenceData={references}
+        onOpenChange={setEditing}
+        onSaved={() => {
+          setLoadError(null)
+          setRevision((value) => value + 1)
+        }}
+      />
+
+      <Tabs
+        value={tab}
+        onValueChange={setTab}
+        className="flex w-full min-w-0 flex-col gap-5"
+      >
+        <div className="overflow-x-auto border-b pb-1">
+          <TabsList variant="line" aria-label={t("ui.employee.record")}>
+            {tabs.map((name) => (
+              <TabsTrigger
+                key={name}
+                value={name}
+                className="data-[state=active]:text-foreground data-[state=active]:after:inset-x-0 data-[state=active]:after:-bottom-1 data-[state=active]:after:h-0.5 data-[state=active]:after:opacity-100"
+              >
+                {t(`ui.employee.tabs.${name}`)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
+        <TabsContent
+          value="overview"
+          className="grid gap-6 data-[state=inactive]:hidden"
+        >
+          <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+            {(
+              [
+                [
+                  "position",
+                  employee.position,
+                  findColor(references.positions, employee.positionId),
+                ],
+                [
+                  "department",
+                  employee.department,
+                  findColor(references.departments, employee.departmentId),
+                ],
+                [
+                  "location",
+                  employee.workLocation,
+                  findColor(references.workLocations, employee.workLocationId),
+                ],
+              ] as const
+            ).map(([label, name, color]) => (
+              <div key={label}>
+                <dt className="mb-1.5 text-muted-foreground">
+                  {t(`ui.employee.${label}`)}
+                </dt>
+                <dd>
+                  <ReferenceBadge name={name} color={color} />
+                </dd>
+              </div>
+            ))}
+            <div className="min-w-0">
+              <dt className="mb-1 text-muted-foreground">
+                {t("employees.email")}
+              </dt>
+              <dd className="break-words">{employee.email ?? "—"}</dd>
+            </div>
+            <div>
+              <dt className="mb-1 text-muted-foreground">
+                {t("employees.phone")}
+              </dt>
+              <dd>{employee.phone ?? "—"}</dd>
+            </div>
+            <div>
+              <dt className="mb-1 text-muted-foreground">
+                {t("employees.hiredOn")}
+              </dt>
+              <dd>{formatDate(employee.hiredOn)}</dd>
+            </div>
+          </dl>
+
+          <div className="grid gap-5 md:grid-cols-2">
+            <section className="grid content-start gap-3 border-t pt-4">
+              <h2 className="text-base font-semibold">
+                {t("ui.employee.currentContract")}
+              </h2>
+              {currentContracts.length ? (
+                currentContracts.map((contract) => (
+                  <div
+                    key={contract.id}
+                    className="flex flex-wrap items-center gap-2"
+                  >
+                    <ReferenceBadge
+                      name={contract.contractTypeName}
+                      color={findColor(
+                        references.contractTypes,
+                        contract.contractTypeId
+                      )}
+                      noWrap
+                    />
+                    <span>
+                      {formatDate(contract.startsOn)} –{" "}
+                      {contract.endsOn
+                        ? formatDate(contract.endsOn)
+                        : t("ui.employee.openEnded")}
+                    </span>
+                  </div>
+                ))
+              ) : (
                 <p className="text-muted-foreground">
-                  {new Intl.DateTimeFormat(i18n.language, {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  }).format(entry.occurredAt)}{" "}
-                  {entry.details ?? ""}
+                  {t("ui.employee.noContracts")}
                 </p>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="px-5 py-4 text-sm text-muted-foreground">
-            {t("ui.employee.noHistory")}
-          </p>
-        )}
-      </section>
-      <section className="overflow-hidden rounded-xl border bg-card">
-        <header className="border-b px-5 py-4 font-medium">
-          {t("ui.employee.contracts")}
-        </header>
-        {contracts.length ? (
-          <div className="divide-y">
-            {contracts.map((item) => (
-              <div
-                className="flex items-center justify-between gap-3 px-5 py-3 text-sm"
-                key={item.id}
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-fit"
+                onClick={() => setTab("contracts")}
               >
-                <span>
-                  {item.contractTypeName} · {item.status}
-                  {" · "}
-                  {item.agencyName ?? t("agencyWork.internal")}
-                  {item.agencyArchivedAt && ` · ${t("ui.records.archived")}`}
-                </span>
-                <span className="text-muted-foreground">
-                  {item.startsOn.toLocaleDateString()} –{" "}
-                  {item.endsOn?.toLocaleDateString() ??
-                    t("ui.employee.openEnded")}
-                </span>
-              </div>
-            ))}
+                {t("ui.employee.tabs.contracts")}
+              </Button>
+            </section>
+            <section className="grid content-start gap-3 border-t pt-4">
+              <h2 className="text-base font-semibold">
+                {t("ui.employee.nextExpiry")}
+              </h2>
+              {nextExpiry ? (
+                <p>
+                  {nextExpiry.label} · {formatDate(nextExpiry.date)}
+                </p>
+              ) : (
+                <p className="text-muted-foreground">
+                  {t("ui.employee.noUpcomingExpiry")}
+                </p>
+              )}
+            </section>
           </div>
-        ) : (
-          <p className="px-5 py-4 text-sm text-muted-foreground">
-            {t("ui.employee.noContracts")}
-          </p>
-        )}
-        <div className="border-t px-5 py-3">
-          <Button asChild size="sm" variant="outline">
-            <Link to="/contracts">{t("ui.employee.manageContracts")}</Link>
+          <section className="grid gap-3 border-t pt-4">
+            <h2 className="text-base font-semibold">
+              {t("ui.records.drivingEligibility")}
+            </h2>
+            {allCategorySuspensions.map((item) => (
+              <p key={item.id} className="text-destructive">
+                <strong>
+                  {t("ui.employee.drivingSuspended")} ·{" "}
+                  {t("ui.records.allCategories")}
+                </strong>{" "}
+                · {item.reason}
+              </p>
+            ))}
+            {medicalNeedsAttention && (
+              <p className="text-destructive">
+                {expiryLabel(t("ui.records.titles.medical"), medicalExpiry)}
+              </p>
+            )}
+            {blockedCategories.length > 0 && (
+              <ul className="grid gap-2">
+                {blockedCategories.map((row) => {
+                  const blockers = requirements
+                    .filter(
+                      ({ expiry }) =>
+                        (expiry(row)?.getTime() ?? -Infinity) < today.getTime()
+                    )
+                    .map(({ key, expiry }) =>
+                      expiryLabel(
+                        t(`ui.employee.requirements.${key}`),
+                        expiry(row)
+                      )
+                    )
+                  if (allCategorySuspensions.length === 0)
+                    blockers.push(...row.suspensionReasons)
+                  if (row.assessed && employee.status !== "active")
+                    blockers.push(statusLabel)
+                  return (
+                    <li
+                      key={row.id}
+                      className="flex flex-wrap items-baseline gap-2"
+                    >
+                      <CacesCategoryBadge code={row.code} label={row.label} />
+                      <span className="font-medium">{drivingStatus(row)}</span>
+                      {blockers.length > 0 && (
+                        <span className="text-muted-foreground">
+                          {blockers.join(" · ")}
+                        </span>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+            {blockedCategories.length === 0 &&
+              allCategorySuspensions.length === 0 && (
+                <p className="text-muted-foreground">
+                  {categories.some((item) => item.eligible)
+                    ? t("ui.employee.eligible")
+                    : t("ui.employee.noQualifications")}
+                </p>
+              )}
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-fit"
+              onClick={() => setTab("qualifications")}
+            >
+              {t("ui.employee.tabs.qualifications")}
+            </Button>
+          </section>
+        </TabsContent>
+
+        <TabsContent
+          value="contracts"
+          className="grid min-w-0 gap-3 data-[state=inactive]:hidden"
+        >
+          <Button asChild size="sm" variant="outline" className="w-fit">
+            <Link to="/contracts" search={{ employeeId: id }}>
+              {t("ui.employee.manageContracts")}
+            </Link>
           </Button>
-        </div>
-      </section>
-      <section className="overflow-hidden rounded-xl border bg-card">
-        <header className="border-b px-5 py-4 font-medium">
-          {t("ui.employee.records")}
-        </header>
-        {records.length ? (
-          <div className="divide-y">
-            {records.map((item, index) => (
-              <div
-                key={`${item.href}-${index}`}
-                className="flex items-center justify-between gap-3 px-5 py-3 text-sm"
+          <DataTable
+            columns={contractColumns}
+            data={contracts}
+            emptyMessage={t("ui.employee.noContractHistory")}
+          />
+        </TabsContent>
+
+        <TabsContent
+          value="qualifications"
+          className="grid min-w-0 gap-4 data-[state=inactive]:hidden"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold">
+                {t("ui.records.titles.medical")}
+              </h2>
+              <p
+                className={
+                  medicalExpiry && medicalExpiry >= today
+                    ? "text-muted-foreground"
+                    : "text-destructive"
+                }
               >
-                <div>
-                  <p className="font-medium">{item.label}</p>
-                  <p className="text-muted-foreground">{item.value}</p>
-                </div>
-                <Button asChild size="sm" variant="ghost">
-                  <Link to={item.href}>{t("ui.employee.open")}</Link>
-                </Button>
-              </div>
-            ))}
+                {expiryLabel(
+                  t("ui.employee.requirements.medical"),
+                  medicalExpiry
+                )}
+              </p>
+            </div>
+            <Button asChild size="sm" variant="outline">
+              <Link to="/medical-visits" search={{ employeeId: id }}>
+                {t("ui.records.titles.medical")}
+              </Link>
+            </Button>
           </div>
-        ) : (
-          <p className="px-5 py-4 text-sm text-muted-foreground">
-            {t("ui.employee.empty")}
-          </p>
-        )}
-      </section>
-    </main>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild size="sm" variant="outline">
+              <Link to="/caces" search={{ employeeId: id }}>
+                {t("ui.records.titles.caces")}
+              </Link>
+            </Button>
+            <Button asChild size="sm" variant="outline">
+              <Link to="/online-trainings" search={{ employeeId: id }}>
+                {t("ui.records.titles.trainings")}
+              </Link>
+            </Button>
+            <Button asChild size="sm" variant="outline">
+              <Link to="/driving-authorizations" search={{ employeeId: id }}>
+                {t("ui.records.titles.authorizations")}
+              </Link>
+            </Button>
+          </div>
+          <DataTable
+            columns={qualificationColumns}
+            data={categories}
+            emptyMessage={t("ui.employee.noQualifications")}
+          />
+        </TabsContent>
+
+        <TabsContent
+          value="documents"
+          className="grid min-w-0 gap-3 data-[state=inactive]:hidden"
+        >
+          <Button asChild size="sm" variant="outline" className="w-fit">
+            <Link to="/documents" search={{ employeeId: id }}>
+              {t("ui.employee.manageDocuments")}
+            </Link>
+          </Button>
+          <DataTable
+            columns={documentColumns}
+            data={documents}
+            emptyMessage={t("ui.records.empty")}
+          />
+        </TabsContent>
+
+        <TabsContent value="history">
+          {history.length ? (
+            <ol className="ml-2 grid gap-5 border-l pl-5">
+              {[...history].reverse().map((entry) => (
+                <li
+                  key={entry.id}
+                  className="relative grid gap-1 before:absolute before:-left-[25px] before:top-1.5 before:size-2 before:rounded-full before:bg-muted-foreground"
+                >
+                  <time
+                    className="text-muted-foreground"
+                    dateTime={entry.occurredAt.toISOString()}
+                  >
+                    {new Intl.DateTimeFormat(i18n.language, {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    }).format(entry.occurredAt)}
+                  </time>
+                  <p className="font-medium">
+                    {entry.eventType === "archived"
+                      ? t("ui.employee.historyArchived")
+                      : entry.eventType === "restored"
+                        ? t("ui.employee.historyRestored")
+                        : entry.previousStatus && entry.newStatus
+                          ? `${t(`employees.statuses.${entry.previousStatus}`)} → ${t(`employees.statuses.${entry.newStatus}`)}`
+                          : t("ui.employee.createdStatus")}
+                  </p>
+                  {entry.details && entry.eventType === "status_changed" && (
+                    <p className="text-muted-foreground">{entry.details}</p>
+                  )}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="text-muted-foreground">
+              {t("ui.employee.noHistory")}
+            </p>
+          )}
+        </TabsContent>
+      </Tabs>
+    </>
   )
 }

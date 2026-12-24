@@ -459,6 +459,38 @@
       "fileTypes": "Archivo (PDF, JPG, PNG, DOCX, XLSX; máximo 25 MB)"
     },
     "employee": {
+      "export": "Exportar expediente",
+      "assignment": "Asignación actual",
+      "currentContract": "Contratos vigentes",
+      "nextExpiry": "Próximo vencimiento",
+      "noUpcomingExpiry": "No hay vencimientos próximos.",
+      "noContractHistory": "No hay contratos registrados.",
+      "noQualifications": "No hay cualificaciones de conducción registradas.",
+      "drivingSuspended": "Conducción suspendida",
+      "notAssessed": "Aptitud no disponible",
+      "manageDocuments": "Gestionar documentos",
+      "downloadFailed": "No se pudo descargar el documento.",
+      "missing": "Falta",
+      "expiredOn": "Caducó el {{date}}",
+      "requirementMissing": "Falta: {{label}}",
+      "requirementExpired": "{{label}}: caducó el {{date}}",
+      "requirementValid": "{{label}}: válido hasta el {{date}}",
+      "scopedEmployee": "Empleado",
+      "historyArchived": "Empleado archivado",
+      "historyRestored": "Empleado restaurado",
+      "tabs": {
+        "overview": "Resumen",
+        "contracts": "Contratos",
+        "qualifications": "Cualificaciones",
+        "documents": "Documentos",
+        "history": "Historial"
+      },
+      "requirements": {
+        "certificate": "Certificado CACES",
+        "training": "Formación en línea",
+        "authorization": "Autorización del empleador",
+        "medical": "Aptitud médica"
+      },
       "notFound": "Empleado no encontrado",
       "eligible": "Autorizado para conducir",
       "notEligible": "No autorizado para conducir",

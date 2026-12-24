@@ -3,14 +3,7 @@ import { useEffect, useState } from "react"
 import { createFileRoute } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
 import { useTranslation } from "react-i18next"
-import {
-  CalendarClock,
-  CircleCheck,
-  CircleDashed,
-  CircleMinus,
-  History,
-  Pencil,
-} from "lucide-react"
+import { CalendarClock, CircleCheck, History, Pencil } from "lucide-react"
 import { Button } from "@electron-template/ui/components/button"
 import { Input } from "@electron-template/ui/components/input"
 import {
@@ -21,11 +14,8 @@ import {
   DialogTitle,
 } from "@electron-template/ui/components/dialog"
 import { DropdownMenuItem } from "@electron-template/ui/components/dropdown-menu"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@electron-template/ui/components/tooltip"
+import { ContractStatusIcon } from "@/components/contract-status-icon"
+import type { ContractStatus } from "@/components/contract-status-icon"
 import {
   DataTable,
   DataTableCard,
@@ -57,25 +47,6 @@ type ContractType = {
   color: string
   isFixedTerm: boolean
 }
-type ContractStatus =
-  | "draft"
-  | "scheduled"
-  | "active"
-  | "completed"
-  | "terminated_early"
-const contractStatusAppearance = {
-  draft: { icon: CircleDashed, color: "text-slate-500 dark:text-slate-400" },
-  scheduled: {
-    icon: CalendarClock,
-    color: "text-blue-600 dark:text-blue-400",
-  },
-  active: { icon: CircleCheck, color: "text-emerald-600 dark:text-emerald-400" },
-  completed: { icon: CircleCheck, color: "text-slate-500 dark:text-slate-400" },
-  terminated_early: {
-    icon: CircleMinus,
-    color: "text-red-600 dark:text-red-400",
-  },
-}
 type Contract = {
   id: number
   employeeId: number
@@ -106,10 +77,12 @@ export const Route = createFileRoute("/_app/contracts")({
   validateSearch: (
     search: Record<string, unknown>
   ): {
+    employeeId?: number
     agencyId?: number
     endsSoon?: boolean
     activeTypeId?: number
   } => ({
+    employeeId: readReferenceId(search.employeeId),
     agencyId: readReferenceId(search.agencyId),
     endsSoon: search.endsSoon === true ? true : undefined,
     activeTypeId: readReferenceId(search.activeTypeId),
@@ -119,7 +92,7 @@ export const Route = createFileRoute("/_app/contracts")({
 
 function ContractsPage() {
   const { t, i18n } = useTranslation()
-  const { agencyId, endsSoon, activeTypeId } = Route.useSearch()
+  const { employeeId, agencyId, endsSoon, activeTypeId } = Route.useSearch()
   const navigate = Route.useNavigate()
   const [employees, setEmployees] = useState<Array<Employee>>([])
   const [contractTypes, setContractTypes] = useState<Array<ContractType>>([])
@@ -429,6 +402,8 @@ function ContractsPage() {
     label: t(`contracts.statuses.${status}`),
   }))
   const filteredContracts = contracts.filter((contract) => {
+    if (employeeId !== undefined && contract.employeeId !== employeeId)
+      return false
     if (
       activeTypeId !== undefined &&
       (contract.contractTypeId !== activeTypeId || contract.status !== "active")
@@ -453,6 +428,7 @@ function ContractsPage() {
   })
   const hasContractFilters =
     activeTypeId !== undefined ||
+    employeeId !== undefined ||
     agencyId !== undefined ||
     Boolean(endsSoon) ||
     Boolean(query.trim()) ||
@@ -465,26 +441,7 @@ function ContractsPage() {
       id: "status",
       header: t("contracts.status"),
       accessorFn: (contract) => t(`contracts.statuses.${contract.status}`),
-      cell: ({ row }) => {
-        const label = t(`contracts.statuses.${row.original.status}`)
-        const { icon: Icon, color } =
-          contractStatusAppearance[row.original.status]
-        return (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span
-                role="img"
-                aria-label={label}
-                tabIndex={0}
-                className="inline-flex rounded-sm align-middle focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                <Icon aria-hidden="true" className={`size-4 ${color}`} />
-              </span>
-            </TooltipTrigger>
-            <TooltipContent>{label}</TooltipContent>
-          </Tooltip>
-        )
-      },
+      cell: ({ row }) => <ContractStatusIcon status={row.original.status} />,
     },
     {
       id: "employee",
@@ -546,7 +503,6 @@ function ContractsPage() {
         </span>
       ),
     },
-
     {
       id: "actions",
       header: t("contracts.actions"),
@@ -695,15 +651,23 @@ function ContractsPage() {
           </>
         }
       >
-        <DataTableMultiSelectFilter
-          label={t("contracts.employee")}
-          searchPlaceholder={t("common.filterSearch")}
-          emptyMessage={t("common.noFilterOptions")}
-          clearLabel={t("common.clearFilters")}
-          options={employeeOptions}
-          value={employeeFilters}
-          onChange={setEmployeeFilters}
-        />
+        {employeeId === undefined ? (
+          <DataTableMultiSelectFilter
+            label={t("contracts.employee")}
+            searchPlaceholder={t("common.filterSearch")}
+            emptyMessage={t("common.noFilterOptions")}
+            clearLabel={t("common.clearFilters")}
+            options={employeeOptions}
+            value={employeeFilters}
+            onChange={setEmployeeFilters}
+          />
+        ) : (
+          <span className="self-center text-sm text-muted-foreground">
+            {employeeOptions.find(
+              (option) => option.value === String(employeeId)
+            )?.label ?? t("ui.employee.scopedEmployee")}
+          </span>
+        )}
         <DataTableMultiSelectFilter
           label={t("contracts.contractType")}
           searchPlaceholder={t("common.filterSearch")}
@@ -835,9 +799,9 @@ function ContractsPage() {
                   <select
                     name="employeeId"
                     required
-                    defaultValue={
-                      editingContract ? String(editingContract.employeeId) : ""
-                    }
+                    defaultValue={String(
+                      editingContract?.employeeId ?? employeeId ?? ""
+                    )}
                     className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                   >
                     <option value="" disabled>

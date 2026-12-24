@@ -459,6 +459,38 @@
       "fileTypes": "File (PDF, JPG, PNG, DOCX, XLSX; 25 MB maximum)"
     },
     "employee": {
+      "export": "Export employee file",
+      "assignment": "Current assignment",
+      "currentContract": "Current contracts",
+      "nextExpiry": "Next expiry",
+      "noUpcomingExpiry": "No upcoming expiry.",
+      "noContractHistory": "No contracts recorded.",
+      "noQualifications": "No driving qualifications recorded.",
+      "drivingSuspended": "Driving suspended",
+      "notAssessed": "Eligibility unavailable",
+      "manageDocuments": "Manage documents",
+      "downloadFailed": "Could not download the document.",
+      "missing": "Missing",
+      "expiredOn": "Expired on {{date}}",
+      "requirementMissing": "{{label}} missing",
+      "requirementExpired": "{{label}} expired on {{date}}",
+      "requirementValid": "{{label}} valid until {{date}}",
+      "scopedEmployee": "Employee",
+      "historyArchived": "Employee archived",
+      "historyRestored": "Employee restored",
+      "tabs": {
+        "overview": "Overview",
+        "contracts": "Contracts",
+        "qualifications": "Qualifications",
+        "documents": "Documents",
+        "history": "History"
+      },
+      "requirements": {
+        "certificate": "CACES certificate",
+        "training": "Online training",
+        "authorization": "Employer authorization",
+        "medical": "Medical fitness"
+      },
       "notFound": "Employee not found",
       "eligible": "Authorized to drive",
       "notEligible": "Not authorized to drive",

@@ -460,6 +460,38 @@
       "archiveConfirm": "Archiver {{category}} pour {{employee}} ?"
     },
     "employee": {
+      "export": "Exporter le dossier",
+      "assignment": "Affectation actuelle",
+      "currentContract": "Contrats en cours",
+      "nextExpiry": "Prochaine échéance",
+      "noUpcomingExpiry": "Aucune échéance à venir.",
+      "noContractHistory": "Aucun contrat enregistré.",
+      "noQualifications": "Aucune qualification de conduite enregistrée.",
+      "drivingSuspended": "Conduite suspendue",
+      "notAssessed": "Aptitude non évaluée",
+      "manageDocuments": "Gérer les documents",
+      "downloadFailed": "Impossible de télécharger le document.",
+      "missing": "Manquant",
+      "expiredOn": "Expiration le {{date}}",
+      "requirementMissing": "{{label}} : pièce manquante",
+      "requirementExpired": "{{label}} : expiration le {{date}}",
+      "requirementValid": "{{label}} : valide jusqu’au {{date}}",
+      "scopedEmployee": "Salarié",
+      "historyArchived": "Salarié archivé",
+      "historyRestored": "Salarié restauré",
+      "tabs": {
+        "overview": "Vue d’ensemble",
+        "contracts": "Contrats",
+        "qualifications": "Qualifications",
+        "documents": "Documents",
+        "history": "Historique"
+      },
+      "requirements": {
+        "certificate": "Certificat CACES",
+        "training": "Formation en ligne",
+        "authorization": "Autorisation de l’employeur",
+        "medical": "Aptitude médicale"
+      },
       "notFound": "Salarié introuvable",
       "eligible": "Autorisé à conduire",
       "notEligible": "Non autorisé à conduire",

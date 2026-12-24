@@ -1,25 +1,10 @@
-import type { FormEvent } from "react"
 import { useEffect, useMemo, useState } from "react"
 import { Outlet, createFileRoute, useRouterState } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
 import { useTranslation } from "react-i18next"
-import {
-  CircleCheck,
-  CircleMinus,
-  CirclePause,
-  LogOut,
-  Pencil,
-  UserRoundCog,
-} from "lucide-react"
+import { Pencil, UserRoundCog } from "lucide-react"
 import { Button } from "@electron-template/ui/components/button"
 import { Input } from "@electron-template/ui/components/input"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@electron-template/ui/components/dialog"
 import {
   DropdownMenuItem,
   DropdownMenuRadioGroup,
@@ -53,41 +38,15 @@ import { EmployeeLink } from "@/components/employee-link"
 import { isCurrentAssignment, readReferenceId } from "@/lib/agency-assignments"
 import { getORPCClient, initORPC } from "@/lib/orpc"
 
-const employeeStatuses = [
-  "active",
-  "on_leave",
-  "suspended",
-  "departed",
-] as const
-type EmployeeStatus = (typeof employeeStatuses)[number]
+import {
+  EmployeeStatusIcon,
+  employeeStatuses,
+} from "@/components/employee-status-icon"
+import type { EmployeeStatus } from "@/components/employee-status-icon"
+import { EmployeeFormDialog } from "@/components/employee-form-dialog"
+import type { Employee } from "@/components/employee-form-dialog"
 
-const employeeStatusAppearance = {
-  active: {
-    icon: CircleCheck,
-    color: "text-emerald-600 dark:text-emerald-400",
-  },
-  on_leave: { icon: CirclePause, color: "text-amber-600 dark:text-amber-400" },
-  suspended: { icon: CircleMinus, color: "text-red-600 dark:text-red-400" },
-  departed: { icon: LogOut, color: "text-slate-500 dark:text-slate-400" },
-}
 type ColoredReference = { id: number; name: string; color: string }
-
-type Employee = {
-  id: number
-  employeeNumber: string | null
-  firstName: string
-  lastName: string
-  email: string | null
-  phone: string | null
-  status: EmployeeStatus
-  positionId: number | null
-  departmentId: number | null
-  workLocationId: number | null
-  position: string | null
-  department: string | null
-  workLocation: string | null
-  hiredOn: Date | null
-}
 
 export const Route = createFileRoute("/_app/employees")({
   validateSearch: (
@@ -131,7 +90,6 @@ function EmployeesPage() {
   >([])
   const [engagementFilters, setEngagementFilters] = useState<Array<string>>([])
   const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
   const [query, setQuery] = useState("")
   const [positionFilters, setPositionFilters] = useState<Array<string>>([])
   const [departmentFilters, setDepartmentFilters] = useState<Array<string>>([])
@@ -178,52 +136,6 @@ function EmployeesPage() {
     if (isEmployeeDetailRoute) return
     void loadEmployees()
   }, [isEmployeeDetailRoute])
-
-  const handleCreate = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const form = event.currentTarget
-    const data = new FormData(form)
-    setSaving(true)
-    setError("")
-    try {
-      await initORPC()
-      const client = getORPCClient()
-      const input = {
-        employeeNumber: optionalValue(data, "employeeNumber"),
-        firstName: String(data.get("firstName") ?? "").trim(),
-        lastName: String(data.get("lastName") ?? "").trim(),
-        email: optionalValue(data, "email"),
-        phone: optionalValue(data, "phone"),
-        positionId: optionalId(data, "positionId"),
-        departmentId: optionalId(data, "departmentId"),
-        workLocationId: optionalId(data, "workLocationId"),
-        hiredOn: optionalValue(data, "hiredOn"),
-      }
-      if (editingEmployee) {
-        await client.updateEmployee({
-          ...input,
-          id: editingEmployee.id,
-          status: editingEmployee.status,
-          positionId: input.positionId ?? null,
-          departmentId: input.departmentId ?? null,
-          workLocationId: input.workLocationId ?? null,
-        })
-      } else {
-        await client.createEmployee({
-          ...input,
-          status: parseEmployeeStatus(data.get("status")),
-        })
-      }
-      form.reset()
-      setEditingEmployee(null)
-      setDialogOpen(false)
-      await loadEmployees()
-    } catch {
-      setError(t("employees.saveFailed"))
-    } finally {
-      setSaving(false)
-    }
-  }
 
   const changeStatus = async (employeeId: number, status: EmployeeStatus) => {
     setError("")
@@ -653,149 +565,16 @@ function EmployeesPage() {
             />
           )}
         </DataTableToolbar>
-        <Dialog
+        <EmployeeFormDialog
+          editingEmployee={editingEmployee}
           open={dialogOpen}
           onOpenChange={(open) => {
             setDialogOpen(open)
             if (!open) setEditingEmployee(null)
           }}
-        >
-          <DialogContent className="max-w-3xl">
-            <DialogHeader>
-              <DialogTitle>
-                {editingEmployee ? t("common.edit") : t("employees.addTitle")}
-              </DialogTitle>
-              <DialogDescription>
-                {t("employees.requiredHint")}
-              </DialogDescription>
-            </DialogHeader>
-            {error && (
-              <p role="alert" className="text-sm text-destructive">
-                {error}
-              </p>
-            )}
-            <section className="rounded-xl border bg-card p-5 shadow-sm">
-              <div className="mb-5">
-                <h2 className="text-lg font-medium">
-                  {t("employees.addTitle")}
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                  {t("employees.requiredHint")}
-                </p>
-              </div>
-              <form
-                className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                onSubmit={handleCreate}
-              >
-                <Field label={t("employees.firstName")} required>
-                  <Input
-                    name="firstName"
-                    autoComplete="given-name"
-                    defaultValue={editingEmployee?.firstName ?? ""}
-                    required
-                  />
-                </Field>
-                <Field label={t("employees.lastName")} required>
-                  <Input
-                    name="lastName"
-                    autoComplete="family-name"
-                    defaultValue={editingEmployee?.lastName ?? ""}
-                    required
-                  />
-                </Field>
-                <Field label={t("employees.employeeNumber")}>
-                  <Input
-                    name="employeeNumber"
-                    defaultValue={editingEmployee?.employeeNumber ?? ""}
-                  />
-                </Field>
-                <Field label={t("employees.email")}>
-                  <Input
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    defaultValue={editingEmployee?.email ?? ""}
-                  />
-                </Field>
-                <Field label={t("employees.phone")}>
-                  <Input
-                    name="phone"
-                    type="tel"
-                    autoComplete="tel"
-                    defaultValue={editingEmployee?.phone ?? ""}
-                  />
-                </Field>
-                <Field label={t("employees.hiredOn")}>
-                  <Input
-                    name="hiredOn"
-                    type="date"
-                    defaultValue={
-                      editingEmployee?.hiredOn?.toISOString().slice(0, 10) ?? ""
-                    }
-                  />
-                </Field>
-                <Field label={t("employees.position")}>
-                  <ReferenceSelect
-                    name="positionId"
-                    items={referenceData.positions}
-                    selectedId={editingEmployee?.positionId ?? null}
-                    selectedLabel={editingEmployee?.position ?? null}
-                    archivedReferenceLabel={t("ui.records.archivedReference")}
-                    archivedLabel={t("ui.records.archived")}
-                  />
-                </Field>
-                <Field label={t("employees.department")}>
-                  <ReferenceSelect
-                    name="departmentId"
-                    items={referenceData.departments}
-                    selectedId={editingEmployee?.departmentId ?? null}
-                    selectedLabel={editingEmployee?.department ?? null}
-                    archivedReferenceLabel={t("ui.records.archivedReference")}
-                    archivedLabel={t("ui.records.archived")}
-                  />
-                </Field>
-                <Field label={t("employees.workLocation")}>
-                  <ReferenceSelect
-                    name="workLocationId"
-                    items={referenceData.workLocations}
-                    selectedId={editingEmployee?.workLocationId ?? null}
-                    selectedLabel={editingEmployee?.workLocation ?? null}
-                    archivedReferenceLabel={t("ui.records.archivedReference")}
-                    archivedLabel={t("ui.records.archived")}
-                  />
-                </Field>
-                {!editingEmployee && (
-                  <Field label={t("employees.status")}>
-                    <select
-                      name="status"
-                      defaultValue="active"
-                      className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                    >
-                      {employeeStatuses.map((status) => (
-                        <option key={status} value={status}>
-                          {t(`employees.statuses.${status}`)}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                )}
-                <div className="flex items-end sm:col-span-2 lg:col-span-3">
-                  {error && (
-                    <p
-                      role="alert"
-                      className="text-sm text-destructive sm:col-span-2 lg:col-span-3"
-                    >
-                      {error}
-                    </p>
-                  )}
-                  <Button type="submit" disabled={saving}>
-                    {saving ? t("common.saving") : t("employees.add")}
-                  </Button>
-                </div>
-              </form>
-            </section>
-          </DialogContent>
-        </Dialog>
+          onSaved={() => void loadEmployees()}
+          referenceData={referenceData}
+        />
 
         {loading ? (
           <DataTableCard>
@@ -830,87 +609,4 @@ function EmployeesPage() {
       <Outlet />
     </>
   )
-}
-
-function EmployeeStatusIcon({ status }: { status: EmployeeStatus }) {
-  const { icon: Icon, color } = employeeStatusAppearance[status]
-  return <Icon aria-hidden="true" className={`size-4 ${color}`} />
-}
-
-function Field({
-  label,
-  required,
-  children,
-}: {
-  label: string
-  required?: boolean
-  children: React.ReactNode
-}) {
-  return (
-    <label className="grid gap-1.5 text-sm">
-      <span className="font-medium">
-        {label}
-        {required && <span className="ml-1 text-destructive">*</span>}
-      </span>
-      {children}
-    </label>
-  )
-}
-
-function optionalValue(data: FormData, key: string) {
-  const value = String(data.get(key) ?? "").trim()
-  return value || undefined
-}
-
-function optionalId(data: FormData, key: string) {
-  const value = String(data.get(key) ?? "")
-  return value ? Number(value) : null
-}
-
-function ReferenceSelect({
-  name,
-  items,
-  selectedId,
-  selectedLabel,
-  archivedReferenceLabel,
-  archivedLabel,
-}: {
-  name: string
-  items: Array<{ id: number; name: string }>
-  selectedId: number | null
-  selectedLabel: string | null
-  archivedReferenceLabel: string
-  archivedLabel: string
-}) {
-  return (
-    <select
-      name={name}
-      defaultValue={selectedId === null ? "" : String(selectedId)}
-      className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-    >
-      <option value="">—</option>
-      {selectedId !== null && !items.some((item) => item.id === selectedId) && (
-        <option value={selectedId}>
-          {selectedLabel ?? archivedReferenceLabel} ({archivedLabel})
-        </option>
-      )}
-      {items.map((item) => (
-        <option key={item.id} value={item.id}>
-          {item.name}
-        </option>
-      ))}
-    </select>
-  )
-}
-
-function parseEmployeeStatus(value: FormDataEntryValue | null): EmployeeStatus {
-  switch (value) {
-    case "on_leave":
-    case "suspended":
-    case "departed":
-      return value
-    case "active":
-    default:
-      return "active"
-  }
 }

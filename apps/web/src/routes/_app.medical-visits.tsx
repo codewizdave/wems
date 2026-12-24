@@ -1,7 +1,24 @@
 import { createFileRoute } from "@tanstack/react-router"
-
 import { RecordListPage } from "@/components/records/record-list-page"
+import { readReferenceId } from "@/lib/agency-assignments"
 
 export const Route = createFileRoute("/_app/medical-visits")({
-  component: () => <RecordListPage resource="medical-visits" />,
+  validateSearch: (
+    search: Record<string, unknown>
+  ): { employeeId?: number } => ({
+    employeeId: readReferenceId(search.employeeId),
+  }),
+  component: Page,
 })
+
+function Page() {
+  const { employeeId } = Route.useSearch()
+  const navigate = Route.useNavigate()
+  return (
+    <RecordListPage
+      resource="medical-visits"
+      employeeId={employeeId}
+      onClearEmployeeScope={() => void navigate({ search: {} })}
+    />
+  )
+}

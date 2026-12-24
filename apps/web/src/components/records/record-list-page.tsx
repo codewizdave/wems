@@ -117,7 +117,15 @@ const config: Record<
   },
 }
 
-export function RecordListPage({ resource }: { resource: RecordResource }) {
+export function RecordListPage({
+  resource,
+  employeeId,
+  onClearEmployeeScope,
+}: {
+  resource: RecordResource
+  employeeId?: number
+  onClearEmployeeScope?: () => void
+}) {
   const { t, i18n } = useTranslation()
   const [rows, setRows] = useState<Array<Row>>([])
   const [employees, setEmployees] = useState<
@@ -140,6 +148,9 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
   const [refreshFailed, setRefreshFailed] = useState(false)
   const [restrictions, setRestrictions] = useState<Array<Restriction>>([])
   const page = config[resource]
+  const scopedRestrictions = restrictions.filter(
+    (item) => employeeId === undefined || item.employeeId === employeeId
+  )
 
   const reload = async () => {
     await initORPC()
@@ -371,14 +382,14 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
     try {
       await initORPC()
       const client = getORPCClient()
-      const employeeId = Number(data.get("employeeId"))
+      const selectedEmployeeId = Number(data.get("employeeId"))
       const categoryId = Number(data.get("categoryId"))
       const validUntil = String(data.get("validUntil"))
       const optional = (key: string) =>
         String(data.get(key) ?? "").trim() || undefined
       if (resource === "caces") {
         const input = {
-          employeeId,
+          employeeId: selectedEmployeeId,
           categoryId,
           validUntil,
           certificateNumber: optional("certificateNumber"),
@@ -393,7 +404,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
         } else await client.createCaces(input)
       } else if (resource === "medical-visits") {
         const input = {
-          employeeId,
+          employeeId: selectedEmployeeId,
           visitType: String(data.get("category")),
           validUntil,
           visitedOn: optional("visitedOn"),
@@ -408,7 +419,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
         } else await client.createMedicalVisit(input)
       } else if (resource === "driving-authorizations") {
         const input = {
-          employeeId,
+          employeeId: selectedEmployeeId,
           categoryId,
           validUntil,
           issuedOn: optional("issuedOn"),
@@ -421,7 +432,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
         } else await client.createAuthorization(input)
       } else if (resource === "online-trainings") {
         const input = {
-          employeeId,
+          employeeId: selectedEmployeeId,
           categoryId,
           validUntil,
           completedOn: optional("completedOn"),
@@ -436,7 +447,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
       } else if (editingRow) {
         await client.updateDocument({
           id: editingRow.id,
-          employeeId,
+          employeeId: selectedEmployeeId,
           originalName: String(data.get("originalName") ?? "").trim(),
         })
       } else {
@@ -448,7 +459,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
         )
           throw new Error(t("ui.records.fileLimit"))
         await client.createDocument({
-          employeeId,
+          employeeId: selectedEmployeeId,
           originalName: file.name,
           mimeType: file.type,
           contentBase64: await encodeFile(file),
@@ -592,6 +603,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
           ? t("ui.records.provider")
           : t("ui.records.columns.eligibility")
   const filtered = rows.filter((row) => {
+    if (employeeId !== undefined && row.employeeId !== employeeId) return false
     const employeeValue =
       row.employeeId === null ? "__unassigned__" : String(row.employeeId)
     const detailValue =
@@ -624,6 +636,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
   })
   const hasRecordFilters =
     Boolean(query.trim()) ||
+    employeeId !== undefined ||
     employeeFilters.length > 0 ||
     categoryFilters.length > 0 ||
     detailFilters.length > 0 ||
@@ -796,15 +809,23 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
           </>
         }
       >
-        <DataTableMultiSelectFilter
-          label={t("ui.records.columns.employee")}
-          searchPlaceholder={t("common.filterSearch")}
-          emptyMessage={t("common.noFilterOptions")}
-          clearLabel={t("common.clearFilters")}
-          options={employeeOptions}
-          value={employeeFilters}
-          onChange={setEmployeeFilters}
-        />
+        {employeeId === undefined ? (
+          <DataTableMultiSelectFilter
+            label={t("ui.records.columns.employee")}
+            searchPlaceholder={t("common.filterSearch")}
+            emptyMessage={t("common.noFilterOptions")}
+            clearLabel={t("common.clearFilters")}
+            options={employeeOptions}
+            value={employeeFilters}
+            onChange={setEmployeeFilters}
+          />
+        ) : (
+          <span className="self-center text-sm text-muted-foreground">
+            {employeeOptions.find(
+              (option) => option.value === String(employeeId)
+            )?.label ?? t("ui.employee.scopedEmployee")}
+          </span>
+        )}
         {resource !== "documents" && (
           <DataTableMultiSelectFilter
             label={t("ui.records.columns.category")}
@@ -841,6 +862,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
             label={t("common.clearFilters")}
             onClick={() => {
               setQuery("")
+              onClearEmployeeScope?.()
               setEmployeeFilters([])
               setCategoryFilters([])
               setDetailFilters([])
@@ -902,7 +924,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
             <select
               required
               name="employeeId"
-              defaultValue=""
+              defaultValue={String(employeeId ?? "")}
               className="h-9 rounded-md border bg-background px-3 text-sm"
             >
               <option value="" disabled>
@@ -934,7 +956,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
             <Button type="submit">{t("ui.records.suspend")}</Button>
           </form>
           <div className="divide-y">
-            {restrictions.map((restriction) => (
+            {scopedRestrictions.map((restriction) => (
               <div
                 key={restriction.id}
                 className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
@@ -959,7 +981,7 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
                 </Button>
               </div>
             ))}
-            {restrictions.length === 0 && (
+            {scopedRestrictions.length === 0 && (
               <p className="py-3 text-sm text-muted-foreground">
                 {t("ui.records.noSuspensions")}
               </p>
@@ -1001,7 +1023,9 @@ export function RecordListPage({ resource }: { resource: RecordResource }) {
               <select
                 required
                 name="employeeId"
-                defaultValue={String(editingRow?.employeeId ?? "")}
+                defaultValue={String(
+                  editingRow?.employeeId ?? employeeId ?? ""
+                )}
                 className="h-9 rounded-md border bg-background px-3 font-normal"
               >
                 <option value="" disabled>
